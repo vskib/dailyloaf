@@ -61,9 +61,16 @@ const NEXT = [
   },
 ];
 
+const NEWEST = { id: "next-3", lines: ["Newer still"] };
+
 async function serve() {
-  // looks: how often the app was asked for its latest version. silent: whether asking what is new gets no answer.
-  const site = { newVersion: false, looks: 0, silent: false };
+  // newerStill: another version after the new one. looks: how often the app was asked for its latest version. silent: whether asking what is new gets no answer.
+  const site = {
+    newVersion: false,
+    newerStill: false,
+    looks: 0,
+    silent: false,
+  };
   const server = createServer(async (req, res) => {
     const path = new URL(req.url, "http://x").pathname;
     if (!path.startsWith("/repo-name/")) return res.writeHead(404).end();
@@ -73,9 +80,14 @@ async function serve() {
       if (file === "sw.js") site.looks++;
       if (site.newVersion && file === "sw.js")
         body = Buffer.concat([body, Buffer.from("\n// new version")]);
+      if (site.newerStill && file === "sw.js")
+        body = Buffer.concat([body, Buffer.from("\n// newer still")]);
       if (site.newVersion && file === "news.json") {
         if (site.silent) return;
-        body = Buffer.from(JSON.stringify([...NEXT, ...JSON.parse(body)]));
+        const newest = site.newerStill ? [NEWEST] : [];
+        body = Buffer.from(
+          JSON.stringify([...newest, ...NEXT, ...JSON.parse(body)]),
+        );
       }
       res
         .writeHead(200, {
@@ -3347,6 +3359,25 @@ const scenarios = {
     await popup.waitFor();
     await page.getByRole("button", { name: "Later" }).click();
     await popup.waitFor({ state: "detached" });
+
+    // An even newer version does not wait for tomorrow, but Later puts that one away too.
+    server.site.newerStill = true;
+    await comeBack();
+    await popup.waitFor();
+    assert.deepEqual(await wallet.getByRole("listitem").allTextContents(), [
+      "Newer still",
+      ...NEXT[0].lines,
+      "and more",
+    ]);
+    await page.getByRole("button", { name: "Later" }).click();
+    await popup.waitFor({ state: "detached" });
+    await comeBack();
+    await page.waitForTimeout(700);
+    assert.equal(await popup.count(), 0, "the newer one is put away too");
+    await reopen(page);
+    await button.waitFor();
+    await page.waitForTimeout(700);
+    assert.equal(await popup.count(), 0, "also after opening the app again");
 
     // The next day it is offered again, even while locked, and when the site does not say what is new.
     server.site.silent = true;

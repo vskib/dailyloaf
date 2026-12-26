@@ -14,7 +14,7 @@ tap on Update.
 ## What the user sees
 
 - The wallet slides up from the bottom, two paws grab it and Yuki pops up. The rest of the screen dims.
-- Update says "Updating…" until the app reloads, and the opening animation follows. Later puts it away until the next day.
+- Update says "Updating…" until the app reloads, and the opening animation follows. Later puts it away until the next day or an even newer version.
 - While an update waits, an orange button beside Settings brings the message back, on every tab.
 
 ## Rules
@@ -26,6 +26,6 @@ tap on Update.
 
 ## Checks
 
-- Browser checks: Later lasts for the day and the button brings the message back, covering nothing on a small phone;
+- Browser checks: Later lasts for the day or until an even newer version, and the button brings the message back, covering nothing on a small phone;
   it covers an open form and leaves it alone, fits a small phone, takes the keyboard's focus, shows while locked, says
   "Updating…", and never shows behind the opening animation.

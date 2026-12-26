@@ -8,7 +8,7 @@ import { NewsList } from "./NewsList";
 import { opened } from "./opening";
 import { openingArt } from "./openingArt";
 import { useToast } from "./Toast";
-import { laterDay, saveLaterDay, UpdateContext } from "./update";
+import { isPutAway, readLater, saveLater, UpdateContext } from "./update";
 import { useToday } from "./useToday";
 
 const HOUR_MS = 3_600_000;
@@ -21,14 +21,16 @@ const PEEK = {
 };
 
 /** Finds new versions and offers them on top of whatever is open, the lock screen included. It looks like the logo: the cat peeks over a
- *  wallet, and its strap is the button (see .update-wallet in index.css). "Later" puts it away until the next day; meanwhile the app
- *  shows a button that brings it back. It says what is new, which only the app's site knows: this is still the old version. */
+ *  wallet, and its strap is the button (see .update-wallet in index.css). "Later" puts it away until the next day or an even newer
+ *  version; meanwhile the app shows a button that brings it back. It says what is new, which only the app's site knows: this is still the old version. */
 export function UpdatePopup({ children }: { children: ReactNode }) {
   const toast = useToast();
   const { cat } = useCat();
   const registration = useRef<ServiceWorkerRegistration>(undefined);
   const today = useToday();
-  const [later, setLater] = useState(laterDay);
+  const [later, setLater] = useState(readLater);
+  /** Counts the versions found while the app is open. */
+  const [found, setFound] = useState(0);
   const [asked, setAsked] = useState(false);
   const [updating, setUpdating] = useState(false);
   const [appShows, setAppShows] = useState(false);
@@ -40,8 +42,15 @@ export function UpdatePopup({ children }: { children: ReactNode }) {
   } = useRegisterSW({
     // It shows only briefly, so not while the opening animation covers it.
     onOfflineReady: () => void opened.then(() => toast("Ready to use offline")),
-    onRegisteredSW: (_, found) => {
-      registration.current = found;
+    onRegisteredSW: (_, registered) => {
+      registration.current = registered;
+      // `ready` is already true when an even newer version replaces the one that waits.
+      registered?.addEventListener("updatefound", () => {
+        const worker = registered.installing;
+        worker?.addEventListener("statechange", () => {
+          if (worker.state === "installed") setFound((n) => n + 1);
+        });
+      });
     },
   });
 
@@ -72,18 +81,18 @@ export function UpdatePopup({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!ready) return;
     let gone = false;
-    void loadNews().then((found) => {
-      if (!gone) setNews((before) => found ?? before ?? []);
+    void loadNews().then((lines) => {
+      if (!gone) setNews((before) => lines ?? before ?? []);
     });
     return () => {
       gone = true;
     };
-  }, [ready, asked, today]);
+  }, [ready, found, asked, today]);
 
   const update = () => {
     if (updating) return;
     setUpdating(true);
-    saveLaterDay(null);
+    saveLater(null);
     setTimeout(() => location.reload(), STUCK_MS);
     const waiting = registration.current?.waiting;
     if (!waiting) return location.reload(); // already switched on from another tab
@@ -97,8 +106,9 @@ export function UpdatePopup({ children }: { children: ReactNode }) {
   const putAway = () => {
     if (updating) return;
     setAsked(false);
-    setLater(today);
-    saveLaterDay(today);
+    const putOff = { day: today, lines: news ?? [] };
+    setLater(putOff);
+    saveLater(putOff);
   };
   const offer = useMemo(
     () => ({ waiting: ready, offer: () => setAsked(true) }),
@@ -109,7 +119,12 @@ export function UpdatePopup({ children }: { children: ReactNode }) {
     <UpdateContext value={offer}>
       {children}
       <AlertDialog.Root
-        open={ready && news !== null && appShows && (asked || later !== today)}
+        open={
+          ready &&
+          news !== null &&
+          appShows &&
+          (asked || !isPutAway(later, today, news))
+        }
         onOpenChange={(open) => {
           if (!open) putAway();
         }}

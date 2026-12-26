@@ -10,6 +10,10 @@ export interface News {
 /** Newest first. */
 export const NEWS: News[] = [
   {
+    id: "2026-12-27-later",
+    lines: ["Newer updates show up even after Later"],
+  },
+  {
     id: "2026-12-27-sumi",
     lines: [
       "Sumi is mostly white now, with a black mask",
