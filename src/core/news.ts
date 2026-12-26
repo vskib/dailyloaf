@@ -1,5 +1,5 @@
 /** What is new in each update. The update message shows what a phone does not have yet, so it reads this list from the app's site, where
- *  the build publishes it as news.json (see vite.config.ts). Add an entry for each update worth announcing. */
+ *  the build publishes it as news.json (see vite.config.ts). Every update needs an entry: npm run check:news. */
 export interface News {
   /** Never used before, and never changed later: a phone compares ids to tell what it already has. */
   id: string;
@@ -9,6 +9,13 @@ export interface News {
 
 /** Newest first. */
 export const NEWS: News[] = [
+  {
+    id: "2026-12-27-sumi",
+    lines: [
+      "Sumi is mostly white now, with a black mask",
+      "New app icon with Luna, Yuki and Sumi",
+    ],
+  },
   {
     id: "2026-12-27-cats",
     lines: ["Choose Yuki, Luna or Sumi as your cat"],

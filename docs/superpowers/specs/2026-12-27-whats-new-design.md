@@ -20,8 +20,9 @@
 
 ## Rules
 
-- `src/core/news.ts` has one entry for each update worth announcing, with an id of its own and one to three short lines. The build also
-  publishes it as `news.json`. An update without an entry shows the message as it was.
+- `src/core/news.ts` has an entry for every update, with an id of its own and one to three short lines. The build also
+  publishes it as `news.json`. An update without an entry
+  is not published (`npm run check:news`).
 - The message shows the entries whose ids the running version does not know, so skipping updates is fine.
 - The message waits at most two seconds for the list. Offline, or with a damaged list, it appears without one.
 - `news.json` must never be stored for offline use: the running version would then read its own old list.

@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: pages
@@ -18,10 +19,16 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
+      # Every update must say what is new, compared with the version people have: the last one that was published.
+      - run: npm run check:news -- "$(gh run list --workflow deploy.yml --branch main --status success --limit 1 --json headSha --jq '.[0].headSha')"
+        env:
+          GH_TOKEN: ${{ github.token }}
       - run: npm ci
       - run: npm test
       - run: npm run build

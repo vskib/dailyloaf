@@ -39,8 +39,8 @@
   It looks like the logo: Yuki peeks over the wallet, and the wallet's strap is the Update button, which says "Updating…" until the app reloads.
   It waits for the opening animation.
 - The update message says what is new. It is drawn by the old version, which cannot know that, so it reads `news.json` from the app's site
-  and shows what its own list does not have. Without a connection it shows no list. **An update worth announcing needs an entry in
-  `src/core/news.ts`**, or nothing is said about it. `news.json` must not be stored for offline use, or nothing would ever look new.
+  and shows what its own list does not have. Without a connection it shows no list. **Every update needs an entry in
+  `src/core/news.ts`**; `npm run check:news` checks it, and an update without one is not published. `news.json` must not be stored for offline use, or nothing would ever look new.
 - Whoever used the app before that sees a "What's new" sheet once. Someone new does not.
 - Money sits in wallets (Cash, GCash, Maya, GoTyme). Moving it never changes the budget; a move's fee is
   logged as an expense and is removed if the move is undone.
