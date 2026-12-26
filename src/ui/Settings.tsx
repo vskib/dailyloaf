@@ -7,6 +7,7 @@ import { streak } from "../core/insights";
 import type { AppData } from "../core/types";
 import { lastBackupDay } from "./backupFile";
 import { BackupSection } from "./BackupSection";
+import { useCat } from "./cat";
 import { CategoriesSection } from "./CategoriesSection";
 import { Credits } from "./Credits";
 import {
@@ -67,6 +68,7 @@ export function Settings({
   onClose,
   onTour,
 }: Props) {
+  const { name } = useCat();
   const [page, setPage] = useState<Page | null>(null);
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
@@ -170,7 +172,7 @@ export function Settings({
                 <SettingsGroup title="About">
                   <SettingsRow
                     icon={PawIcon}
-                    title="Yuki's tour"
+                    title={`${name}'s tour`}
                     onClick={onTour}
                   />
                   <Credits />

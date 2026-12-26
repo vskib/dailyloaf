@@ -17,7 +17,7 @@ import { utangTotals } from "../core/utang";
 import { addExpense } from "../db";
 import { BackupReminder } from "./BackupReminder";
 import { useCategoryIcon } from "./categories";
-import { CAT_NAME } from "./catArt";
+import { useCat } from "./cat";
 import { ComingUp } from "./ComingUp";
 import { ExpenseList } from "./ExpenseList";
 import { FitText } from "./FitText";
@@ -58,6 +58,7 @@ export function Today({
   badges,
   onBadges,
 }: Props) {
+  const { name } = useCat();
   const { expenses, incomes, plan } = data;
   const budget = useMemo(() => computeBudget(data, today), [data, today]);
   const iconOf = useCategoryIcon();
@@ -118,9 +119,7 @@ export function Today({
             aria-hidden
             className="absolute bottom-7 -left-1.5 size-4 rotate-45 rounded-[3px] bg-card"
           />
-          <p className="relative font-display font-bold text-accent">
-            {CAT_NAME}
-          </p>
+          <p className="relative font-display font-bold text-accent">{name}</p>
           <p
             role="status"
             className={`relative text-[15px] leading-snug font-semibold ${worried ? "text-bad" : ""}`}

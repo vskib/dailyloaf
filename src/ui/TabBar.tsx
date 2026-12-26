@@ -8,6 +8,7 @@ import {
   WalletIcon,
   type Icon,
 } from "./icons";
+import { useCat } from "./cat";
 import { PopIcon } from "./PopIcon";
 import { useReadingDown } from "./useScroll";
 
@@ -36,6 +37,7 @@ export function TabBar({
   /** Missing until there is something to talk about. */
   onChat?: () => void;
 }) {
+  const { name } = useCat();
   const [small, showTabs] = useReadingDown(tab);
   const open = TABS.findIndex(({ id }) => id === tab);
   return (
@@ -46,7 +48,7 @@ export function TabBar({
       {onChat && (
         <motion.button
           type="button"
-          aria-label="Tell Yuki what you spent"
+          aria-label={`Tell ${name} what you spent`}
           whileTap={{ scale: 0.88 }}
           onClick={onChat}
           className="absolute right-0 bottom-full mb-3 grid size-14 place-items-center rounded-full text-accent glass"

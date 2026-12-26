@@ -2,7 +2,7 @@ import { motion } from "motion/react";
 import { useContext, useId, useMemo } from "react";
 import type { Badge, Outfit } from "../core/badges";
 import { badgeArt } from "./badgeArt";
-import { CAT_NAME } from "./catArt";
+import { useCat } from "./cat";
 import { BadgeIcon } from "./icons";
 import { OutfitContext } from "./outfit";
 
@@ -17,9 +17,10 @@ function BadgeArt({
   className?: string;
 }) {
   const id = useId().replace(/\W/g, "");
+  const { cat } = useCat();
   const html = useMemo(
-    () => ({ __html: badgeArt(badge, `badge${id}`) }),
-    [badge, id],
+    () => ({ __html: badgeArt(badge, `badge${id}`, cat) }),
+    [badge, id, cat],
   );
   return (
     <span
@@ -41,6 +42,7 @@ interface Props {
 /** Every badge, in Settings. Tapping an earned one puts its outfit on. */
 export function StreakBadges({ badges, best, current, onWear }: Props) {
   const wearing = useContext(OutfitContext);
+  const { name } = useCat();
   const earned = badges.filter((b) => b.earnedOn).length;
   const next = badges.find((b) => !b.earnedOn);
   return (
@@ -91,8 +93,7 @@ export function StreakBadges({ badges, best, current, onWear }: Props) {
       </p>
       <p className="text-sm text-soft">
         Best streak: {plural(best)}.
-        {earned > 0 &&
-          ` Tap a badge you've earned to change ${CAT_NAME}'s outfit.`}
+        {earned > 0 && ` Tap a badge you've earned to change ${name}'s outfit.`}
       </p>
       {earned > 0 && (
         <button

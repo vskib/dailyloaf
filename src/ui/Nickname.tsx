@@ -2,7 +2,7 @@ import { motion } from "motion/react";
 import { useEffect, useState, type FormEvent } from "react";
 import { validateNickname } from "../core/forms";
 import { setNickname } from "../db";
-import { CAT_NAME } from "./catArt";
+import { useCat } from "./cat";
 import { Mascot } from "./Mascot";
 import { Card } from "./Section";
 import { useOnce } from "./useOnce";
@@ -51,6 +51,7 @@ function useNickname(saved: string, done?: (name: string) => string) {
 /** Shown before anything else until there is a nickname. */
 export function NicknameScreen() {
   const { submit, box, problem } = useNickname("");
+  const cat = useCat();
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col pt-[calc(env(safe-area-inset-top)+24px)] pb-[calc(env(safe-area-inset-bottom)+16px)]">
       <div className="relative flex h-44 shrink-0 items-end justify-center">
@@ -74,7 +75,7 @@ export function NicknameScreen() {
             className="absolute -top-1.5 left-1/2 size-4 -translate-x-1/2 rotate-45 rounded-[3px] bg-card"
           />
           <h1 className="text-2xl leading-tight font-bold">
-            Hi, I'm {CAT_NAME}!
+            Hi, I'm {cat.name}!
           </h1>
           <label
             htmlFor="nickname"
@@ -109,9 +110,10 @@ export function NicknameScreen() {
 }
 
 export function NicknameSection({ nickname }: { nickname: string }) {
+  const cat = useCat();
   const { submit, box, problem } = useNickname(
     nickname,
-    (name) => `${CAT_NAME} will call you ${name}`,
+    (name) => `${cat.name} will call you ${name}`,
   );
   return (
     <Card>

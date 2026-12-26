@@ -19,8 +19,6 @@ import {
 import { COATS, paint, type Coat } from "./coats";
 import { DOME, WEAR, type Wear } from "./outfits";
 
-export const CAT_NAME = "Yuki";
-
 export type Mood =
   | "asleep"
   | "happy"

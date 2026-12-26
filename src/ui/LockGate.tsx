@@ -5,6 +5,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useCat } from "./cat";
 import { ScanIcon } from "./icons";
 import {
   AWAY_MS,
@@ -44,6 +45,7 @@ export function LockGate({ children }: { children: ReactNode }) {
 }
 
 function LockScreen({ onUnlock }: { onUnlock: () => void }) {
+  const { name } = useCat();
   const [message, setMessage] = useState("");
   const [wait, setWait] = useState(waitSeconds);
   const [help, setHelp] = useState(false);
@@ -98,7 +100,7 @@ function LockScreen({ onUnlock }: { onUnlock: () => void }) {
           className="w-28 [&_svg]:block [&_svg]:overflow-visible"
         />
       </OutfitContext>
-      <h1 className="mt-4 text-2xl font-bold">Yuki is keeping this locked</h1>
+      <h1 className="mt-4 text-2xl font-bold">{name} is keeping this locked</h1>
       <p
         role="status"
         className={`mt-1 mb-5 min-h-6 ${message || wait ? "font-semibold text-bad" : "text-soft"}`}

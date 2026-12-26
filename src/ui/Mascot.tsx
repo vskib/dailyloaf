@@ -8,6 +8,8 @@ import {
   useState,
   type CSSProperties,
 } from "react";
+import type { Cat } from "../core/cats";
+import { useCat } from "./cat";
 import { catArt, type Mood } from "./catArt";
 import { OutfitContext } from "./outfit";
 
@@ -16,26 +18,31 @@ const REACH = 4;
 const LOOK_AWAY_MS = 1600;
 const PET_MS = 1500;
 
-/** Yuki, in the outfit being worn. Each mood has its own pose and performance (see index.css). The eyes follow a finger or mouse, and
+/** The chosen cat, in the outfit being worn. Each mood has its own pose and performance (see index.css). The eyes follow a finger or mouse, and
  *  a tap is a pet. Purely decorative, so it is hidden from screen readers.
  *  The drawing is a fixed string from catArt.ts and never contains anything the user typed. */
 export function Mascot({
   mood,
+  cat,
   talking = false,
   typing = false,
   className = "",
 }: {
   mood: Mood;
+  /** One cat in particular, instead of the chosen one. */
+  cat?: Cat;
   talking?: boolean;
   /** Reads along with what is being typed below, instead of listening. */
   typing?: boolean;
   className?: string;
 }) {
   const outfit = useContext(OutfitContext);
+  const chosen = useCat().cat;
+  const shown = cat ?? chosen;
   const id = useId().replace(/\W/g, "");
   const html = useMemo(
-    () => ({ __html: catArt(mood, outfit, `yk${id}`) }),
-    [mood, outfit, id],
+    () => ({ __html: catArt(mood, outfit, `yk${id}`, shown) }),
+    [mood, outfit, id, shown],
   );
   const box = useRef<HTMLDivElement>(null);
   // Counts pets, so petting again restarts the hearts.

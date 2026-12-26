@@ -33,6 +33,7 @@ import type {
 } from "../core/types";
 import { owedOn, owedReply } from "../core/utang";
 import { addExpenses, getSnapshot } from "../db";
+import { useCat } from "./cat";
 import type { Mood } from "./catArt";
 import { useCategoryIcon } from "./categories";
 import { KeypadIcon, MicIcon, SendIcon, StopIcon } from "./icons";
@@ -119,6 +120,7 @@ export function ChatForm({
   onChooseDay,
   onKeypad,
 }: Props) {
+  const { cat, name } = useCat();
   const [draft, setDraft] = useState("");
   // Entries can only be deleted from the edit form, which replaces this one. So anything missing on arrival is gone.
   const [earlier] = useState(
@@ -219,7 +221,7 @@ export function ChatForm({
 
   const answer = async (text: string): Promise<Said> => {
     const now = await getSnapshot();
-    const reading = readMessage(text, now, today);
+    const reading = readMessage(text, now, today, cat);
     switch (reading.kind) {
       case "log":
         return log(reading.expenses);
@@ -369,7 +371,7 @@ export function ChatForm({
     <div
       className={`flex flex-col ${keyboard ? "h-full" : "h-[calc(92dvh-env(safe-area-inset-bottom)-32px)]"}`}
     >
-      <SheetHeader title="Tell Yuki" />
+      <SheetHeader title={`Tell ${name}`} />
       {/* One line while typing, to leave room for the messages. */}
       <div
         className={`flex shrink-0 items-center gap-3 bg-well px-3 ${keyboard ? "mt-1 rounded-2xl py-1" : "mt-3 rounded-[22px] py-2"}`}
@@ -414,7 +416,7 @@ export function ChatForm({
       <div
         ref={list}
         role="log"
-        aria-label="Chat with Yuki"
+        aria-label={`Chat with ${name}`}
         className="relative -mx-5 mt-2 min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-5 py-3"
       >
         <Bubble>
@@ -563,7 +565,7 @@ export function ChatForm({
         <input
           ref={input}
           id="tell-yuki"
-          aria-label="Message to Yuki"
+          aria-label={`Message to ${name}`}
           placeholder={speech.listening ? "Listening…" : "What did you spend?"}
           value={draft}
           maxLength={160}

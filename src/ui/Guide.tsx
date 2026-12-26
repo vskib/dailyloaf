@@ -1,12 +1,14 @@
 import { motion } from "motion/react";
 import type { Tip } from "../core/guide";
+import { useCat } from "./cat";
 import { Mascot } from "./Mascot";
 
-/** Yuki lounges on the edge of the first card, with a tip about the page. */
+/** The cat lounges on the edge of the first card, with a tip about the page. */
 export function Guide({ tip }: { tip: Tip }) {
+  const { name } = useCat();
   return (
     <section
-      aria-label="Yuki's tip"
+      aria-label={`${name}'s tip`}
       className="relative z-1 -mt-1 !mb-[-10px] flex items-center pl-1"
     >
       <Mascot

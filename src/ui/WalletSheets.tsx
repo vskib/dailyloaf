@@ -10,6 +10,7 @@ import {
 } from "../core/wallets";
 import { addTransfer, correctWallet } from "../db";
 import { AmountInput, Keypad } from "./AmountPad";
+import { useCat } from "./cat";
 import { SheetHeader } from "./Sheet";
 import { useOnce } from "./useOnce";
 import { WalletPicker } from "./wallets";
@@ -31,6 +32,7 @@ export function BalanceForm({
   onClose,
 }: Props & { wallet: Wallet }) {
   const current = walletBalances(data, today)[wallet];
+  const { name } = useCat();
   const [amount, setAmount] = useState(
     current > 0 ? centavosToInput(current) : "",
   );
@@ -66,7 +68,7 @@ export function BalanceForm({
         {change > 0 &&
           `Adds ${formatMoney(change)} to the money you can budget.`}
         {change < 0 && `Logs ${formatMoney(-change)} as spending under Other.`}
-        {typed.ok && change === 0 && "This matches what Yuki already has."}
+        {typed.ok && change === 0 && `This matches what ${name} already has.`}
       </p>
       <Keypad value={amount} onChange={edit} />
       <motion.button
