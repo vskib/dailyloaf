@@ -65,22 +65,24 @@ export function SheetHeader({
     <div className="flex items-center justify-between">
       <Dialog.Close
         aria-label="Close"
-        className="grid size-11 place-items-center rounded-full bg-well"
+        className="grid size-11 shrink-0 place-items-center rounded-full bg-well"
       >
         <CloseIcon size={20} />
       </Dialog.Close>
-      <Dialog.Title className="text-lg font-bold">{title}</Dialog.Title>
+      <Dialog.Title className="min-w-0 px-2 text-center text-lg leading-tight font-bold">
+        {title}
+      </Dialog.Title>
       {onDelete ? (
         <button
           type="button"
           aria-label={deleteLabel}
           onClick={onDelete}
-          className="grid size-11 place-items-center rounded-full bg-bad-tint text-bad"
+          className="grid size-11 shrink-0 place-items-center rounded-full bg-bad-tint text-bad"
         >
           <DeleteIcon size={20} />
         </button>
       ) : (
-        <span className="size-11" />
+        <span className="size-11 shrink-0" />
       )}
     </div>
   );

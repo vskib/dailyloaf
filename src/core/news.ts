@@ -10,6 +10,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: News[] = [
   {
+    id: "2026-12-27-days",
+    lines: [
+      "Give school days more and free days less",
+      "Set it in Money, under Make it last until",
+    ],
+  },
+  {
     id: "2026-12-27-silent",
     lines: ["The opening animation is silent again"],
   },

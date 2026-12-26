@@ -20,6 +20,7 @@ import type {
 import { getSnapshot } from "./db";
 import { ChatForm, type ChatMessage } from "./ui/ChatSheet";
 import { Dashboard } from "./ui/Dashboard";
+import { DaysForm } from "./ui/DaysSheet";
 import { DueForm } from "./ui/DueSheet";
 import { ExpenseForm } from "./ui/ExpenseSheet";
 import { GoalForm, NewGoalForm } from "./ui/Goals";
@@ -61,6 +62,7 @@ type Form =
   | { kind: "income"; income?: Income; waiting?: Reserve }
   | { kind: "wallet"; wallet: WalletName }
   | { kind: "transfer" }
+  | { kind: "days" }
   | { kind: "goal"; id?: string }
   | { kind: "due"; id: string }
   /** `message` is the chat message that opened the form. */
@@ -241,6 +243,7 @@ export function App() {
                 onGoal={(goal?: Goal) => show({ kind: "goal", id: goal?.id })}
                 onPay={pay}
                 onDue={({ id }) => show({ kind: "due", id })}
+                onDays={() => show({ kind: "days" })}
                 onNewUtang={(kind) =>
                   show({ kind: "newUtang", start: { kind } })
                 }
@@ -340,6 +343,9 @@ export function App() {
                 today={today}
                 onSaved={utangSaved(form.message)}
               />
+            )}
+            {form.kind === "days" && (
+              <DaysForm data={data} today={today} onClose={close} />
             )}
             {form.kind === "transfer" && (
               <TransferForm data={data} today={today} onClose={close} />

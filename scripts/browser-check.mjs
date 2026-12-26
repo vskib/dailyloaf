@@ -385,6 +385,19 @@ async function finishMoney(page, digits, note) {
   await sheet.waitFor({ state: "hidden" });
 }
 
+/** What the form for money says before anything is added. */
+async function addMoneyPreview(page, digits, text) {
+  await page
+    .getByRole("main")
+    .getByRole("button", { name: "Add money" })
+    .click();
+  const sheet = page.getByRole("dialog");
+  await type(page, digits);
+  await sheet.getByText(text).waitFor();
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await sheet.waitFor({ state: "hidden" });
+}
+
 // A phone keyboard covers the page without shrinking it, and the browser may also slide the view up to the message box.
 // This browser has no keyboard, so the view it leaves is faked.
 const fakeView = () => {
@@ -2241,6 +2254,137 @@ const scenarios = {
   },
 
   /** Each wallet is a white or black card with its logo, and any balance stays readable inside it. */
+  async days() {
+    const server = await serve();
+    const { page, context } = await open(server, "days", {
+      date: "2026-01-05T09:00:00",
+    });
+    await load(page, plan, []);
+    await main(page, "₱100.00");
+    const row = page.getByRole("button", { name: /^How much each day needs/ });
+    const sheet = page.getByRole("dialog", { name: "How much each day needs" });
+    const closed = () => sheet.waitFor({ state: "hidden" });
+    const says = (text) => row.getByText(text, { exact: true }).waitFor();
+    const day = (name) => sheet.getByRole("group", { name });
+    const mark = (name, kind) =>
+      day(name).getByRole("button", { name: kind }).click();
+    const opened = async () => {
+      await tab(page, "Money");
+      await row.click();
+      await sheet.waitFor();
+    };
+
+    await tab(page, "Money");
+    await says("All days the same");
+    await opened();
+    assert.equal(
+      await sheet
+        .getByRole("button", { name: "Make all days the same" })
+        .count(),
+      0,
+      "nothing to undo yet",
+    );
+    await mark("Saturday", "Less");
+    await mark("Sunday", "Less");
+    await sheet.getByText("₱111.11", { exact: true }).first().waitFor(); // 2 of 18 shares
+    assert.equal(await sheet.getByText("₱111.11", { exact: true }).count(), 5);
+    assert.equal(await sheet.getByText("₱55.55", { exact: true }).count(), 2);
+
+    // Nothing is kept without Save.
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await closed();
+    await says("All days the same");
+    await tab(page, "Today");
+    await main(page, "₱100.00");
+
+    await opened();
+    assert.equal(
+      await day("Saturday")
+        .getByRole("button", { name: "Normal" })
+        .getAttribute("aria-pressed"),
+      "true",
+      "the form starts from what is saved",
+    );
+    await mark("Saturday", "Less");
+    await mark("Sunday", "Less");
+    await sheet.getByRole("button", { name: "Save" }).click();
+    await closed();
+    await says("Less: Sat, Sun.");
+    await shot(page, "61-days-row");
+    await tab(page, "Today");
+    await main(page, "₱111.11");
+
+    await addMoneyPreview(
+      page,
+      "100",
+      /^About ₱110\.00 a day on average until Jan 14, 2026$/,
+    );
+
+    await reopen(page);
+    await main(page, "₱111.11");
+    await opened();
+    await sheet.getByRole("button", { name: "Make all days the same" }).click();
+    await sheet.getByRole("button", { name: "Save" }).click();
+    await closed();
+    await says("All days the same");
+    await tab(page, "Today");
+    await main(page, "₱100.00");
+    await context.close();
+    await server.stop();
+  },
+
+  // The largest amounts on the smallest phone.
+  async smallDays() {
+    const server = await serve();
+    for (const colorScheme of ["light", "dark"]) {
+      const small = await open(server, "smallDays", {
+        date: "2026-01-05T09:00:00",
+        width: 320,
+        height: 640,
+        colorScheme,
+      });
+      await load(
+        small.page,
+        {
+          ...plan,
+          days: ["less", "normal", "normal", "less", "normal", "more", "less"],
+        },
+        [],
+        [money("i", "2026-01-05", 99999900)],
+      );
+      await tab(small.page, "Money");
+      await small.page
+        .getByRole("button", { name: /^How much each day needs/ })
+        .click();
+      const form = small.page.getByRole("dialog");
+      await form.getByText("₱176,470.41", { exact: true }).waitFor(); // Friday: 3 of 17 shares
+      assert.deepEqual(
+        await form.evaluate((sheet) =>
+          [sheet, ...sheet.querySelectorAll("*")]
+            .filter((e) => e.scrollWidth > e.clientWidth && e.clientWidth)
+            .map((e) => e.outerHTML.slice(0, 120)),
+        ),
+        [],
+        `everything fits at 320px, ${colorScheme}`,
+      );
+      const close = await form
+        .getByRole("button", { name: "Close" })
+        .boundingBox();
+      assert.equal(close.width, 44, "the close button keeps its size");
+      const title = await form.getByRole("heading").evaluate((e) => {
+        const text = document.createRange();
+        text.selectNodeContents(e);
+        return text.getBoundingClientRect().left;
+      });
+      const gap = title - (close.x + close.width);
+      assert.ok(gap >= 8, `the title is ${gap}px from the close button`);
+      assert.ok(await fitsAcross(small.page));
+      await shot(small.page, `62-days-${colorScheme}`);
+      await small.context.close();
+    }
+    await server.stop();
+  },
+
   async walletCards() {
     const server = await serve();
     const { page, context } = await open(server, "walletCards", {

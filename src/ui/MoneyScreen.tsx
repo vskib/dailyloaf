@@ -2,6 +2,7 @@ import { motion } from "motion/react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { sum } from "../core/budget";
 import { formatDay } from "../core/dates";
+import { daysSay, SAME_DAYS } from "../core/days";
 import { dueSays } from "../core/due";
 import {
   MAX_NAME,
@@ -42,6 +43,7 @@ import {
   CheckIcon,
   DeleteIcon,
   MoveIcon,
+  OpenIcon,
   SavingsIcon,
   WaitingIcon,
   WalletIcon,
@@ -64,6 +66,7 @@ interface Props {
   onArrived: (waiting: Reserve) => void;
   onPay: (bill: Reserve) => void;
   onDue: (bill: Reserve) => void;
+  onDays: () => void;
   onWallet: (wallet: Wallet) => void;
   onTransfer: () => void;
   onGoal: (goal?: Goal) => void;
@@ -84,6 +87,7 @@ export function MoneyScreen({
   onArrived,
   onPay,
   onDue,
+  onDays,
   onWallet,
   onTransfer,
   onGoal,
@@ -154,6 +158,19 @@ export function MoneyScreen({
 
       <Section icon={CalendarIcon} title="Make it last until">
         <UntilEditor until={plan.until} today={today} />
+        <button
+          type="button"
+          onClick={onDays}
+          className="mt-3 flex min-h-14 w-full items-center gap-3 border-t border-line pt-3 text-left"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">How much each day needs</span>
+            <span className="block text-sm text-soft">
+              {daysSay(plan.days ?? SAME_DAYS)}
+            </span>
+          </span>
+          <OpenIcon size={18} className="shrink-0 text-soft" />
+        </button>
       </Section>
 
       <Reserves

@@ -19,7 +19,11 @@
 
 - Changed from the original spec on request: no semester and no fixed allowance, because money arrives in
   uneven gives on unknown days. Money is logged when it arrives and spread until a day the user picks:
-  floor((received - bills set aside - savings - spending not dated today) / days left, including today).
+  floor((received - bills set aside - savings - spending not dated today) / days left, including today), when all days are alike.
+- Each weekday can be marked Less, Normal or More, in a form opened from "Make it last until" on the Money tab. They count as 1, 2 and 3
+  shares, and today gets its shares out of those of all the days left (`src/core/days.ts`). They follow the money instead of being exact
+  amounts, because it comes unevenly, and fixed amounts would leave the whole cut to the other days. Sentences about "a day" say "on
+  average" when the days left differ. The warning that money runs out early takes the past week's average as that of a whole such week.
 - Leftovers and overspending carry over when more money arrives.
 - Money still being waited for is shown but never counted.
 - Paying a bill logs the expense and removes the bill in one transaction, so it cannot be counted twice.
