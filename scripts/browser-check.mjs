@@ -933,6 +933,149 @@ const scenarios = {
     await server.stop();
   },
 
+  /** Soft sounds in step with the opening animation, or none at all. */
+  async openingSound() {
+    const server = await serve();
+    // The browser's own audio, but it plays nothing, and `sound-blocked` decides whether it is allowed to.
+    const listen = () => {
+      window.starts = [];
+      window.audioClosed = 0;
+      window.allowed = !localStorage.getItem("sound-blocked");
+      window.AudioContext = class extends OfflineAudioContext {
+        constructor() {
+          super(1, 96000, 48000);
+          window.audio = this;
+        }
+        get state() {
+          return window.allowed ? "running" : "suspended";
+        }
+        resume() {
+          return new Promise(() => {});
+        }
+        async close() {
+          window.audioClosed++;
+        }
+      };
+      const start = AudioScheduledSourceNode.prototype.start;
+      const note = function (when = 0) {
+        const land = document
+          .querySelector("#opening .wallet")
+          .getAnimations()[0];
+        window.starts.push(
+          document.timeline.currentTime - land.startTime + when * 1000,
+        );
+        return start.call(this, when);
+      };
+      AudioScheduledSourceNode.prototype.start = note;
+      AudioBufferSourceNode.prototype.start = note;
+    };
+    const { page, context } = await open(server, "openingSound", {
+      serviceWorkers: "block",
+      init: listen,
+    });
+    const starts = () => page.evaluate(() => window.starts);
+    const closed = () => page.waitForFunction(() => window.audioClosed === 1);
+    /** Opens the app with its own code held back, so the sounds cannot depend on it. */
+    const early = async () => {
+      await page.route("**/assets/*.js", () => {});
+      await page.reload({ waitUntil: "commit" });
+      await page.locator("#opening svg").waitFor();
+    };
+    const tapIt = () =>
+      page.evaluate(() => document.getElementById("opening").click());
+
+    await early();
+    await closed();
+    const heard = [...new Set((await starts()).map(Math.round))];
+    const moments = [390, 650, 820, 1000];
+    assert.equal(heard.length, moments.length, `heard at ${heard}`);
+    moments.forEach((at, i) =>
+      assert.ok(Math.abs(heard[i] - at) <= 5, `${heard[i]}ms, not ${at}ms`),
+    );
+
+    // A tap halfway stops it.
+    await early();
+    await page.waitForFunction(() => window.starts.length > 0);
+    await tapIt();
+    await page.waitForFunction(() => window.audioClosed === 1, null, {
+      timeout: 600,
+    });
+
+    // Blocked, and then allowed by the very tap that skips the animation.
+    await page.evaluate(() => localStorage.setItem("sound-blocked", "1"));
+    await early();
+    await page.waitForFunction(() => window.audio);
+    await tapIt();
+    await page.evaluate(() => {
+      window.allowed = true;
+      window.audio.dispatchEvent(new Event("statechange"));
+    });
+    await closed();
+    assert.deepEqual(await starts(), [], "a tap to skip starts no sound");
+
+    // Allowed late: what has passed stays silent.
+    await early();
+    await page.waitForFunction(
+      () =>
+        window.audio &&
+        document.timeline.currentTime -
+          document.querySelector("#opening .wallet").getAnimations()[0]
+            .startTime >
+          700,
+    );
+    await page.evaluate(() => {
+      window.allowed = true;
+      window.audio.dispatchEvent(new Event("statechange"));
+    });
+    await closed();
+    assert.ok(
+      (await starts()).every((at) => at > 700),
+      "nothing plays late",
+    );
+    await page.evaluate(() => localStorage.removeItem("sound-blocked"));
+
+    // Turned off in Settings, and on again.
+    await page.unroute("**/assets/*.js");
+    await reopen(page);
+    await settings(page, "Sound");
+    const choice = (name) =>
+      page
+        .getByRole("group", { name: "Sound" })
+        .getByRole("button", { name, exact: true });
+    assert.equal(await choice("On").getAttribute("aria-pressed"), "true");
+    await choice("Off").click();
+    await reopen(page);
+    assert.equal(await page.evaluate(() => window.audio), undefined, "off");
+    await settings(page, "Sound");
+    assert.equal(await choice("Off").getAttribute("aria-pressed"), "true");
+    await choice("On").click();
+    await reopen(page);
+    assert.ok((await starts()).length > 0, "on again");
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await reopen(page);
+    assert.equal(
+      await page.evaluate(() => window.audio),
+      undefined,
+      "silent with reduced motion",
+    );
+    await context.close();
+
+    // Audio that does not work at all must not keep anyone out.
+    const broken = await open(server, "openingSound", {
+      serviceWorkers: "block",
+      init: () => {
+        window.AudioContext = class {
+          constructor() {
+            throw new Error("no audio here");
+          }
+        };
+      },
+    });
+    await broken.context.close();
+    await server.stop();
+  },
+
   /** Light, dark or whatever the phone uses, kept after reopening and there before anything is drawn. */
   async theme() {
     const server = await serve();
@@ -2811,6 +2954,7 @@ const scenarios = {
       "Nickname",
       "Streak badges",
       "Appearance",
+      "Sound",
       "App lock",
       "Backup",
       "Categories",
@@ -3446,8 +3590,12 @@ const scenarios = {
     await page.evaluate(() => localStorage.removeItem("yuki-news-seen"));
     await reopen(page);
     await sheet.waitFor();
-    await sheet.getByText("Choose Yuki, Luna or Sumi as your cat").waitFor();
-    await sheet.getByText("Make your own categories").waitFor();
+    const news = JSON.parse(await readFile("dist/news.json", "utf8"));
+    assert.deepEqual(
+      await sheet.getByRole("listitem").allInnerTexts(),
+      [...news.flatMap((n) => n.lines).slice(0, 6), "and more"],
+      "the newest six lines",
+    );
     await shot(page, "39-whats-new");
     await reopen(page);
     await sheet.waitFor(); // not closed yet, so not seen

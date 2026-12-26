@@ -10,6 +10,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: News[] = [
   {
+    id: "2026-12-27-sound",
+    lines: [
+      "The opening animation has soft sounds",
+      "Turn them off in Settings, under Sound",
+    ],
+  },
+  {
     id: "2026-12-27-lys",
     lines: ["The app is now called LYS"],
   },

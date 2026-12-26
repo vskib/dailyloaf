@@ -144,3 +144,5 @@ The logo inside the app is Yuki alone peeking over the wallet, on near-black. It
 While the app opens, that logo comes to life, with the chosen cat in it (`openingCoats` in `openingArt.ts`): the wallet lands, two paws grab it and Yuki pops up. It takes about 2.9 seconds, plays only when
 the app is opened afresh, and a tap skips it. It is part of the page, so it shows before the app's code has loaded, and Yuki idles until there is a
 screen to show. The phone's Face ID or fingerprint prompt waits for it, and reduced motion gets the still logo.
+Its soft sounds come from `public/opening-sound.js`, which makes them itself, so there is no audio file. They play in step or not at all: iPhones and most
+browser tabs allow no sound before a tap. Settings turns them off, for this phone.

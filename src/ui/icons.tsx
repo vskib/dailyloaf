@@ -67,6 +67,8 @@ import {
   Upload,
   UserRound,
   Utensils,
+  Volume2,
+  VolumeX,
   Wallet,
   WashingMachine,
   Wrench,
@@ -174,6 +176,8 @@ export const ShareIcon = icon(Share2);
 export const ShieldIcon = icon(ShieldCheck);
 export const ShirtIcon = icon(Shirt);
 export const ShoppingIcon = icon(ShoppingBag);
+export const SoundIcon = icon(Volume2);
+export const SoundOffIcon = icon(VolumeX);
 export const StopIcon = icon(Square);
 export const StreakIcon = icon(Flame);
 export const TagIcon = icon(Tag);
