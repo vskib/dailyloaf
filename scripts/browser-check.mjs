@@ -1066,6 +1066,141 @@ const scenarios = {
     await server.stop();
   },
 
+  /** Yuki, Luna or Sumi: chosen in Settings, and then the same cat with the same name everywhere. */
+  async mascots() {
+    const server = await serve();
+    const EYES = { Yuki: "#3aa6ff", Luna: "#5fcf6a", Sumi: "#c98a4b" };
+    const { page, context } = await open(server, "mascots", {
+      date: "2026-01-11T09:00:00",
+      width: 320,
+      height: 640,
+      colorScheme: "dark",
+    });
+    const cats = page.getByRole("group", { name: "Mascot" });
+    const pressed = () =>
+      cats
+        .getByRole("button", { pressed: true })
+        .evaluateAll((list) => list.map((e) => e.textContent.trim()));
+    const row = (name) =>
+      page.getByRole("button", { name: new RegExp(`^Mascot ?${name}`) });
+    /** Every cat inside is this one. */
+    const drawn = async (name, inside) => {
+      const cat = page.locator(`${inside} .yk`);
+      await cat.first().waitFor();
+      for (const drawing of await cat.evaluateAll((l) =>
+        l.map((e) => e.innerHTML),
+      ))
+        for (const [who, color] of Object.entries(EYES))
+          assert.equal(
+            drawing.includes(`fill="${color}"`),
+            who === name,
+            `${name} is drawn in ${inside}`,
+          );
+    };
+
+    // Three days in a row, so there is a badge too, and money that is not enough, so there is a tip.
+    await load(
+      page,
+      plan,
+      ["2026-01-09", "2026-01-10", "2026-01-11"].map((day) =>
+        expense(`s${day}`, day, 40000),
+      ),
+    );
+    await drawn("Yuki", '[aria-label="Budget status"]');
+    await settings(page);
+    await row("Yuki").waitFor();
+    await openRow(page, "Mascot");
+    assert.equal(await cats.getByRole("button").count(), 3);
+    assert.deepEqual(await pressed(), ["Yuki"]);
+    await cats.getByRole("button", { name: "Luna" }).click();
+    assert.deepEqual(await pressed(), ["Luna"]);
+    assert.ok(
+      await page
+        .getByRole("dialog")
+        .evaluate((e) => e.scrollWidth <= e.clientWidth),
+      "the cats scroll sideways at 320px",
+    );
+    await shot(page, "95-mascots-dark");
+    await page.getByRole("button", { name: "Back" }).click();
+    await row("Luna").waitFor();
+    await page.getByRole("button", { name: "Luna's tour" }).waitFor();
+    await openRow(page, "Streak badges");
+    await page.getByText("to change Luna's outfit").waitFor();
+    const badge = await page
+      .getByRole("button", { name: /wear the Cozy outfit/ })
+      .innerHTML();
+    assert.ok(badge.includes(EYES.Luna), "Luna is on the badge");
+    await closeSettings(page);
+
+    const everywhere = async () => {
+      await tab(page, "Today");
+      const today = page.getByRole("region", { name: "Budget status" });
+      await today.getByText("Luna", { exact: true }).waitFor();
+      await drawn("Luna", '[aria-label="Budget status"]');
+      await tab(page, "Money");
+      await page.getByLabel("Luna's tip").waitFor();
+      await drawn("Luna", '[aria-label="Luna\'s tip"]');
+      await showTabs(page);
+      await page
+        .getByRole("button", { name: "Tell Luna what you spent" })
+        .click();
+      const chat = page.getByRole("dialog", { name: "Tell Luna" });
+      await drawn("Luna", '[role="dialog"]');
+      await chat.getByLabel("Message to Luna").fill("yuki borrowed 50");
+      await chat.getByLabel("Message to Luna").press("Enter");
+      await chat.getByText("You lent Yuki ₱50.00.").last().waitFor(); // a person now
+      await shot(page, "96-mascot-chat");
+      await page.keyboard.press("Escape");
+      await chat.waitFor({ state: "detached" });
+    };
+    await everywhere();
+    await reopen(page);
+    await everywhere();
+    await tab(page, "Today");
+    assert.ok(await fitsAcross(page), "Today scrolls sideways at 320px");
+    await bubbleShown(page);
+    await shot(page, "97-mascot-today");
+
+    // The lock screen is outside the app, and knows the cat too.
+    await page.evaluate(() =>
+      localStorage.setItem(
+        "yuki-lock",
+        JSON.stringify({ salt: "AAAA", hash: "AAAA" }),
+      ),
+    );
+    await reopen(page);
+    await page.getByText("Luna is keeping this locked").waitFor();
+    await drawn("Luna", "main");
+    await shot(page, "98-mascot-lock");
+
+    // Something unknown was saved, so it is Yuki.
+    await page.evaluate(() => {
+      localStorage.removeItem("yuki-lock");
+      localStorage.setItem("yuki-cat", "x");
+    });
+    await page.emulateMedia({ colorScheme: "light" });
+    await reopen(page);
+    await drawn("Yuki", '[aria-label="Budget status"]');
+    await settings(page, "Mascot");
+    await cats.getByRole("button", { name: "Sumi" }).click();
+    assert.deepEqual(await pressed(), ["Sumi"]);
+    await shot(page, "99-mascots-light");
+    await context.close();
+
+    // Before there is a nickname, which is outside the app as well.
+    const fresh = await open(server, "mascots", {
+      firstOpen: true,
+      init: () => localStorage.setItem("yuki-cat", "sumi"),
+    });
+    await fresh.page.getByText("Hi, I'm Sumi!").waitFor();
+    assert.ok(
+      (await fresh.page.locator("main .yk").innerHTML()).includes(EYES.Sumi),
+      "Sumi asks for the nickname",
+    );
+    await fresh.context.close();
+    await server.stop();
+  },
+
   /** Every outfit stays on screen and clear of the speech bubble while Yuki moves. On the real clock, which the movement needs. */
   async outfits() {
     const server = await serve();

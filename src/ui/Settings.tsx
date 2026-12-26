@@ -14,6 +14,7 @@ import {
   BackIcon,
   BackupIcon,
   BadgeIcon,
+  CatIcon,
   CloseIcon,
   LockIcon,
   NicknameIcon,
@@ -23,6 +24,7 @@ import {
 } from "./icons";
 import { lockIsOn } from "./lock";
 import { LockSection } from "./LockSection";
+import { MascotSection } from "./MascotSection";
 import { NicknameSection } from "./Nickname";
 import { SettingsGroup, SettingsRow } from "./SettingsRow";
 import { StreakBadges } from "./StreakBadges";
@@ -44,6 +46,7 @@ interface Props {
 
 const TITLES = {
   nickname: "Nickname",
+  mascot: "Mascot",
   badges: "Streak badges",
   theme: "Appearance",
   categories: "Categories",
@@ -139,6 +142,7 @@ export function Settings({
                     icon={NicknameIcon}
                     value={data.nickname}
                   />
+                  <SettingsRow {...row("mascot")} icon={CatIcon} value={name} />
                   <SettingsRow
                     {...row("badges")}
                     icon={BadgeIcon}
@@ -182,6 +186,7 @@ export function Settings({
             {page === "nickname" && (
               <NicknameSection nickname={data.nickname ?? ""} />
             )}
+            {page === "mascot" && <MascotSection />}
             {page === "badges" && (
               <StreakBadges
                 badges={badges}

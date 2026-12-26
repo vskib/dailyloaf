@@ -95,6 +95,10 @@
   out from the expenses in `src/core/badges.ts`, so nothing extra is stored or backed up; editing the past can earn or remove one.
   They are a page in Settings, which Today's streak count opens directly, so the Dashboard is only about money.
   A new badge puts its outfit on; tapping an earned badge changes it, and that choice is kept in localStorage.
+- The mascot is Yuki, Luna or Sumi, chosen in Settings. The chosen cat and its name are used everywhere, also on the lock and nickname
+  screens. The choice is kept in localStorage (`src/ui/cat.ts`), so it is not in backups. All three say the same things and wear the same
+  outfits. In the chat only the chosen cat's name means the cat; the other two could be people. What this document says about Yuki goes
+  for the chosen cat, except the app's name, icon, opening, update message and saved passkey, which are always Yuki.
 - Yuki asks for a nickname before anything else until there is one, so people who used the app before are asked once too.
   It comes before the tour because the tour can be skipped. It is only a name to be greeted by: no login, and nothing leaves
   the phone. It is stored apart from the plan, is part of backups, and is kept when an imported backup has none.
@@ -113,7 +117,9 @@
 Layout language inspired by tarsi.cloud: a mascot speaking from a colored band, flat cards, a round
 add button, and a large amount over a keypad. The identity is our own: the
 mascot, Yuki, is a cool light grey cat with sleepy blue eyes, an orange cap and big sneakers, drawn with
-bold black lines.
+bold black lines. Luna is black with green eyes. Sumi is a black tuxedo cat with a white muzzle, chest and paws, and brown eyes.
+They are the same drawing in other coats (`src/ui/coats.ts`). Black fur is charcoal with light lines on it, so the outline and the face
+still show in light and dark.
 The app is black, white and grey, in light and dark, with orange as its main color. Other colors are only for what matters: each wallet's
 logo, green for money coming in, blue, green and purple for the bills, savings and utang in all your money, and red for warnings, being
 overspent, overdue bills and deleting. A bill due today or tomorrow is orange. Categories are grey and told apart by icon and name, except

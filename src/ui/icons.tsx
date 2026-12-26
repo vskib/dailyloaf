@@ -6,6 +6,7 @@ import {
   Award,
   Bus,
   CalendarClock,
+  Cat,
   ChartColumn,
   Check,
   ChevronLeft,
@@ -123,6 +124,7 @@ export const BillIcon = icon(ReceiptText);
 export const BusIcon = icon(Bus);
 export const CalendarIcon = icon(CalendarClock);
 export const ChatIcon = icon(MessageCircle);
+export const CatIcon = icon(Cat);
 export const CheckIcon = icon(Check);
 export const CloseIcon = icon(X);
 export const CoffeeIcon = icon(Coffee);
