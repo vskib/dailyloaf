@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createBackup, parseBackup } from "./core/backup";
 import { walletBalances } from "./core/wallets";
-import type { AppData, Expense } from "./core/types";
+import type { AppData, DayKind, Expense } from "./core/types";
 import {
   db,
   addCategory,
@@ -126,6 +126,20 @@ it("money that arrives stops being waited for", async () => {
     plan: { waiting: [], until: "2026-01-14" },
     incomes: [{ amount: 50000 }],
   });
+});
+it("keeps how much each day needs from before the first money", async () => {
+  const days: DayKind[] = [
+    "less",
+    "normal",
+    "normal",
+    "less",
+    "normal",
+    "more",
+    "less",
+  ];
+  await setPlan({ days });
+  await addIncome(money);
+  expect((await getSnapshot()).plan).toMatchObject({ days, until: null });
 });
 it("removes a reserve", async () => {
   await addReserve("waiting", { name: "x", amount: 1 });

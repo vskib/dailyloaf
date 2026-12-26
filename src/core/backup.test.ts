@@ -96,6 +96,24 @@ it("keeps the day a bill is due", () => {
 it.each(["2026-02-30", "", null, 5])("rejects a bill due on %j", (due) =>
   expect(parse(withDue(due)).ok).toBe(false),
 );
+const DAYS = ["less", "normal", "normal", "less", "normal", "more", "less"];
+const withDays = (days: unknown): any => {
+  const b = good();
+  b.plan.days = days;
+  return b;
+};
+it("keeps how much each day needs", () => {
+  const result = parse(withDays(DAYS));
+  expect(result.ok && result.data.plan?.days).toEqual(DAYS);
+});
+it.each([[DAYS.slice(1)], [[...DAYS.slice(1), "lots"]], [null], ["less"]])(
+  "rejects days that are %j",
+  (days) =>
+    expect(parse(withDays(days))).toEqual({
+      ok: false,
+      errors: ["The plan has an invalid list of days."],
+    }),
+);
 it("drops a due day on money being waited for", () => {
   const b = good();
   b.plan.waiting[0].due = "2026-01-08";

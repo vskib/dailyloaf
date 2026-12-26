@@ -78,7 +78,7 @@ const editPlan = (edit: (plan: Plan) => Partial<Plan>): Promise<void> =>
   });
 
 export const setPlan = (
-  change: Partial<Pick<Plan, "until" | "savings">>,
+  change: Partial<Pick<Plan, "until" | "days" | "savings">>,
 ): Promise<void> => editPlan(() => change);
 
 /** Kept apart from the plan, because having a plan means the app has been used. */

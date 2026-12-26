@@ -1,5 +1,6 @@
-import { daysBetween } from "./dates";
-import { EMPTY_PLAN, type AppData, type Plan } from "./types";
+import { addDays, daysBetween, weekday } from "./dates";
+import { daysDiffer, SAME_DAYS, sharesBetween, sharesOn } from "./days";
+import { EMPTY_PLAN, type AppData, type DayKind, type Plan } from "./types";
 import { heldForUtang, utangMoves } from "./utang";
 
 interface Totals {
@@ -24,7 +25,14 @@ export type Budget =
       spentToday: number;
       dailyLimit: number;
       safeToday: number;
+      /** What each day would get if all were alike. */
+      average: number;
+      /** The days from today to the last day are not all alike, so the daily limit changes along the way. */
+      uneven: boolean;
+      /** How much each weekday needs, Sunday first. */
+      days: readonly DayKind[];
     });
+export type ActiveBudget = Extract<Budget, { status: "active" }>;
 
 export const sum = (items: readonly { amount: number }[]): number =>
   items.reduce((t, i) => t + i.amount, 0);
@@ -48,13 +56,23 @@ export function isCounted(date: string, data: Money): boolean {
   return first !== null && date >= first;
 }
 
+/** A day's part of the money for the days from today to the last. */
+const partOf = (
+  money: number,
+  days: readonly DayKind[],
+  day: string,
+  today: string,
+  until: string,
+): number =>
+  Math.floor((money * sharesOn(days, day)) / sharesBetween(days, today, until));
+
 export function computeBudget(data: AppData, today: string): Budget {
   const { plan, expenses } = data;
   const arrived = data.incomes.filter((i) => i.date <= today);
   const first = firstDay({ incomes: arrived, plan });
   if (first === null || first > today) return { status: "no-money" };
 
-  const { until, setAside, waiting } = plan ?? EMPTY_PLAN;
+  const { until, setAside, waiting, days = SAME_DAYS } = plan ?? EMPTY_PLAN;
   const received = sum(arrived) + sum(utangMoves(plan, first, today));
   const held =
     sum(setAside) +
@@ -73,7 +91,8 @@ export function computeBudget(data: AppData, today: string): Budget {
 
   const spentToday = sum(counted.filter((e) => e.date === today));
   const daysLeft = daysBetween(today, until) + 1;
-  const dailyLimit = Math.floor((totals.moneyLeft + spentToday) / daysLeft);
+  const toSplit = totals.moneyLeft + spentToday;
+  const dailyLimit = partOf(toSplit, days, today, today, until);
   return {
     status: "active",
     ...totals,
@@ -82,7 +101,28 @@ export function computeBudget(data: AppData, today: string): Budget {
     spentToday,
     dailyLimit,
     safeToday: dailyLimit - spentToday,
+    average: Math.floor(toSplit / daysLeft),
+    uneven: daysDiffer(days, today, until),
+    days,
   };
+}
+
+/** What each weekday gets as things stand, Sunday first. Null for one that does not come by the last day, and for all of them when there
+ *  is nothing to split. */
+export function amountsByWeekday(
+  budget: Budget,
+  today: string,
+): (number | null)[] {
+  const amounts: (number | null)[] = Array(7).fill(null);
+  if (budget.status !== "active") return amounts;
+  const { moneyLeft, spentToday, daysLeft, days, until } = budget;
+  const toSplit = moneyLeft + spentToday;
+  if (toSplit <= 0) return amounts;
+  for (let i = 0; i < Math.min(7, daysLeft); i++) {
+    const day = addDays(today, i);
+    amounts[weekday(day)] = partOf(toSplit, days, day, today, until);
+  }
+  return amounts;
 }
 
 export interface Overspend {

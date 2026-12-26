@@ -16,9 +16,11 @@ import { isMoney } from "./money";
 import {
   isBuiltIn,
   isCategoryIcon,
+  isDayKind,
   isWallet,
   type AppData,
   type CustomCategory,
+  type DayKind,
   type Expense,
   type Goal,
   type Income,
@@ -248,6 +250,10 @@ function readUtang(raw: unknown): Utang[] | null {
   return list;
 }
 
+/** One kind for each weekday. */
+const readDays = (raw: unknown): DayKind[] | null =>
+  Array.isArray(raw) && raw.length === 7 && raw.every(isDayKind) ? raw : null;
+
 function readPlan(raw: unknown, errors: string[]): Plan | null {
   if (raw === null) return null;
   const fail = (message: string) => {
@@ -268,8 +274,12 @@ function readPlan(raw: unknown, errors: string[]): Plan | null {
   if (goals === null) return fail("has an invalid savings goal");
   const utang = raw.utang === undefined ? undefined : readUtang(raw.utang);
   if (utang === null) return fail("has an invalid utang");
+  // Missing until the days are set.
+  const days = raw.days === undefined ? undefined : readDays(raw.days);
+  if (days === null) return fail("has an invalid list of days");
   return {
     until,
+    ...(days && { days }),
     setAside,
     savings,
     waiting,

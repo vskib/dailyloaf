@@ -90,9 +90,15 @@ export interface Utang {
 export type UtangFields = Omit<Utang, "id" | "createdAt" | "payments">;
 export type PaymentFields = Omit<UtangPayment, "id" | "createdAt">;
 
+/** How much a day needs next to the others. */
+export const DAY_KINDS = ["less", "normal", "more"] as const;
+export type DayKind = (typeof DAY_KINDS)[number];
+
 export interface Plan {
   /** The last day the money must last through. Null until chosen. */
   until: string | null;
+  /** How much each weekday needs, Sunday first. Missing means all alike. */
+  days?: DayKind[];
   /** Bills held back until paid. */
   setAside: Reserve[];
   savings: number;
@@ -163,5 +169,7 @@ export const isBuiltIn = (v: unknown): v is BuiltInCategory =>
   (CATEGORIES as readonly unknown[]).includes(v);
 export const isCategoryIcon = (v: unknown): v is CategoryIcon =>
   (CATEGORY_ICONS as readonly unknown[]).includes(v);
+export const isDayKind = (v: unknown): v is DayKind =>
+  (DAY_KINDS as readonly unknown[]).includes(v);
 export const isWallet = (v: unknown): v is Wallet =>
   (WALLETS as readonly unknown[]).includes(v);
