@@ -11,7 +11,7 @@ npm run dev            # development
 npm test               # money, dates, budget, import and storage tests, in two timezones
 npm run build          # type check and production build
 npm run check:browser  # after a build: phone-size checks in Microsoft Edge
-npm run icons          # redraw the app icons (drawn in scripts/make-icons.mjs)
+npm run icons          # redraw the app icons (drawn in scripts/icon.svg)
 ```
 
 ## Publish on GitHub Pages
