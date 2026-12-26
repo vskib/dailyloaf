@@ -19,7 +19,6 @@ import {
   LockIcon,
   NicknameIcon,
   PawIcon,
-  SoundIcon,
   TagIcon,
   ThemeIcon,
 } from "./icons";
@@ -28,8 +27,6 @@ import { LockSection } from "./LockSection";
 import { MascotSection } from "./MascotSection";
 import { NicknameSection } from "./Nickname";
 import { SettingsGroup, SettingsRow } from "./SettingsRow";
-import { soundIsOn } from "./sound";
-import { SoundSection } from "./SoundSection";
 import { StreakBadges } from "./StreakBadges";
 import { themeChoice } from "./theme";
 import { THEME_NAMES, ThemeSection } from "./ThemeSection";
@@ -52,7 +49,6 @@ const TITLES = {
   mascot: "Mascot",
   badges: "Streak badges",
   theme: "Appearance",
-  sound: "Sound",
   categories: "Categories",
   lock: "App lock",
   backup: "Backup",
@@ -160,11 +156,6 @@ export function Settings({
                     value={THEME_NAMES[themeChoice()]}
                   />
                   <SettingsRow
-                    {...row("sound")}
-                    icon={SoundIcon}
-                    value={soundIsOn() ? "On" : "Off"}
-                  />
-                  <SettingsRow
                     {...row("categories")}
                     icon={TagIcon}
                     value={own ? `${own} added` : undefined}
@@ -205,7 +196,6 @@ export function Settings({
               />
             )}
             {page === "theme" && <ThemeSection />}
-            {page === "sound" && <SoundSection />}
             {page === "categories" && (
               <CategoriesSection own={data.categories} />
             )}

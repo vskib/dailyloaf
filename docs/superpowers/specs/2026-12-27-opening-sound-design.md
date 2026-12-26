@@ -1,6 +1,6 @@
 # Sound for the opening animation: design
 
-**Status:** approved in conversation, without the meow that was first proposed.
+**Status:** removed again on 2026-12-27, the day it was published: it did not play on the phone or browser it was meant for.
 
 **Why:** the opening animation should feel alive, not only look it.
 

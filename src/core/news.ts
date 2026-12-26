@@ -10,6 +10,10 @@ export interface News {
 /** Newest first. */
 export const NEWS: News[] = [
   {
+    id: "2026-12-27-silent",
+    lines: ["The opening animation is silent again"],
+  },
+  {
     id: "2026-12-27-sound",
     lines: [
       "The opening animation has soft sounds",
