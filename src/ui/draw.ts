@@ -1,8 +1,8 @@
-/** The shared pieces of Yuki's drawings: colors, and shapes with bold black lines. */
-export const COAT = "#c9ced6",
+/** The shared pieces of the cats' drawings: colors, and shapes with bold black lines. COAT and SHADE are filled in by coats.ts. */
+export const COAT = "{fur}",
   INK = "#1c1a1e",
   ORANGE = "#f47a14",
-  SHADE = "#a7aeba",
+  SHADE = "{inner}",
   SHOE = "#f3f1ec",
   GOLD = "#ffc91f";
 

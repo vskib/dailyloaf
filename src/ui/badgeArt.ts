@@ -1,5 +1,6 @@
-/** The streak badges: Yuki's head in the outfit it unlocks, in a frame of its own, over a ribbon with the days. */
+/** The streak badges: the cat's head in the outfit it unlocks, in a frame of its own, over a ribbon with the days. */
 import type { Badge } from "../core/badges";
+import type { Cat } from "../core/cats";
 import { catHead } from "./catArt";
 import { GOLD, INK, ORANGE } from "./draw";
 
@@ -89,15 +90,16 @@ const shadowOf = (drawing: string) =>
 export function badgeArt(
   { days, outfit, earnedOn }: Badge,
   id: string,
+  cat: Cat = "yuki",
 ): string {
   const [size, y] = HEADS[days];
   const place = `transform="translate(${120 - 350 * size} ${y - 330 * size}) scale(${size})"`;
   const drawing = earnedOn
     ? FRAMES[days](COLORS[days], INK) +
-      `<g ${place}>${catHead(outfit, id)}</g>` +
+      `<g ${place}>${catHead(outfit, id, cat)}</g>` +
       ribbon(days, COLORS[days][0], INK, "#fff")
     : FRAMES[days](LOCKED, LOCKED_LINE) +
-      `<g ${place} opacity=".16">${shadowOf(catHead(outfit, id))}</g>` +
+      `<g ${place} opacity=".16">${shadowOf(catHead(outfit, id, cat))}</g>` +
       LOCK +
       ribbon(days, LOCKED[2], LOCKED_LINE, "var(--c-soft)");
   return `<svg class="yk yk-still" viewBox="0 0 240 250" xmlns="http://www.w3.org/2000/svg">${drawing}</svg>`;

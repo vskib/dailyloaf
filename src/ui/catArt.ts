@@ -1,10 +1,11 @@
 /**
- * Yuki, the mascot: a cool light grey cat with sleepy blue eyes, an orange cap and big sneakers, drawn with bold
- * black lines. Yuki lounges the same way in
- * every mood, so it always looks like one character; the face, the front arm and the props change. Parts that move are their own
- * groups, and the motion lives in index.css under "Yuki". The clothes are in outfits.ts.
+ * The mascots: a cool cat with sleepy eyes, an orange cap and big sneakers, drawn with bold black lines. Yuki, Luna and Sumi are the
+ * same drawing in different coats, which are in coats.ts. The cat lounges the same way in every mood, so it always looks like one
+ * character; the face, the front arm and the props change. Parts that move are their own groups, and the motion lives in index.css
+ * under "Yuki". The clothes are in outfits.ts.
  */
 import type { Outfit } from "../core/badges";
+import type { Cat } from "../core/cats";
 import {
   at,
   COAT as C,
@@ -15,6 +16,7 @@ import {
   ORANGE as O,
   SHADE as S,
 } from "./draw";
+import { COATS, paint, type Coat } from "./coats";
 import { DOME, WEAR, type Wear } from "./outfits";
 
 export const CAT_NAME = "Yuki";
@@ -30,8 +32,12 @@ export type Mood =
   | "cool"
   | "listen";
 
-const B = "#3aa6ff",
-  TEAR = "#bfe6ff",
+/* Filled in by coats.ts. */
+const B = "{eye}",
+  LINE = "{line}",
+  MOUTH = "{mouth}",
+  TOES = "{toes}";
+const TEAR = "#bfe6ff",
   HEART = "#f2545b";
 
 const g = (name: string, content: string) =>
@@ -55,19 +61,31 @@ const tail = g(
 );
 const ARM_L =
   "M318 530C266 540 236 572 206 620C174 668 150 706 131 745C88 744 48 772 42 806C40 826 58 832 78 827C92 835 110 833 122 825C146 836 176 830 194 818L262 700L330 610Z";
-const armL = (w: Wear, id: string) =>
-  fl(ARM_L, C) +
-  l("M70 824C60 804 72 784 94 779", 9) +
-  l("M116 823C106 802 120 784 146 781", 9) +
+const armL = (w: Wear, c: Coat, id: string) =>
+  f(ARM_L, C) +
+  (c.white
+    ? f(
+        "M131 745C88 744 48 772 42 806C40 826 58 832 78 827C92 835 110 833 122 825C146 836 176 830 194 818L218 776C196 778 158 762 131 745Z",
+        c.white,
+      )
+    : "") +
+  l(ARM_L) +
+  l("M70 824C60 804 72 784 94 779", 9, TOES) +
+  l("M116 823C106 802 120 784 146 781", 9, TOES) +
   sleeve(w, id + "l", ARM_L, "M0 480H360V640L232 792L112 716Z") +
   cuff(w, "M136 734L212 782");
-const neck = f("M312 505H396V575H312Z", C);
-const torso = (w: Wear) =>
-  neck +
+const torso = (w: Wear, c: Coat) =>
+  f("M312 505H396V575H312Z", C) +
   f(
     "M306 534L400 526L500 540L500 700L420 740L370 770L230 740L262 660Z",
     w.top ?? C,
   ) +
+  (c.white && !w.top
+    ? f(
+        "M322 520L384 520C402 548 408 584 396 624C392 668 370 704 342 732C314 706 292 664 300 618C292 596 304 574 302 562C312 552 318 538 322 520Z",
+        c.white,
+      )
+    : "") +
   f("M303 592C276 618 256 654 243 694C262 668 284 636 303 592Z", K);
 const legR = (w: Wear) =>
   fl(
@@ -156,7 +174,7 @@ const shoeL = (w: Wear) =>
   );
 const ARM_R =
   "M388 530C440 508 512 498 548 512C584 526 588 562 566 578C552 590 534 588 520 594C518 632 516 668 502 688C492 700 474 698 466 690C456 708 434 704 428 692C406 700 390 682 394 650C398 604 428 562 488 536";
-const armR = (w: Wear, id: string) =>
+const armR = (w: Wear, c: Coat, id: string) =>
   g(
     "yk-hand",
     f("M384 558L432 566C416 584 408 602 404 622Z", K) +
@@ -164,9 +182,15 @@ const armR = (w: Wear, id: string) =>
         "M388 530C440 508 512 498 548 512C584 526 588 562 566 578C552 590 534 588 520 594C518 632 516 668 502 688C492 700 474 698 466 690C456 708 434 704 428 692C406 700 390 682 394 650C398 612 414 582 440 560Z",
         C,
       ) +
+      (c.white
+        ? f(
+            "M396 634C428 616 486 614 518 630C517 658 512 674 502 688C492 700 474 698 466 690C456 708 434 704 428 692C406 700 390 682 394 650Z",
+            c.white,
+          )
+        : "") +
       l(ARM_R) +
-      l("M424 640C419 660 421 678 428 692", 9) +
-      l("M464 638C468 658 469 676 466 690", 9) +
+      l("M424 640C419 660 421 678 428 692", 9, TOES) +
+      l("M464 638C468 658 469 676 466 690", 9, TOES) +
       (w.top
         ? sleeve(
             w,
@@ -275,21 +299,22 @@ const wide = (id: string, size: number) =>
   ) +
   eye(id + "b", WIDE[1], [486, 391, -8], pupil(488, 392, 19 * size, 29 * size));
 const SMILING =
-  l("M284 446C298 398 362 390 386 430", 13) +
-  l("M450 402C458 362 504 352 520 384", 13);
+  l("M284 446C298 398 362 390 386 430", 13, LINE) +
+  l("M450 402C458 362 504 352 520 384", 13, LINE);
 const CLOSED =
-  l("M278 424C296 458 360 454 388 418", 13) +
-  l("M446 392C462 414 502 404 517 372", 13);
+  l("M278 424C296 458 360 454 388 418", 13, LINE) +
+  l("M446 392C462 414 502 404 517 372", 13, LINE);
 
 /* Mouths, below a shared nose. */
 const NOSE = f(
   "M416 436C428 428 446 427 454 433C452 444 443 452 435 453C427 449 420 443 416 436Z",
-  K,
+  "{nose}",
 );
-const COOL = l("M436 452C445 459 445 467 438 477", 7);
+const COOL = l("M436 452C445 459 445 467 438 477", 7, MOUTH);
 const SMILE = l(
   "M436 452C438 474 414 486 394 474M436 452C446 468 466 464 474 446",
   7,
+  MOUTH,
 );
 const GRIN =
   fl(
@@ -299,8 +324,12 @@ const GRIN =
   ) +
   f("M410 492C420 474 444 468 460 484C450 500 424 504 410 492Z", "#f0686c") +
   f("M398 469L414 469L408 484Z", "#fff");
-const OH = `<ellipse cx="440" cy="479" rx="12" ry="15" fill="${K}"/>`;
-const WOBBLE = l("M404 494C412 476 424 478 430 486C438 496 448 478 462 470", 8);
+const OH = `<ellipse cx="440" cy="479" rx="12" ry="15" fill="${MOUTH}"/>`;
+const WOBBLE = l(
+  "M404 494C412 476 424 478 430 486C438 496 448 478 462 470",
+  8,
+  MOUTH,
+);
 /** Takes the place of any other mouth while Yuki talks. */
 const SAY = turn(
   "yk-say",
@@ -313,13 +342,20 @@ const SAY = turn(
   ) + f("M418 497C428 484 450 484 458 494C450 508 428 510 418 497Z", "#f0686c"),
 );
 
-const head = (w: Wear, eyes: string, mouth: string) =>
+/** From between the eyes down to the chin. */
+const MUZZLE =
+  "M436 398C446 412 460 424 480 432C496 440 508 452 510 466C480 494 440 508 388 530C366 539 344 540 326 533C322 500 350 474 382 458C408 446 426 424 436 398Z";
+
+const head = (w: Wear, c: Coat, eyes: string, mouth: string) =>
   g(
     "yk-head",
     (w.behindHead ?? "") +
       earL +
       earR +
       faceFill +
+      (c.white
+        ? f(MUZZLE, c.white) + l("M318 532C340 541 366 539 388 530", 9)
+        : "") +
       (w.hat ? DOME : "") +
       faceLine +
       (w.hat ?? cap) +
@@ -336,7 +372,13 @@ const head = (w: Wear, eyes: string, mouth: string) =>
 const PAW =
   "M-36-26C-56 6-56 50-35 66C-23 74-9 72-2 64C6 75 23 74 32 63C50 50 54 8 36-26Z";
 const paw = (x: number, y: number, angle: number) =>
-  at(x, y, angle, 1, fl(PAW, C) + l("M-15 35L-13 61M12 35L14 61", 9));
+  at(
+    x,
+    y,
+    angle,
+    1,
+    fl(PAW, "{paw}") + l("M-15 35L-13 61M12 35L14 61", 9, TOES),
+  );
 const upperArm = (w: Wear) =>
   f(
     "M388 530C440 514 500 524 548 554C566 580 556 612 532 626C500 602 466 582 432 572Z",
@@ -514,7 +556,7 @@ const POSES: Record<Mood, (id: string, w: Wear) => Pose> = {
     ),
   }),
   worried: (id) => ({
-    eyes: wide(id, 1.12) + l("M274 398L352 366M462 336L516 342", 10),
+    eyes: wide(id, 1.12) + l("M274 398L352 366M462 336L516 342", 10, LINE),
     mouth: WOBBLE + tear(306, 500, 1) + tear(504, 452, 2),
     tilt: 5,
     held: wallet,
@@ -558,41 +600,57 @@ const POSES: Record<Mood, (id: string, w: Wear) => Pose> = {
 };
 
 /** `id` keeps this drawing's clip paths apart from every other one on the page. */
-export const catArt = (mood: Mood, outfit: Outfit, id: string): string => {
-  const w = WEAR[outfit];
+export const catArt = (
+  mood: Mood,
+  outfit: Outfit,
+  id: string,
+  cat: Cat = "yuki",
+): string => {
+  const w = WEAR[outfit],
+    c = COATS[cat];
   const {
     eyes,
     mouth,
     tilt = 0,
-    arm = armR(w, id),
+    arm = armR(w, c, id),
     held = "",
     extras = "",
   } = POSES[mood](id, w);
   const body =
     (w.behind ?? "") +
     tail +
-    armL(w, id) +
-    torso(w) +
+    armL(w, c, id) +
+    torso(w, c) +
     legR(w) +
     shoeR(w) +
     legL(w) +
     shoeL(w);
   const face =
     (w.neck ?? "") +
-    `<g transform="rotate(${tilt} 350 520)">${head(w, eyes, mouth)}</g>`;
+    `<g transform="rotate(${tilt} 350 520)">${head(w, c, eyes, mouth)}</g>`;
   // The empty wallet hangs behind the paw; everything else is in front of the face.
   const drawing =
     mood === "worried" ? body + held + arm + face : body + arm + face + held;
-  return `<svg class="yk yk-${mood}" viewBox="-10 84 780 850" xmlns="http://www.w3.org/2000/svg">${g("yk-shadow", `<ellipse cx="370" cy="918" rx="290" ry="15" fill="${K}" opacity=".2"/>`)}${g("yk-body", at(66, 34, 0, 0.84, drawing))}${g("yk-extras", extras)}${g("yk-hearts", HEARTS)}</svg>`;
+  const svg = `<svg class="yk yk-${mood}" viewBox="-10 84 780 850" xmlns="http://www.w3.org/2000/svg">${g("yk-shadow", `<ellipse cx="370" cy="918" rx="290" ry="15" fill="${K}" opacity=".2"/>`)}${g("yk-body", at(66, 34, 0, 0.84, drawing))}${g("yk-extras", extras)}${g("yk-hearts", HEARTS)}</svg>`;
+  return paint(svg, c);
 };
 
 /** Only the head, for badges. It sits around 350, 330 and is about 520 wide. */
-export const catHead = (outfit: Outfit, id: string): string => {
-  const w = WEAR[outfit];
+export const catHead = (
+  outfit: Outfit,
+  id: string,
+  cat: Cat = "yuki",
+): string => {
+  const w = WEAR[outfit],
+    c = COATS[cat];
   const proud = outfit === "graduate" || outfit === "astronaut";
-  return head(
-    w,
-    proud || outfit === "royal" ? SMILING : half(id),
-    proud ? GRIN : SMILE,
+  return paint(
+    head(
+      w,
+      c,
+      proud || outfit === "royal" ? SMILING : half(id),
+      proud ? GRIN : SMILE,
+    ),
+    c,
   );
 };
