@@ -1,11 +1,13 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
+import { createBackup, parseBackup } from "./core/backup";
 import { walletBalances } from "./core/wallets";
 import type { AppData, Expense } from "./core/types";
 import {
   db,
   addCategory,
   addExpense,
+  addExpenses,
   addIncome,
   addReserve,
   addTransfer,
@@ -288,6 +290,25 @@ describe("categories of your own", () => {
     await removeCategory(id);
     expect(await own()).toEqual([]);
     await expect(removeCategory(id)).rejects.toThrow();
+  });
+  it("an old chat message cannot save a category that is gone, which would spoil every backup", async () => {
+    const laundry = { ...fields, category: "Laundry" };
+    await addCategory("Laundry", "laundry");
+    const id = await addExpense(laundry);
+    await removeCategory((await own())[0]!.id);
+    await addExpense(laundry); // no longer offered
+    await updateExpense(id, { ...laundry, amount: 250 }); // an old one keeps it
+    expect((await used()).sort()).toEqual(["Laundry", "Other"]);
+    await updateExpense(id, fields);
+    await addCategory("Laundry", "laundry");
+    await removeCategory((await own())[0]!.id); // now nothing uses it
+    expect(await own()).toEqual([]);
+    const [logged] = await addExpenses([laundry]);
+    expect(logged!.category).toBe("Other");
+    await updateExpense(id, laundry);
+    expect(
+      parseBackup(createBackup(await getSnapshot(), new Date(0))),
+    ).toMatchObject({ ok: true });
   });
   it("an import brings its own, or leaves yours alone when it has no list", async () => {
     await addCategory("Laundry", "laundry");

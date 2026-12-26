@@ -195,7 +195,9 @@ export function BackupSection({ data }: { data: AppData }) {
         <p>The backup has {pending && count(pending)}.</p>
         <p className="mt-2">
           It will replace the {count(data)} on this phone, along with your
-          bills, savings and goals. You can't undo this.
+          bills, savings and goals
+          {pending?.categories && ", and the categories you made"}. You can't
+          undo this.
         </p>
       </Confirm>
     </Card>

@@ -7,6 +7,7 @@ import {
 } from "./core/categories";
 import {
   EMPTY_PLAN,
+  isBuiltIn,
   type AppData,
   type CategoryIcon,
   type CustomCategory,
@@ -238,13 +239,24 @@ export const writeOffUtang = (id: string): Promise<void> =>
       await db.incomes.add({ ...closed.income, id: crypto.randomUUID() });
   });
 
+/** Files an expense under Other when its category is not in the list, as when a chat message is older than a change to the list.
+ *  A backup with a category that is not in its list could not be read. */
+const filed = <T extends ExpenseFields>(
+  fields: T,
+  own: readonly CustomCategory[],
+): T =>
+  isBuiltIn(fields.category) || own.some((c) => c.name === fields.category)
+    ? fields
+    : { ...fields, category: "Other" };
+
 /** With `heldId`, also takes that bill or goal off the plan, so it is never counted twice. */
 export const addExpense = (
   fields: ExpenseFields,
   heldId?: string,
 ): Promise<string> =>
   db.transaction("rw", db.expenses, db.settings, async () => {
-    const expense = { ...fields, ...stamp() };
+    const offered = activeCategories(await ownCategories());
+    const expense = { ...filed(fields, offered), ...stamp() };
     await db.expenses.add(expense);
     if (heldId) {
       const goals = (await db.settings.get("plan"))?.plan?.goals ?? [];
@@ -257,8 +269,12 @@ export const addExpense = (
 
 /** Logs several expenses together. Either all of them are saved or none are. */
 export const addExpenses = (list: ExpenseFields[]): Promise<Expense[]> =>
-  db.transaction("rw", db.expenses, async () => {
-    const added = list.map((fields) => ({ ...fields, ...stamp() }));
+  db.transaction("rw", db.expenses, db.settings, async () => {
+    const offered = activeCategories(await ownCategories());
+    const added = list.map((fields) => ({
+      ...filed(fields, offered),
+      ...stamp(),
+    }));
     await db.expenses.bulkAdd(added);
     return added;
   });
@@ -279,10 +295,12 @@ export const updateExpense = (
   id: string,
   fields: ExpenseFields,
 ): Promise<void> =>
-  db.transaction("rw", db.expenses, async () => {
+  db.transaction("rw", db.expenses, db.settings, async () => {
     const existing = await db.expenses.get(id);
     if (!existing) throw new Error("This expense no longer exists.");
-    await db.expenses.put({ ...existing, ...fields });
+    // An old expense can keep a removed category.
+    const known = await ownCategories();
+    await db.expenses.put({ ...existing, ...filed(fields, known) });
   });
 
 export const updateIncome = (id: string, fields: IncomeFields): Promise<void> =>
