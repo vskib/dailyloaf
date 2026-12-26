@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { afterLogging, readMessage, spentReply, statusReply } from "./chat";
 import { computeBudget } from "./budget";
+import type { Cat } from "./cats";
 import type { AppData, Expense, Utang } from "./types";
 
 const today = "2026-12-16";
@@ -595,6 +596,21 @@ describe("utang", () => {
   );
   it("still answers a question about lending", () =>
     expect(read("can I lend Ana 200?")).toMatchObject({ kind: "ask" }));
+});
+
+describe("the cat's name", () => {
+  const kind = (text: string, cat?: Cat) => {
+    const reading = readMessage(text, base, today, cat);
+    return reading.kind === "utang" ? reading.start.kind : reading.kind;
+  };
+  it("is the chosen cat, and anyone else by that name is a person", () => {
+    expect(kind("luna borrowed 50")).toBe("lent");
+    expect(kind("luna borrowed 50", "yuki")).toBe("lent");
+    expect(kind("luna borrowed 50", "luna")).toBe("borrowed");
+    expect(kind("yuki borrowed 50", "yuki")).toBe("borrowed");
+    expect(kind("yuki borrowed 50", "luna")).toBe("lent");
+    expect(kind("sumi borrowed 50", "sumi")).toBe("borrowed");
+  });
 });
 
 describe("categories of your own", () => {

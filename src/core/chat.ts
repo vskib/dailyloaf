@@ -1,5 +1,6 @@
 import { computeBudget, overspend, sum, type Budget } from "./budget";
 import { activeCategories, removedNames } from "./categories";
+import type { Cat } from "./cats";
 import { addDays, formatDay } from "./dates";
 import { MAX_NAME, MAX_NOTE } from "./forms";
 import { catSays } from "./message";
@@ -131,9 +132,11 @@ const LENT_TO_ME =
   /\b(?:lent|lend|loaned) me\b|\b(?:pinahiram|pinautang)(?: \w+)? ako\b/;
 const BORROWED =
   /\b(?:borrow|borrowed|umutang|nangutang|inutang|hiniram|nanghiram|humiram|utang)\b|\bi owe\b/;
-/** Someone else did the borrowing: "Ben borrowed 200", "umutang si Ben". */
-const BY_OTHERS =
-  /\bfrom me\b|\b(?:si|ni)\b|^(?!(?:i|we|just|already|have|had|today|also|yuki)\b)[^\s\d]+(?: \w+)? borrow(?:ed)?\b/;
+/** Someone else did the borrowing: "Ben borrowed 200", "umutang si Ben". A message can start with the name of the chosen cat. */
+const byOthers = (cat: Cat) =>
+  new RegExp(
+    `\\bfrom me\\b|\\b(?:si|ni)\\b|^(?!(?:i|we|just|already|have|had|today|also|${cat})\\b)[^\\s\\d]+(?: \\w+)? borrow(?:ed)?\\b`,
+  );
 /** The user did, whatever comes before it: "today I borrowed 500", "also borrowed 500 from Ana". */
 const BY_ME = /\bi (?:\w+ )?borrow(?:ed)?\b|\bfrom (?!me\b|my\b)/;
 const PAID_BACK =
@@ -311,6 +314,7 @@ function readUtang(
   date: string | null,
   parts: Part[],
   { plan }: AppData,
+  cat: Cat,
 ): Reading | null {
   const low = text.toLowerCase();
   const paidBack = PAID_BACK.test(low);
@@ -345,7 +349,7 @@ function readUtang(
   const kind =
     !LENT_TO_ME.test(low) &&
     (lent ||
-      (!BY_ME.test(low.replace(WALLET_WORDS, " ")) && BY_OTHERS.test(low)))
+      (!BY_ME.test(low.replace(WALLET_WORDS, " ")) && byOthers(cat).test(low)))
       ? "lent"
       : "borrowed";
   return { kind: "utang", start: { kind, name: personIn(text), ...start } };
@@ -376,6 +380,7 @@ export function readMessage(
   input: string,
   data: AppData,
   today: string,
+  cat: Cat = "yuki",
 ): Reading {
   const whole = normalize(input);
   const { date, text } = takeDate(whole, today);
@@ -428,7 +433,7 @@ export function readMessage(
     );
   }
   if (!question) {
-    const utang = readUtang(text, date, parts, data);
+    const utang = readUtang(text, date, parts, data, cat);
     if (utang) return utang;
     if (MOVE.test(low) || parts.some((p) => new Set(p.wallets).size > 1))
       return { kind: "move" };
