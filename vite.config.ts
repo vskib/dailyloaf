@@ -4,7 +4,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { licenses } from "./scripts/licenses";
-import { openingArt } from "./src/ui/openingArt";
+import { openingArt, openingCoats } from "./src/ui/openingArt";
 
 /** The built app may only load its own files and cannot contact any other site. */
 const contentSecurityPolicy = (): Plugin => ({
@@ -30,7 +30,7 @@ const opening = (): Plugin => ({
     {
       tag: "style",
       injectTo: "head",
-      children: readFileSync("src/opening.css", "utf8"),
+      children: readFileSync("src/opening.css", "utf8") + openingCoats(),
     },
     {
       tag: "div",

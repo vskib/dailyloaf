@@ -98,7 +98,7 @@
 - The mascot is Yuki, Luna or Sumi, chosen in Settings. The chosen cat and its name are used everywhere, also on the lock and nickname
   screens. The choice is kept in localStorage (`src/ui/cat.ts`), so it is not in backups. All three say the same things and wear the same
   outfits. In the chat only the chosen cat's name means the cat; the other two could be people. What this document says about Yuki goes
-  for the chosen cat, except the app's name, icon, opening, update message and saved passkey, which are always Yuki.
+  for the chosen cat, except the app's name, icon and saved passkey, which are always Yuki.
 - Yuki asks for a nickname before anything else until there is one, so people who used the app before are asked once too.
   It comes before the tour because the tour can be skipped. It is only a name to be greeted by: no login, and nothing leaves
   the phone. It is stored apart from the plan, is part of backups, and is kept when an imported backup has none.
@@ -136,6 +136,6 @@ Open eyes follow a finger, and a tap is a pet.
 The parts are drawn as separate groups in `catArt.ts` and animated in `index.css`.
 The artwork is SVG in `src/ui/catArt.ts`, the clothes in `outfits.ts` and the badges in `badgeArt.ts`. An outfit works in every mood.
 The logo is Yuki peeking over an orange wallet, on near-black. It is drawn in `scripts/logo.svg`, and `npm run icons` redraws every app icon.
-While the app opens, that same logo comes to life: the wallet lands, two paws grab it and Yuki pops up. It takes about 2.9 seconds, plays only when
+While the app opens, that same logo comes to life, with the chosen cat in it (`openingCoats` in `openingArt.ts`): the wallet lands, two paws grab it and Yuki pops up. It takes about 2.9 seconds, plays only when
 the app is opened afresh, and a tap skips it. It is part of the page, so it shows before the app's code has loaded, and Yuki idles until there is a
 screen to show. The phone's Face ID or fingerprint prompt waits for it, and reduced motion gets the still logo.

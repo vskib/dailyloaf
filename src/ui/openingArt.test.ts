@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { openingArt } from "./openingArt";
+import { CATS } from "../core/cats";
+import { COATS } from "./coats";
+import { openingArt, openingCoats } from "./openingArt";
 
 const logo = readFileSync("scripts/logo.svg", "utf8");
 const shapes = (svg: string): string[] =>
@@ -9,11 +11,38 @@ const shapes = (svg: string): string[] =>
 describe("openingArt", () => {
   const art = openingArt(logo);
 
-  it("draws exactly the logo, plus the wallet edge Yuki hides behind", () => {
-    const edge = shapes(art).filter((shape) => !shapes(logo).includes(shape));
-    expect(edge).toHaveLength(1);
-    expect(shapes(art).filter((shape) => shape !== edge[0])).toEqual(
+  it("draws exactly the logo, plus the wallet edge the cat hides behind and a white muzzle for Sumi", () => {
+    const drawn = shapes(art).map((s) => s.replace(/ class="[^"]*"/, ""));
+    const added = drawn.filter((shape) => !shapes(logo).includes(shape));
+    expect(added).toHaveLength(2);
+    expect(drawn.filter((shape) => !added.includes(shape))).toEqual(
       shapes(logo),
+    );
+    expect(art).toMatch(/class="muzzle"[^>]*display="none"/); // not for Yuki
+  });
+
+  it("names every part that has the coat's color", () => {
+    const count = (name: string) => art.split(`class="${name}"`).length - 1;
+    const parts = { fur: 5, inner: 2, eye: 2, mouth: 1, nose: 1, toes: 2 };
+    for (const [part, times] of Object.entries(parts))
+      expect(count(part), part).toBe(times);
+  });
+
+  it("has the coat of every cat that is not in the logo, for the opening and the update message", () => {
+    const css = openingCoats();
+    expect(css).not.toMatch(/undefined|\[object/);
+    expect(css).not.toContain("yuki");
+    for (const { id } of CATS.filter((c) => c.id !== "yuki"))
+      for (const place of [
+        `html[data-cat="${id}"] #opening`,
+        `.update-peek[data-cat="${id}"]`,
+      ]) {
+        expect(css).toContain(`${place} .fur{fill:${COATS[id].fur}}`);
+        expect(css).toContain(`${place} .eye{fill:${COATS[id].eye}}`);
+      }
+    expect(css).toContain('html[data-cat="sumi"] #opening .muzzle{display:');
+    expect(css).not.toContain(
+      'html[data-cat="luna"] #opening .muzzle{display:',
     );
   });
 

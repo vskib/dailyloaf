@@ -51,6 +51,10 @@ export const COATS: Record<Cat, Coat> = {
   },
 };
 
+/** From between the eyes down to the chin, on a cat with white markings. */
+export const MUZZLE =
+  "M436 398C446 412 460 424 480 432C496 440 508 452 510 466C480 494 440 508 388 530C366 539 344 540 326 533C322 500 350 474 382 458C408 446 426 424 436 398Z";
+
 /** Fills in the colors the drawing left open. */
 export const paint = (drawing: string, coat: Coat) =>
   drawing.replace(/\{(\w+)\}/g, (_, part) => coat[part as keyof Coat]!);

@@ -87,6 +87,8 @@ export function Mascot({
       key={mood}
       ref={box}
       aria-hidden
+      // Otherwise Motion lets a keyboard stop here, because it can be tapped.
+      tabIndex={-1}
       className={`${className} ${petted ? "yk-petted" : ""} ${talking ? "yk-talking" : ""} ${typing ? "yk-typing" : ""}`}
       style={
         { originY: 1, WebkitTapHighlightColor: "transparent" } as CSSProperties

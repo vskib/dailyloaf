@@ -2,6 +2,7 @@ import { AlertDialog } from "radix-ui";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import logo from "../../scripts/logo.svg?raw";
+import { useCat } from "./cat";
 import { opened } from "./opening";
 import { openingArt } from "./openingArt";
 import { useToast } from "./Toast";
@@ -12,16 +13,17 @@ const HOUR_MS = 3_600_000;
 /** If the new version has not taken over by then, reloading offers it again. */
 const STUCK_MS = 10_000;
 
-/** Yuki and the paws from the logo. The message itself is the wallet. */
+/** The cat and the paws from the logo. The message itself is the wallet. */
 const PEEK = {
   __html: openingArt(logo, { id: "peek", edge: 331, view: "62 20 410 340" }),
 };
 
-/** Finds new versions and offers them on top of whatever is open, the lock screen included. It looks like the logo: Yuki peeks over a
+/** Finds new versions and offers them on top of whatever is open, the lock screen included. It looks like the logo: the cat peeks over a
  *  wallet, and its strap is the button (see .update-wallet in index.css). "Later" puts it away until the next day; meanwhile the app
  *  shows a button that brings it back. */
 export function UpdatePopup({ children }: { children: ReactNode }) {
   const toast = useToast();
+  const { cat } = useCat();
   const registration = useRef<ServiceWorkerRegistration>(undefined);
   const today = useToday();
   const [later, setLater] = useState(laterDay);
@@ -133,6 +135,7 @@ export function UpdatePopup({ children }: { children: ReactNode }) {
             <div
               aria-hidden
               className="update-peek"
+              data-cat={cat}
               dangerouslySetInnerHTML={PEEK}
             />
           </AlertDialog.Content>

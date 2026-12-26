@@ -225,6 +225,23 @@ const onOneLine = async (locator) => {
   }
   return false;
 };
+/** Fur, eyes, paws and muzzle of the cat from the logo, which is colored by the page's styles. */
+const coatOf = (page, place) =>
+  page.locator(place).evaluate((e) => {
+    const style = (part) => getComputedStyle(e.querySelector(part));
+    const hex = (color) =>
+      "#" +
+      color
+        .match(/\d+/g)
+        .map((n) => Number(n).toString(16).padStart(2, "0"))
+        .join("");
+    return [
+      hex(style(".ear-l .fur").fill),
+      hex(style(".eye").fill),
+      hex(style(".paw-r .fur").fill),
+      style(".muzzle").display,
+    ];
+  });
 const bubbleShown = async (page) => {
   const opacity = () =>
     page.evaluate(
@@ -834,6 +851,29 @@ const scenarios = {
     await openingOver(calm.page);
     await calm.context.close();
 
+    // The chosen cat, before any of the app's code is there. Anything unknown is Yuki.
+    for (const [cat, look] of Object.entries({
+      luna: ["#46444f", "#5fcf6a", "#46444f", "none"],
+      sumi: ["#46444f", "#c98a4b", "#ffffff", "inline"],
+      x: ["#c9ced6", "#3aa6ff", "#c9ced6", "none"],
+    })) {
+      const theirs = await open(server, "opening", {
+        watchOpening: true,
+        reducedMotion: "reduce",
+        serviceWorkers: "block",
+        init: `localStorage.setItem("yuki-cat", "${cat}")`,
+      });
+      await theirs.page.route(
+        "**/assets/*.js",
+        late(() => new Promise(() => {})),
+      );
+      await theirs.page.reload({ waitUntil: "commit" });
+      await theirs.page.locator("#opening svg").waitFor();
+      assert.deepEqual(await coatOf(theirs.page, "#opening"), look, cat);
+      await shot(theirs.page, `opening-${cat}`);
+      await theirs.context.close();
+    }
+
     // When the records cannot be read, the message must not stay hidden behind it.
     const broken = await open(server, "opening-broken", {
       watchOpening: true,
@@ -1112,7 +1152,19 @@ const scenarios = {
     await openRow(page, "Mascot");
     assert.equal(await cats.getByRole("button").count(), 3);
     assert.deepEqual(await pressed(), ["Yuki"]);
-    await cats.getByRole("button", { name: "Luna" }).click();
+    // With a keyboard: one stop for each cat, and Enter chooses it.
+    assert.equal(
+      await cats.evaluate(
+        (e) =>
+          [...e.querySelectorAll("*")].filter((part) => part.tabIndex >= 0)
+            .length,
+      ),
+      3,
+      "only the three buttons can be reached with a keyboard",
+    );
+    await cats.getByRole("button", { name: "Yuki" }).focus();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
     assert.deepEqual(await pressed(), ["Luna"]);
     assert.ok(
       await page
@@ -3140,7 +3192,8 @@ const scenarios = {
       width: 320,
       height: 640,
       // Notes what is on screen too briefly to be checked from outside, across the reload.
-      init: () =>
+      init: () => {
+        localStorage.setItem("yuki-cat", "sumi");
         new MutationObserver(() => {
           const popup = document.querySelector("[role=alertdialog]");
           if (popup && document.querySelector("#opening:not(.out)"))
@@ -3151,7 +3204,8 @@ const scenarios = {
           subtree: true,
           childList: true,
           characterData: true,
-        }),
+        });
+      },
     });
     await page.evaluate(() => navigator.serviceWorker.ready);
     await add(page, "15", "Food", { note: "Siomai" });
@@ -3192,6 +3246,11 @@ const scenarios = {
       await popup.elementHandle(),
     );
     await shot(page, "36-update");
+    assert.deepEqual(
+      await coatOf(page, ".update-peek"),
+      ["#46444f", "#c98a4b", "#ffffff", "inline"],
+      "the chosen cat peeks over the wallet",
+    );
     const wallet = page.getByRole("alertdialog", {
       name: "A new version is ready",
     });
@@ -3269,7 +3328,7 @@ const scenarios = {
       );
     });
     await reopen(page);
-    await page.getByText("Yuki is keeping this locked").waitFor();
+    await page.getByText("Sumi is keeping this locked").waitFor();
     await popup.waitFor();
     await shot(page, "36-update-locked");
     await page.evaluate(() => {

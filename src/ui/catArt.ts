@@ -16,7 +16,7 @@ import {
   ORANGE as O,
   SHADE as S,
 } from "./draw";
-import { COATS, paint, type Coat } from "./coats";
+import { COATS, MUZZLE, paint, type Coat } from "./coats";
 import { DOME, WEAR, type Wear } from "./outfits";
 
 export type Mood =
@@ -339,10 +339,6 @@ const SAY = turn(
     8,
   ) + f("M418 497C428 484 450 484 458 494C450 508 428 510 418 497Z", "#f0686c"),
 );
-
-/** From between the eyes down to the chin. */
-const MUZZLE =
-  "M436 398C446 412 460 424 480 432C496 440 508 452 510 466C480 494 440 508 388 530C366 539 344 540 326 533C322 500 350 474 382 458C408 446 426 424 436 398Z";
 
 const head = (w: Wear, c: Coat, eyes: string, mouth: string) =>
   g(

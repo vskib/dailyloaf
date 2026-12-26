@@ -29,6 +29,8 @@
 
 - Settings, under You, has a Mascot row with the chosen cat's name. Its page shows the three cats side by side. A tap switches at once.
 - The chosen cat is on Today, tips, the chat, the tour, the nickname page, empty screens, the lock screen and the badges.
+- The opening animation and the update message show the chosen cat too (added on Dec 27). `public/theme.js` puts the choice on the page before
+  anything is drawn, and styles made from the coats color the logo.
 - The name follows: "Tell Luna", "Luna is keeping this locked", "Luna's tip", "Luna's tour".
 - Yuki is the cat until another one is chosen, so nothing changes for people who already use the app.
 
@@ -42,7 +44,7 @@
 
 ## Not changing
 
-- The app's name, icon, opening animation and update message stay Yuki. An installed icon cannot follow a choice.
+- The app's name and icon stay Yuki. An installed icon cannot follow a choice.
 - The saved passkey keeps its name, so app locks already set up keep working.
 - No separate outfits, streaks or personalities for each cat.
 

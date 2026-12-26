@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { catName, isCat, type Cat } from "../core/cats";
 
+/** public/theme.js reads it too, for the opening animation. */
 const KEY = "yuki-cat";
 
 export const readCat = (stored: string | null): Cat =>
