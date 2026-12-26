@@ -4,6 +4,7 @@ import { computeBudget } from "../core/budget";
 import type { PaymentStart, UtangStart } from "../core/chat";
 import { formatDay } from "../core/dates";
 import { MAX_NAME, type Errors } from "../core/forms";
+import { perDaySays } from "../core/message";
 import { centavosToInput, formatMoney } from "../core/money";
 import {
   EMPTY_PLAN,
@@ -299,7 +300,7 @@ export function NewUtangForm({
           !before &&
           preview.status === "active" &&
           preview.dailyLimit > 0 &&
-          `About ${formatMoney(preview.dailyLimit)} ${preview.daysLeft === 1 ? "for today, the last day" : `a day until ${formatDay(preview.until, "short")}`}`}
+          perDaySays(preview)}
       </p>
       <Keypad value={amount} onChange={changeAmount} />
       <motion.button

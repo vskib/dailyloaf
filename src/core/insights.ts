@@ -1,5 +1,6 @@
 import { sum, type Budget } from "./budget";
 import { addDays, daysBetween, weekday } from "./dates";
+import { sharesBetween, sharesOn } from "./days";
 import type { Category, Expense } from "./types";
 
 export interface SpendingReport {
@@ -61,12 +62,24 @@ export function spendingReport(
   };
 }
 
-/** How many days too early the money runs out at this daily average. Null when there is nothing to tell. */
+/** How many days too early the money runs out at this daily average, 0 when it lasts. Null when there is nothing to tell.
+ *  The average is taken as that of a whole week, so a day that needs less also costs less. */
 export function daysShort(budget: Budget, average: number): number | null {
   if (budget.status !== "active" || budget.moneyLeft <= 0 || average <= 0)
     return null;
+  const { moneyLeft, days, until } = budget;
   // Money left already excludes today's spending, so this counts the days after today.
-  return budget.daysLeft - 1 - Math.floor(budget.moneyLeft / average);
+  const today = addDays(until, 1 - budget.daysLeft);
+  const week = sharesBetween(days, today, addDays(today, 6));
+  let short = budget.daysLeft - 1;
+  let shares = 0;
+  for (let i = 1; short > 0; i++) {
+    shares += sharesOn(days, addDays(today, i));
+    // What the days so far cost, without dividing: average * 7 * shares / week.
+    if (average * 7 * shares > moneyLeft * week) break;
+    short--;
+  }
+  return short;
 }
 
 export interface WeeklyRecap {

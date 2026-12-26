@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { quickPicks, spendingReport, streak, weeklyRecap } from "./insights";
-import type { Category, Expense } from "./types";
+import { computeBudget } from "./budget";
+import {
+  daysShort,
+  quickPicks,
+  spendingReport,
+  streak,
+  weeklyRecap,
+} from "./insights";
+import type { Category, DayKind, Expense } from "./types";
 
 let n = 0;
 const spend = (
@@ -183,4 +190,49 @@ it("quick picks leave out removed categories, without taking up a place", () => 
   expect(quickPicks(e, "2026-01-14", new Set(["Gym"]), 1)).toMatchObject([
     { category: "Food" },
   ]);
+});
+
+describe("daysShort", () => {
+  const WEEKEND: DayKind[] = ["less", ...Array(5).fill("normal"), "less"];
+  /** At a pace of ₱100 a day. */
+  const short = (
+    today: string,
+    until: string,
+    amount: number,
+    days?: DayKind[],
+  ) =>
+    daysShort(
+      computeBudget(
+        {
+          plan: { until, days, setAside: [], savings: 0, waiting: [] },
+          incomes: [
+            {
+              id: "i",
+              date: "2026-01-05",
+              amount,
+              note: "",
+              wallet: "Cash",
+              createdAt: 1,
+            },
+          ],
+          expenses: [],
+          transfers: [],
+        },
+        today,
+      ),
+      10000,
+    );
+
+  it("counts the days after today that the money does not reach", () => {
+    expect(short("2026-01-09", "2026-01-11", 12000)).toBe(1);
+    expect(short("2026-01-09", "2026-01-11", 50000)).toBe(0);
+  });
+  it("does not raise an alarm before a cheap weekend", () => {
+    expect(short("2026-01-09", "2026-01-11", 12000, WEEKEND)).toBe(0);
+    expect(short("2026-01-09", "2026-01-11", 11000, WEEKEND)).toBe(1);
+  });
+  it("knows that the days left cost more than the week's average, even when they are alike", () => {
+    expect(short("2026-01-12", "2026-01-14", 22000)).toBe(0);
+    expect(short("2026-01-12", "2026-01-14", 22000, WEEKEND)).toBe(1);
+  });
 });

@@ -1,8 +1,8 @@
 import { motion } from "motion/react";
 import { useState, type FormEvent } from "react";
 import { computeBudget, sum } from "../core/budget";
-import { formatDay } from "../core/dates";
 import { MAX_NOTE, validateIncome, type Errors } from "../core/forms";
+import { perDaySays } from "../core/message";
 import { centavosToInput, formatMoney } from "../core/money";
 import type { AppData, Income, Reserve, Wallet } from "../core/types";
 import { heldForUtang } from "../core/utang";
@@ -138,7 +138,7 @@ export function IncomeForm({ income, waiting, data, today, onClose }: Props) {
         >
           {preview?.status === "active" &&
             preview.dailyLimit > 0 &&
-            `About ${formatMoney(preview.dailyLimit)} ${preview.daysLeft === 1 ? "for today, the last day" : `a day until ${formatDay(preview.until, "short")}`}`}
+            perDaySays(preview)}
         </p>
       )}
 

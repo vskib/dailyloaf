@@ -1,8 +1,15 @@
 import { expect, it } from "vitest";
+import { canAfford } from "./afford";
 import { computeBudget } from "./budget";
 import { pressKey } from "./keypad";
-import { catSays, greeting, recapSays } from "./message";
-import type { AppData, Expense } from "./types";
+import {
+  affordSays,
+  catSays,
+  greeting,
+  perDaySays,
+  recapSays,
+} from "./message";
+import type { AppData, DayKind, Expense } from "./types";
 
 const spend = (amount: number): Expense[] => [
   {
@@ -132,3 +139,101 @@ it("sums up the week, and compares it only when it can", () => {
     "Food took the most, at ₱400.00. So far you spent the same as last week.",
   );
 });
+
+// Sunday first.
+const WEEKEND: DayKind[] = ["less", ...Array(5).fill("normal"), "less"];
+const WEEK: DayKind[] = [
+  "less",
+  "normal",
+  "normal",
+  "less",
+  "normal",
+  "more",
+  "less",
+];
+/** ₱1,000 from Jan 5, a Monday. */
+const active = (
+  today: string,
+  until: string,
+  days?: DayKind[],
+  expenses: Expense[] = [],
+) => {
+  const budget = computeBudget(
+    { ...base, plan: { ...base.plan!, until, days }, expenses },
+    today,
+  );
+  if (budget.status !== "active") throw new Error(budget.status);
+  return budget;
+};
+
+it.each<[string, string, DayKind[] | undefined, string]>([
+  [
+    "2026-01-05",
+    "2026-01-14",
+    undefined,
+    "About ₱100.00 a day until Jan 14, 2026",
+  ],
+  [
+    "2026-01-05",
+    "2026-01-14",
+    WEEKEND,
+    "About ₱100.00 a day on average until Jan 14, 2026",
+  ],
+  // The weekend is over, so the days left are alike.
+  [
+    "2026-01-12",
+    "2026-01-14",
+    WEEKEND,
+    "About ₱333.33 a day until Jan 14, 2026",
+  ],
+  [
+    "2026-01-14",
+    "2026-01-14",
+    WEEKEND,
+    "About ₱1,000.00 for today, the last day",
+  ],
+])("on %s until %s, says what a day gets", (today, until, days, text) =>
+  expect(perDaySays(active(today, until, days))).toBe(text),
+);
+
+it.each<[string, string, DayKind[] | undefined, number, number, string]>([
+  [
+    "2026-01-05",
+    "2026-01-14",
+    undefined,
+    0,
+    40000,
+    "You'd have ₱66.66 a day for the next 9 days. Your limit today is ₱100.00.",
+  ],
+  [
+    "2026-01-05",
+    "2026-01-14",
+    WEEKEND,
+    0,
+    40000,
+    "You'd have ₱66.66 a day on average for the next 9 days, instead of ₱98.76.",
+  ],
+  // What is already overspent today does not come back.
+  [
+    "2026-01-05",
+    "2026-01-14",
+    WEEKEND,
+    20000,
+    10000,
+    "You'd have ₱77.77 a day on average for the next 9 days, instead of ₱88.88.",
+  ],
+  [
+    "2026-01-09",
+    "2026-01-10",
+    WEEK,
+    0,
+    80000,
+    "You'd have ₱200.00 for tomorrow, instead of ₱250.00.",
+  ],
+])(
+  "on %s until %s, says what buying over the limit does",
+  (today, until, days, spentToday, price, text) => {
+    const budget = active(today, until, days, spend(spentToday));
+    expect(affordSays(canAfford(budget, price)).text).toBe(text);
+  },
+);

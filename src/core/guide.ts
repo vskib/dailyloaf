@@ -27,15 +27,17 @@ function tooFast(budget: Budget, average: number): Tip | null {
   if (budget.status !== "active") return null;
   const short = daysShort(budget, average);
   if (short === null || short <= 0) return null;
-  const { safeToday, dailyLimit, moneyLeft, daysLeft, until } = budget;
+  const { safeToday, dailyLimit, moneyLeft, daysLeft, until, uneven } = budget;
+  const perDay = (amount: number) =>
+    uneven ? "each day's limit" : `about ${formatMoney(amount)} a day`;
   const keep =
     safeToday >= 0
-      ? `Keep to about ${formatMoney(dailyLimit)}`
-      : `From tomorrow, keep to about ${formatMoney(Math.floor(moneyLeft / (daysLeft - 1)))}`;
+      ? `Keep to ${perDay(dailyLimit)}`
+      : `From tomorrow, keep to ${perDay(Math.floor(moneyLeft / (daysLeft - 1)))}`;
   const day = formatDay(until, "short").replace(/, \d+$/, "");
   return {
     mood: "worried",
-    text: `Let's slow down. ${keep} a day and you'll reach ${day}.`,
+    text: `Let's slow down. ${keep} and you'll reach ${day}.`,
   };
 }
 

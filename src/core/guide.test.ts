@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { dashboardSays, moneySays } from "./guide";
-import type { AppData, Category, Expense, Plan, Wallet } from "./types";
+import type {
+  AppData,
+  Category,
+  DayKind,
+  Expense,
+  Plan,
+  Wallet,
+} from "./types";
 
 const TODAY = "2026-01-12";
 let ids = 0;
@@ -62,6 +69,20 @@ describe("on the Dashboard", () => {
       mood: "worried",
       text: "Let's slow down. From tomorrow, keep to about ₱45.55 a day and you'll reach Jan 21.",
     }));
+  it("points to each day's own limit when the days differ", () => {
+    const days: DayKind[] = ["less", ...Array(5).fill("normal"), "less"];
+    const before = { plan: plan({ days }), expenses: [spent(11, 500)] };
+    expect(says(before)).toEqual({
+      mood: "worried",
+      text: "Let's slow down. Keep to each day's limit and you'll reach Jan 21.",
+    });
+    expect(
+      says({ ...before, expenses: [spent(11, 500), spent(12, 90)] }),
+    ).toEqual({
+      mood: "worried",
+      text: "Let's slow down. From tomorrow, keep to each day's limit and you'll reach Jan 21.",
+    });
+  });
   it("says how much is missing", () =>
     expect(says({ expenses: [spent(12, 1200)] })).toMatchObject({
       mood: "worried",

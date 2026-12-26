@@ -1,11 +1,20 @@
 import type { Verdict } from "./afford";
-import { overspend, type Budget } from "./budget";
+import { overspend, type ActiveBudget, type Budget } from "./budget";
+import { formatDay } from "./dates";
 import type { WeeklyRecap } from "./insights";
 import { formatMoney } from "./money";
 
 export interface CatMessage {
   mood: "asleep" | "happy" | "alert" | "worried";
   text: string;
+}
+
+/** How far the money goes, as the forms for money and utang say it. */
+export function perDaySays(budget: ActiveBudget): string {
+  const { dailyLimit, average, daysLeft, until, uneven } = budget;
+  if (daysLeft === 1)
+    return `About ${formatMoney(dailyLimit)} for today, the last day`;
+  return `About ${formatMoney(average)} a day ${uneven ? "on average " : ""}until ${formatDay(until, "short")}`;
 }
 
 /** What the cat says about a price. */
@@ -24,9 +33,23 @@ export function affordSays(verdict: Verdict): { title: string; text: string } {
     case "stretch":
       return {
         title: "You can, but it's over today's limit",
-        text: `You'd have ${formatMoney(verdict.perDay)} a day for the next ${verdict.days} day${verdict.days === 1 ? "" : "s"}. Your limit today is ${formatMoney(verdict.before)}.`,
+        text: stretchSays(verdict),
       };
   }
+}
+
+function stretchSays({
+  perDay,
+  before,
+  days,
+  uneven,
+}: Extract<Verdict, { kind: "stretch" }>): string {
+  const [after, now] = [formatMoney(perDay), formatMoney(before)];
+  if (!uneven)
+    return `You'd have ${after} a day for the next ${days} day${days === 1 ? "" : "s"}. Your limit today is ${now}.`;
+  return days === 1
+    ? `You'd have ${after} for tomorrow, instead of ${now}.`
+    : `You'd have ${after} a day on average for the next ${days} days, instead of ${now}.`;
 }
 
 /** What the cat says about the week. Sunday is not over yet, so good news is only "so far". */
