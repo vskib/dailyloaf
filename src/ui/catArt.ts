@@ -8,13 +8,14 @@ import type { Outfit } from "../core/badges";
 import type { Cat } from "../core/cats";
 import {
   at,
+  BODY,
   COAT as C,
+  EAR,
   f,
   fl,
   INK as K,
   l,
   ORANGE as O,
-  SHADE as S,
 } from "./draw";
 import { COATS, MUZZLE, paint, type Coat } from "./coats";
 import { DOME, WEAR, type Wear } from "./outfits";
@@ -59,40 +60,40 @@ const tail = g(
 );
 const ARM_L =
   "M318 530C266 540 236 572 206 620C174 668 150 706 131 745C88 744 48 772 42 806C40 826 58 832 78 827C92 835 110 833 122 825C146 836 176 830 194 818L262 700L330 610Z";
+/** Drawn before the line around its limb, and before any cloth. */
+const spot = (c: Coat, d: string) => (c.patch ? f(d, c.patch) : "");
 const armL = (w: Wear, c: Coat, id: string) =>
-  f(ARM_L, C) +
-  (c.white
-    ? f(
-        "M131 745C88 744 48 772 42 806C40 826 58 832 78 827C92 835 110 833 122 825C146 836 176 830 194 818L218 776C196 778 158 762 131 745Z",
-        c.white,
-      )
-    : "") +
+  f(ARM_L, BODY) +
+  spot(
+    c,
+    "M254 561C236 576 221 596 206 620C190 644 176 666 164 686C196 692 226 676 238 648C246 624 282 596 254 561Z",
+  ) +
   l(ARM_L) +
   l("M70 824C60 804 72 784 94 779", 9, TOES) +
   l("M116 823C106 802 120 784 146 781", 9, TOES) +
   sleeve(w, id + "l", ARM_L, "M0 480H360V640L232 792L112 716Z") +
   cuff(w, "M136 734L212 782");
-const torso = (w: Wear, c: Coat) =>
-  f("M312 505H396V575H312Z", C) +
+const torso = (w: Wear) =>
+  f("M312 505H396V575H312Z", BODY) +
   f(
     "M306 534L400 526L500 540L500 700L420 740L370 770L230 740L262 660Z",
-    w.top ?? C,
+    w.top ?? BODY,
   ) +
-  (c.white && !w.top
-    ? f(
-        "M322 520L384 520C402 548 408 584 396 624C392 668 370 704 342 732C314 706 292 664 300 618C292 596 304 574 302 562C312 552 318 538 322 520Z",
-        c.white,
-      )
-    : "") +
   f("M303 592C276 618 256 654 243 694C262 668 284 636 303 592Z", K);
-const legR = (w: Wear) =>
-  fl(
-    "M498 604C540 566 598 570 608 620C614 660 613 690 611 716L560 800L464 812C462 770 470 730 486 700Z",
-    w.legs ?? C,
-  ) +
+const LEG_R =
+  "M498 604C540 566 598 570 608 620C614 660 613 690 611 716L560 800L464 812C462 770 470 730 486 700Z";
+const legR = (w: Wear, c: Coat) =>
+  f(LEG_R, w.legs ?? BODY) +
+  (w.legs
+    ? ""
+    : spot(
+        c,
+        "M498 604C540 566 598 570 608 620C611 640 612 660 612 680C592 692 572 664 548 668C522 670 502 640 498 604Z",
+      )) +
+  l(LEG_R) +
   f(
     "M378 752C396 722 418 706 440 698L488 702C470 748 444 780 412 808Z",
-    w.legs ?? C,
+    w.legs ?? BODY,
   ) +
   l("M378 750C392 724 408 712 420 704", 9) +
   f("M412 808C444 778 468 742 488 698C478 742 470 780 468 836L456 856Z", K);
@@ -132,7 +133,7 @@ const shoeR = (w: Wear) =>
 const legL = (w: Wear) =>
   fl(
     "M190 880C178 790 206 690 272 688C340 690 384 752 412 812L400 860L260 900Z",
-    w.legs ?? C,
+    w.legs ?? BODY,
   ) + l("M272 688C306 690 332 706 350 728");
 const shoeL = (w: Wear) =>
   g(
@@ -172,20 +173,14 @@ const shoeL = (w: Wear) =>
   );
 const ARM_R =
   "M388 530C440 508 512 498 548 512C584 526 588 562 566 578C552 590 534 588 520 594C518 632 516 668 502 688C492 700 474 698 466 690C456 708 434 704 428 692C406 700 390 682 394 650C398 604 428 562 488 536";
-const armR = (w: Wear, c: Coat, id: string) =>
+const armR = (w: Wear, id: string) =>
   g(
     "yk-hand",
     f("M384 558L432 566C416 584 408 602 404 622Z", K) +
       f(
         "M388 530C440 508 512 498 548 512C584 526 588 562 566 578C552 590 534 588 520 594C518 632 516 668 502 688C492 700 474 698 466 690C456 708 434 704 428 692C406 700 390 682 394 650C398 612 414 582 440 560Z",
-        C,
+        BODY,
       ) +
-      (c.white
-        ? f(
-            "M396 634C428 616 486 614 518 630C517 658 512 674 502 688C492 700 474 698 466 690C456 708 434 704 428 692C406 700 390 682 394 650Z",
-            c.white,
-          )
-        : "") +
       l(ARM_R) +
       l("M424 640C419 660 421 678 428 692", 9, TOES) +
       l("M464 638C468 658 469 676 466 690", 9, TOES) +
@@ -210,7 +205,7 @@ const earL = g(
   ) +
     f(
       "M166 366C138 330 122 292 126 274C146 262 180 276 204 304C194 322 178 344 166 366Z",
-      S,
+      EAR,
     ),
 );
 const earR = g(
@@ -218,7 +213,7 @@ const earR = g(
   fl("M420 180C438 126 462 98 488 104C524 126 536 204 524 270L488 280Z", C) +
     f(
       "M456 190C462 156 474 134 486 134C502 152 508 200 506 246C492 224 474 204 456 190Z",
-      S,
+      EAR,
     ),
 );
 const FUR = "C508 474 450 500 388 530";
@@ -347,10 +342,10 @@ const head = (w: Wear, c: Coat, eyes: string, mouth: string) =>
       earL +
       earR +
       faceFill +
+      (w.hat ? DOME : "") +
       (c.white
         ? f(MUZZLE, c.white) + l("M318 532C340 541 366 539 388 530", 9)
         : "") +
-      (w.hat ? DOME : "") +
       faceLine +
       (w.hat ?? cap) +
       g("yk-eyes", eyes) +
@@ -366,17 +361,11 @@ const head = (w: Wear, c: Coat, eyes: string, mouth: string) =>
 const PAW =
   "M-36-26C-56 6-56 50-35 66C-23 74-9 72-2 64C6 75 23 74 32 63C50 50 54 8 36-26Z";
 const paw = (x: number, y: number, angle: number) =>
-  at(
-    x,
-    y,
-    angle,
-    1,
-    fl(PAW, "{paw}") + l("M-15 35L-13 61M12 35L14 61", 9, TOES),
-  );
+  at(x, y, angle, 1, fl(PAW, BODY) + l("M-15 35L-13 61M12 35L14 61", 9, TOES));
 const upperArm = (w: Wear) =>
   f(
     "M388 530C440 514 500 524 548 554C566 580 556 612 532 626C500 602 466 582 432 572Z",
-    w.top ?? C,
+    w.top ?? BODY,
   ) +
   l("M388 530C440 514 496 522 538 548") +
   l("M432 572C466 580 500 600 526 622") +
@@ -389,7 +378,7 @@ const raised = (w: Wear, id: string) =>
     568,
     600,
     paw(640, 474, 200) +
-      f(FOREARM, C) +
+      f(FOREARM, BODY) +
       sleeve(w, id + "r", FOREARM, "M400 520H700V700H400Z") +
       l(
         "M540 552C566 542 590 514 606 474M666 496C654 556 632 614 594 638C572 650 546 642 534 620",
@@ -404,7 +393,7 @@ const onChin = (w: Wear) =>
     568,
     610,
     paw(504, 540, 146) +
-      f(CHIN_ARM, w.top ?? C) +
+      f(CHIN_ARM, w.top ?? BODY) +
       l(
         "M518 630C500 610 486 584 476 554M534 520C556 542 590 566 606 590C614 626 568 656 530 638",
       ) +
@@ -606,7 +595,7 @@ export const catArt = (
     eyes,
     mouth,
     tilt = 0,
-    arm = armR(w, c, id),
+    arm = armR(w, id),
     held = "",
     extras = "",
   } = POSES[mood](id, w);
@@ -614,8 +603,8 @@ export const catArt = (
     (w.behind ?? "") +
     tail +
     armL(w, c, id) +
-    torso(w, c) +
-    legR(w) +
+    torso(w) +
+    legR(w, c) +
     shoeR(w) +
     legL(w) +
     shoeL(w);

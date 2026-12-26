@@ -121,7 +121,7 @@
 Layout language inspired by tarsi.cloud: a mascot speaking from a colored band, flat cards, a round
 add button, and a large amount over a keypad. The identity is our own: the
 mascot, Yuki, is a cool light grey cat with sleepy blue eyes, an orange cap and big sneakers, drawn with
-bold black lines. Luna is black with green eyes. Sumi is a black tuxedo cat with a white muzzle, chest and paws, and brown eyes.
+bold black lines. Luna is black with green eyes. Sumi is mostly white, with a black mask, tail and spots, a pink nose and ears, and brown eyes.
 They are the same drawing in other coats (`src/ui/coats.ts`). Black fur is charcoal with light lines on it, so the outline and the face
 still show in light and dark.
 The app is black, white and grey, in light and dark, with orange as its main color. Other colors are only for what matters: each wallet's

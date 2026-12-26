@@ -1,8 +1,10 @@
-/** The shared pieces of the cats' drawings: colors, and shapes with bold black lines. COAT and SHADE are filled in by coats.ts. */
+/** The shared pieces of the cats' drawings: colors, and shapes with bold black lines. COAT, BODY, EAR and HAIR are filled in by coats.ts. */
 export const COAT = "{fur}",
+  BODY = "{body}",
+  EAR = "{inner}",
+  HAIR = "{hair}",
   INK = "#1c1a1e",
   ORANGE = "#f47a14",
-  SHADE = "{inner}",
   SHOE = "#f3f1ec",
   GOLD = "#ffc91f";
 

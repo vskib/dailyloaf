@@ -1,6 +1,6 @@
 /** Yuki's clothes. Each part is drawn in the same units as the cat in catArt.ts, and moves with the part it is worn on. */
 import type { Outfit } from "../core/badges";
-import { at, COAT, f, fl, GOLD, INK, l, ORANGE, SHADE, SHOE } from "./draw";
+import { at, COAT, f, fl, GOLD, HAIR, INK, l, ORANGE, SHOE } from "./draw";
 
 export interface Wear {
   shoe: string;
@@ -29,7 +29,7 @@ export const DOME =
   l("M524 268C522 288 518 300 512 312");
 const FRINGE = fl(
   "M258 316C276 238 340 196 418 194C474 204 504 240 508 296L480 270L464 318L432 280L402 342L372 300L332 370L312 326L272 380C260 360 254 338 258 316Z",
-  SHADE,
+  HAIR,
   9,
 );
 const star = (x: number, y: number, r: number) => {

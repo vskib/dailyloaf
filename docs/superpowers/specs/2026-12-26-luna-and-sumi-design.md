@@ -12,11 +12,11 @@
 
 ## The cats
 
-|          | Coat                                                                     | Eyes         |
-| -------- | ------------------------------------------------------------------------ | ------------ |
-| **Yuki** | light grey, as now                                                       | blue, as now |
-| **Luna** | black all over                                                           | green        |
-| **Sumi** | black, with white on the muzzle, chest and paws (assumed, not confirmed) | brown        |
+|          | Coat                                                                      | Eyes         |
+| -------- | ------------------------------------------------------------------------- | ------------ |
+| **Yuki** | light grey, as now                                                        | blue, as now |
+| **Luna** | black all over                                                            | green        |
+| **Sumi** | mostly white, with a black mask, tail and spots, and a pink nose and ears | brown        |
 
 - They share the pose, the nine moods, the movement, the cap, the sneakers and every outfit.
 - Black fur is drawn as dark charcoal. The outline stays black, but lines on the fur (closed eyes, brows, mouth, toes) are light, or they

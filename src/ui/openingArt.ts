@@ -84,7 +84,7 @@ export const openingCoats = (): string =>
         `.eye{fill:${coat.eye}}`,
         `.mouth{stroke:${coat.mouth}}`,
         `.nose{fill:${coat.nose}}`,
-        `:is(.paw-l,.paw-r) .fur{fill:${coat.paw}}`,
+        `:is(.paw-l,.paw-r) .fur{fill:${coat.body}}`,
         `.toes{stroke:${coat.toes}}`,
         ...(coat.white ? [".muzzle{display:inline}"] : []),
       ];
