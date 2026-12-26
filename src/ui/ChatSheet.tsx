@@ -20,6 +20,7 @@ import {
   type UtangStart,
 } from "../core/chat";
 import { formatDay } from "../core/dates";
+import { removedNames } from "../core/categories";
 import { quickPicks } from "../core/insights";
 import { affordSays, catSays } from "../core/message";
 import { formatMoney } from "../core/money";
@@ -33,7 +34,7 @@ import type {
 import { owedOn, owedReply } from "../core/utang";
 import { addExpenses, getSnapshot } from "../db";
 import type { Mood } from "./catArt";
-import { CATEGORY_STYLE } from "./categories";
+import { useCategoryIcon } from "./categories";
 import { KeypadIcon, MicIcon, SendIcon, StopIcon } from "./icons";
 import { Mascot } from "./Mascot";
 import { PopIcon } from "./PopIcon";
@@ -135,7 +136,12 @@ export function ChatForm({
   const room = keyboard?.height;
   const budget = computeBudget(data, today);
   const over = overspend(budget);
-  const picks = quickPicks(data.expenses, today, 2);
+  const picks = quickPicks(
+    data.expenses,
+    today,
+    removedNames(data.categories),
+    2,
+  );
 
   // Moves only the list. scrollIntoView would move the page behind the keyboard too.
   useEffect(() => {
@@ -660,7 +666,7 @@ function Logged({
   gone: boolean;
   onEdit: (expense: Expense) => void;
 }) {
-  const { icon } = CATEGORY_STYLE[expense.category];
+  const icon = useCategoryIcon()(expense.category);
   return (
     <button
       type="button"

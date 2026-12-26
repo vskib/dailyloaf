@@ -1,9 +1,10 @@
 import "fake-indexeddb/auto";
-import { beforeEach, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { walletBalances } from "./core/wallets";
 import type { AppData, Expense } from "./core/types";
 import {
   db,
+  addCategory,
   addExpense,
   addIncome,
   addReserve,
@@ -15,6 +16,7 @@ import {
   deleteTransfer,
   getSnapshot,
   payUtang,
+  removeCategory,
   removePayment,
   removeReserve,
   removeUtang,
@@ -22,6 +24,7 @@ import {
   setBillDue,
   setNickname,
   setPlan,
+  updateCategory,
   updateExpense,
   updateIncome,
   writeOffUtang,
@@ -44,7 +47,7 @@ const money = {
 const other: Expense = { id: "new", ...fields, createdAt: 1 };
 
 beforeEach(async () => {
-  await db.settings.clear(); // an import keeps the nickname, so it needs clearing by hand
+  await db.settings.clear(); // an import keeps the nickname and categories, so they need clearing by hand
   await replaceAll(empty);
 });
 
@@ -239,4 +242,64 @@ it("correcting a wallet allows for utang", async () => {
   await addUtang({ ...lent, kind: "borrowed" });
   await correctWallet("Cash", 15000, "2026-01-05");
   expect((await getSnapshot()).expenses).toMatchObject([{ amount: 5000 }]);
+});
+
+describe("categories of your own", () => {
+  const own = async () => (await getSnapshot()).categories ?? [];
+  const used = async () =>
+    (await getSnapshot()).expenses.map((e) => e.category);
+  it("adds them, and refuses one there already is", async () => {
+    await addCategory("Laundry", "laundry");
+    await expect(addCategory("laundry", "tag")).rejects.toThrow();
+    await expect(addCategory("Food", "tag")).rejects.toThrow();
+    expect(await own()).toMatchObject([{ name: "Laundry", icon: "laundry" }]);
+  });
+  it("renames it in old expenses too, and in no others", async () => {
+    await addCategory("Laundry", "laundry");
+    await addExpense({ ...fields, category: "Laundry" });
+    await addExpense(fields);
+    await updateCategory((await own())[0]!.id, "Washing", "shirt");
+    expect(await own()).toMatchObject([{ name: "Washing", icon: "shirt" }]);
+    expect((await used()).sort()).toEqual(["Food", "Washing"]);
+  });
+  it("changes nothing when the new name is taken", async () => {
+    await addCategory("Laundry", "laundry");
+    await addExpense({ ...fields, category: "Laundry" });
+    await expect(
+      updateCategory((await own())[0]!.id, "Food", "tag"),
+    ).rejects.toThrow();
+    expect(await own()).toMatchObject([{ name: "Laundry", icon: "laundry" }]);
+    expect(await used()).toEqual(["Laundry"]);
+  });
+  it("keeps a removed one while old expenses use it, and can bring it back", async () => {
+    await addCategory("Laundry", "laundry");
+    await addExpense({ ...fields, category: "Laundry" });
+    const { id } = (await own())[0]!;
+    await removeCategory(id);
+    expect(await own()).toMatchObject([{ name: "Laundry", removed: true }]);
+    expect(await used()).toEqual(["Laundry"]);
+    await addCategory("LAUNDRY", "shirt");
+    expect(await own()).toEqual([{ id, name: "LAUNDRY", icon: "shirt" }]);
+    expect(await used()).toEqual(["LAUNDRY"]);
+  });
+  it("forgets a removed one that nothing uses", async () => {
+    await addCategory("Laundry", "laundry");
+    const { id } = (await own())[0]!;
+    await removeCategory(id);
+    expect(await own()).toEqual([]);
+    await expect(removeCategory(id)).rejects.toThrow();
+  });
+  it("an import brings its own, or leaves yours alone when it has no list", async () => {
+    await addCategory("Laundry", "laundry");
+    await addCategory("Gym", "gym");
+    await addExpense({ ...fields, category: "Gym" });
+    await removeCategory((await own())[1]!.id);
+    await replaceAll(empty);
+    expect(await own()).toMatchObject([{ name: "Laundry" }]);
+    const pets = { id: "p", name: "Pets", icon: "pet" as const };
+    await replaceAll({ ...empty, categories: [pets] });
+    expect(await own()).toEqual([pets]);
+    await replaceAll({ ...empty, categories: [] });
+    expect(await own()).toEqual([]);
+  });
 });

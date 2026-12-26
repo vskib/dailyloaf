@@ -2,6 +2,15 @@ import type { ReactNode } from "react";
 import type { Icon } from "./icons";
 import { PopIcon } from "./PopIcon";
 
+/** The same card without a heading, for a page that is about one thing. */
+export function Card({ children }: { children: ReactNode }) {
+  return (
+    <section className="rounded-[20px] bg-card p-5 shadow-card">
+      {children}
+    </section>
+  );
+}
+
 export function Section({
   id,
   icon,

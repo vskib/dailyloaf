@@ -1,3 +1,9 @@
+import {
+  activeCategories,
+  MAX_KEPT,
+  MAX_OWN,
+  validateCategory,
+} from "./categories";
 import { isValidDate } from "./dates";
 import {
   MAX_GOALS,
@@ -8,9 +14,11 @@ import {
 } from "./forms";
 import { isMoney } from "./money";
 import {
-  isCategory,
+  isBuiltIn,
+  isCategoryIcon,
   isWallet,
   type AppData,
+  type CustomCategory,
   type Expense,
   type Goal,
   type Income,
@@ -31,7 +39,7 @@ export type BackupResult =
   { ok: true; data: AppData } | { ok: false; errors: string[] };
 
 export const createBackup = (
-  { nickname, plan, incomes, expenses, transfers }: AppData,
+  { nickname, categories, plan, incomes, expenses, transfers }: AppData,
   now: Date,
 ): string =>
   JSON.stringify(
@@ -40,6 +48,7 @@ export const createBackup = (
       version: VERSION,
       exportedAt: now.toISOString(),
       nickname,
+      categories,
       plan,
       incomes,
       expenses,
@@ -92,13 +101,38 @@ function readTransfer(raw: unknown): Transfer | string {
   return { ...entry, from, to, ...(feeId !== undefined && { feeId }) };
 }
 
-function readExpense(raw: unknown): Expense | string {
+function readExpense(
+  raw: unknown,
+  own: readonly CustomCategory[],
+): Expense | string {
   const entry = readIncome(raw);
   if (typeof entry === "string") return entry;
   const { category } = raw as Raw;
-  return isCategory(category)
-    ? { ...entry, category }
+  return isBuiltIn(category) || own.some((c) => c.name === category)
+    ? { ...entry, category: category as string }
     : "has an unknown category";
+}
+
+function readCategories(raw: unknown): CustomCategory[] | null {
+  if (!Array.isArray(raw) || raw.length > MAX_KEPT) return null;
+  const own: CustomCategory[] = [];
+  for (const item of raw) {
+    if (!isObject(item)) return null;
+    const { id, name, icon, removed } = item;
+    if (
+      !isId(id) ||
+      own.some((c) => c.id === id) ||
+      typeof name !== "string" ||
+      !isCategoryIcon(icon) ||
+      (removed !== undefined && removed !== true)
+    )
+      return null;
+    // Checked as a changed name, so it is not in the list twice, not even as a removed one.
+    const checked = validateCategory(name, own, id);
+    if (!checked.ok || checked.value !== name) return null;
+    own.push({ id, name, icon, ...(removed && { removed }) });
+  }
+  return activeCategories(own).length > MAX_OWN ? null : own;
 }
 
 /** Reads every record in a list, noting each bad or repeated one. */
@@ -289,10 +323,15 @@ export function parseBackup(text: string): BackupResult {
         (item) => readIncome(placed(item)),
         errors,
       );
+  // Backups made before these existed have none.
+  const categories =
+    raw.categories === undefined ? undefined : readCategories(raw.categories);
+  if (categories === null)
+    return reject("The list of your own categories is damaged.");
   const expenses = readRecords(
     raw.expenses,
     "Expense",
-    (item) => readExpense(placed(item)),
+    (item) => readExpense(placed(item), categories ?? []),
     errors,
   );
   const transfers = beforeWallets
@@ -310,6 +349,7 @@ export function parseBackup(text: string): BackupResult {
         ok: true,
         data: {
           ...(name?.ok && { nickname: name.value }),
+          ...(categories && { categories }),
           plan,
           incomes,
           expenses,

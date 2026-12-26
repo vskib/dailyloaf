@@ -3,9 +3,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { validateNickname } from "../core/forms";
 import { setNickname } from "../db";
 import { CAT_NAME } from "./catArt";
-import { NicknameIcon } from "./icons";
 import { Mascot } from "./Mascot";
-import { Section } from "./Section";
+import { Card } from "./Section";
 import { useOnce } from "./useOnce";
 
 /** The nickname box's text and error, and saving it. `done` is what to say after a save, if anything. */
@@ -115,7 +114,7 @@ export function NicknameSection({ nickname }: { nickname: string }) {
     (name) => `${CAT_NAME} will call you ${name}`,
   );
   return (
-    <Section icon={NicknameIcon} title="Your nickname">
+    <Card>
       <form
         onSubmit={submit}
         noValidate
@@ -130,6 +129,6 @@ export function NicknameSection({ nickname }: { nickname: string }) {
         </button>
       </form>
       {problem}
-    </Section>
+    </Card>
   );
 }

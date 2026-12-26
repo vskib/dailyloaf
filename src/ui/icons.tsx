@@ -8,17 +8,26 @@ import {
   CalendarClock,
   ChartColumn,
   Check,
+  ChevronLeft,
+  ChevronRight,
   CircleCheck,
   CircleFadingArrowUp,
   CircleUserRound,
+  Clapperboard,
+  Coffee,
   DatabaseBackup,
   Delete,
+  Dog,
   Download,
+  Dumbbell,
   Flame,
+  Gamepad2,
   Gauge,
+  Gift,
   GraduationCap,
   Grip,
   HandCoins,
+  HeartPulse,
   History,
   Hourglass,
   House,
@@ -29,22 +38,28 @@ import {
   MessageCircle,
   Mic,
   Moon,
+  Music,
   Palette,
   PawPrint,
   PiggyBank,
+  Plane,
   Plus,
   ReceiptText,
   Scale,
   ScanFace,
+  Scissors,
   Search,
   Settings,
   Shapes,
   Share2,
   ShieldAlert,
   ShieldCheck,
+  Shirt,
+  ShoppingBag,
   Smartphone,
   Square,
   Sun,
+  Tag,
   Target,
   Trash2,
   TriangleAlert,
@@ -52,6 +67,8 @@ import {
   UserRound,
   Utensils,
   Wallet,
+  WashingMachine,
+  Wrench,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -97,15 +114,18 @@ export const CashIcon: Icon = ({ size = 24, className }) => (
 export const AddIcon = icon(Plus);
 export const AlertIcon = icon(TriangleAlert);
 export const AverageIcon = icon(ChartColumn);
+export const BackIcon = icon(ChevronLeft);
 export const BackspaceIcon = icon(Delete);
 export const BackupIcon = icon(DatabaseBackup);
 export const BadgeIcon = icon(Award);
+export const BeautyIcon = icon(Scissors);
 export const BillIcon = icon(ReceiptText);
 export const BusIcon = icon(Bus);
 export const CalendarIcon = icon(CalendarClock);
 export const ChatIcon = icon(MessageCircle);
 export const CheckIcon = icon(Check);
 export const CloseIcon = icon(X);
+export const CoffeeIcon = icon(Coffee);
 export const CompareIcon = icon(Scale);
 export const DarkIcon = icon(Moon);
 export const DashboardIcon = icon(LayoutDashboard);
@@ -113,13 +133,18 @@ export const DeleteIcon = icon(Trash2);
 export const DoneIcon = icon(CircleCheck);
 export const ExportIcon = icon(Download);
 export const FoodIcon = icon(Utensils);
+export const GameIcon = icon(Gamepad2);
+export const GiftIcon = icon(Gift);
 export const GoalIcon = icon(Target);
+export const GymIcon = icon(Dumbbell);
+export const HealthIcon = icon(HeartPulse);
 export const HistoryIcon = icon(History);
 export const HomeIcon = icon(House);
 export const ImportIcon = icon(Upload);
 export const InfoIcon = icon(Info);
 export const KeyIcon = icon(KeyRound);
 export const KeypadIcon = icon(Grip);
+export const LaundryIcon = icon(WashingMachine);
 export const LightIcon = icon(Sun);
 export const LimitIcon = icon(Gauge);
 export const LockIcon = icon(LockKeyhole);
@@ -127,11 +152,16 @@ export const MicIcon = icon(Mic);
 export const MoneyInIcon = icon(ArrowDownLeft);
 export const MoneyOutIcon = icon(ArrowUpRight);
 export const MoveIcon = icon(ArrowLeftRight);
+export const MovieIcon = icon(Clapperboard);
+export const MusicIcon = icon(Music);
 export const NicknameIcon = icon(CircleUserRound);
+export const OpenIcon = icon(ChevronRight);
 export const OtherIcon = icon(Shapes);
 export const PawIcon = icon(PawPrint);
 export const PersonIcon = icon(UserRound);
+export const PetIcon = icon(Dog);
 export const PhoneIcon = icon(Smartphone);
+export const RepairIcon = icon(Wrench);
 export const SavingsIcon = icon(PiggyBank);
 export const ScanIcon = icon(ScanFace);
 export const SchoolIcon = icon(GraduationCap);
@@ -140,9 +170,13 @@ export const SendIcon = icon(ArrowUp);
 export const SettingsIcon = icon(Settings);
 export const ShareIcon = icon(Share2);
 export const ShieldIcon = icon(ShieldCheck);
+export const ShirtIcon = icon(Shirt);
+export const ShoppingIcon = icon(ShoppingBag);
 export const StopIcon = icon(Square);
 export const StreakIcon = icon(Flame);
+export const TagIcon = icon(Tag);
 export const ThemeIcon = icon(Palette);
+export const TravelIcon = icon(Plane);
 export const UnprotectedIcon = icon(ShieldAlert);
 export const UpdateIcon = icon(CircleFadingArrowUp);
 export const UtangIcon = icon(HandCoins);

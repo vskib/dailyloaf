@@ -16,7 +16,7 @@ import {
 } from "./lock";
 import { PinPad } from "./PinPad";
 import { PopIcon } from "./PopIcon";
-import { Section } from "./Section";
+import { Card } from "./Section";
 import { useToast } from "./Toast";
 
 type Stage = "current" | "new" | "repeat" | "biometrics" | "off";
@@ -105,7 +105,7 @@ export function LockSection() {
   const button =
     "mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-tint px-4 py-2 leading-tight font-bold text-accent";
   return (
-    <Section icon={LockIcon} title="App lock">
+    <Card>
       {!lockIsPossible() ? (
         <p className="text-sm text-soft">
           This browser can't lock the app here. Open it from its secure (https)
@@ -228,6 +228,6 @@ export function LockSection() {
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
-    </Section>
+    </Card>
   );
 }

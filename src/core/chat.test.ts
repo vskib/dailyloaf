@@ -596,3 +596,74 @@ describe("utang", () => {
   it("still answers a question about lending", () =>
     expect(read("can I lend Ana 200?")).toMatchObject({ kind: "ask" }));
 });
+
+describe("categories of your own", () => {
+  const own = (...names: string[]) => ({
+    categories: names.map((name) => ({ id: name, name, icon: "tag" as const })),
+  });
+  const gone = (name: string) => ({
+    categories: [
+      { id: name, name, icon: "tag" as const, removed: true as const },
+    ],
+  });
+  const filed = (text: string, over: Partial<AppData>) => {
+    const reading = read(text, over);
+    return reading.kind === "log"
+      ? reading.expenses.map((e) => e.category)
+      : reading;
+  };
+  const washed = past({ note: "Laundry", category: "Boarding" });
+  const soap = past({ note: "laundry soap", category: "Personal" });
+
+  it.each([
+    ["laundry 60", "Laundry", "Laundry"],
+    ["labada laundry 60", "Laundry", "Laundry"],
+    ["gift 50", "Gifts", "Gifts"],
+    ["gift for Ana 50", "Gifts", "Gifts"],
+    ["games 50", "Game", "Game"],
+    ["dog food 50", "Dog food", "Dog food"],
+    ["my dog 50", "My dog", "My dog"],
+    ["Piñata 50", "Piñata", "Piñata"],
+    ["disney+ 50", "Disney+", "Disney+"],
+    ["mac & cheese 50", "Mac & cheese", "Mac & cheese"],
+    ["laundryman 50", "Laundry", "Other"],
+    ["ñdog 50", "Dog", "Other"],
+    ["lunch 50", "Laundry", "Food"],
+  ])("%s, with %s", (text, name, category) =>
+    expect(filed(text, own(name))).toEqual([category]),
+  );
+  it("the longer name wins", () =>
+    expect(filed("my old dog food 50", own("Dog", "Dog food"))).toEqual([
+      "Dog food",
+    ]));
+  it("its exact name wins over how the same words were logged before", () => {
+    expect(filed("laundry 60", { expenses: [washed] })).toEqual(["Boarding"]);
+    expect(
+      filed("laundry 60", { ...own("Laundry"), expenses: [washed] }),
+    ).toEqual(["Laundry"]);
+    expect(
+      filed("laundry soap 30", { ...own("Laundry"), expenses: [soap] }),
+    ).toEqual(["Personal"]);
+  });
+  it("never logs to a removed one", () => {
+    const expenses = [past({ note: "Zumba", category: "Zumba" })];
+    expect(filed("zumba 60", { ...gone("Zumba"), expenses })).toEqual([
+      "Other",
+    ]);
+  });
+  it("hears two at once in speech", () =>
+    expect(filed("zumba 60 lunch 65", own("Zumba"))).toEqual([
+      "Zumba",
+      "Food",
+    ]));
+  it("adds up its spending, even when removed", () => {
+    const question = "how much did I spend on laundry this week";
+    expect(read(question, own("Laundry"))).toMatchObject({
+      kind: "spent",
+      category: "Laundry",
+    });
+    expect(read(question, gone("Laundry"))).toMatchObject({
+      category: "Laundry",
+    });
+  });
+});

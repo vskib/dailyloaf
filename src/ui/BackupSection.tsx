@@ -11,14 +11,13 @@ import {
 } from "./backupFile";
 import { Confirm } from "./Confirm";
 import {
-  BackupIcon,
   ExportIcon,
   ImportIcon,
   ShareIcon,
   ShieldIcon,
   UnprotectedIcon,
 } from "./icons";
-import { Section } from "./Section";
+import { Card } from "./Section";
 import { useSave, useToast } from "./Toast";
 
 const count = ({ expenses, incomes }: AppData) =>
@@ -81,7 +80,7 @@ export function BackupSection({ data }: { data: AppData }) {
   const button =
     "flex h-12 items-center justify-center gap-2 rounded-2xl bg-tint font-bold text-accent";
   return (
-    <Section icon={BackupIcon} title="Backup">
+    <Card>
       <p className="flex gap-2 text-sm text-soft">
         {isProtected ? (
           <ShieldIcon size={20} className="shrink-0 text-good" />
@@ -199,6 +198,6 @@ export function BackupSection({ data }: { data: AppData }) {
           bills, savings and goals. You can't undo this.
         </p>
       </Confirm>
-    </Section>
+    </Card>
   );
 }

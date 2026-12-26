@@ -170,3 +170,17 @@ describe("weeklyRecap", () => {
     ).toBe(-300);
   });
 });
+
+it("quick picks leave out removed categories, without taking up a place", () => {
+  const twice = (category: string, createdAt: number) =>
+    [0, 1].map((i) => ({
+      ...spend("2026-01-13", 500),
+      id: `${category}${i}`,
+      category,
+      createdAt: createdAt + i,
+    }));
+  const e = [...twice("Gym", 5), ...twice("Food", 1)];
+  expect(quickPicks(e, "2026-01-14", new Set(["Gym"]), 1)).toMatchObject([
+    { category: "Food" },
+  ]);
+});

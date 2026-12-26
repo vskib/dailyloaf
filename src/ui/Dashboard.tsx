@@ -12,7 +12,7 @@ import { formatMoney } from "../core/money";
 import { WALLETS, type AppData, type Wallet } from "../core/types";
 import { heldForUtang } from "../core/utang";
 import { walletBalances } from "../core/wallets";
-import { CATEGORY_STYLE } from "./categories";
+import { useCategoryIcon } from "./categories";
 import { Guide } from "./Guide";
 import { WaitingIcon } from "./icons";
 import { Mascot } from "./Mascot";
@@ -32,6 +32,7 @@ export function Dashboard({ data, today, onWallet }: Props) {
   const budget = useMemo(() => computeBudget(data, today), [data, today]);
   const balances = useMemo(() => walletBalances(data, today), [data, today]);
   const [length, setLength] = useState(7);
+  const iconOf = useCategoryIcon();
   const report = useMemo(
     () => spendingReport(expenses, today, length),
     [expenses, today, length],
@@ -136,14 +137,13 @@ export function Dashboard({ data, today, onWallet }: Props) {
             <DayBars key={length} days={report.days} />
             <ul className="mt-5 border-t border-line pt-1">
               {report.categories.map(({ category, amount, percent }) => {
-                const { icon } = CATEGORY_STYLE[category];
                 return (
                   <li
                     key={category}
                     className="flex min-h-[52px] items-center gap-3"
                   >
                     <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-tile text-white">
-                      <PopIcon icon={icon} size={18} />
+                      <PopIcon icon={iconOf(category)} size={18} />
                     </span>
                     {/* A huge amount moves under the name instead of widening the page. */}
                     <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">

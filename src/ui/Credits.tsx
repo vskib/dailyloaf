@@ -2,7 +2,7 @@ import { Dialog } from "radix-ui";
 import { useEffect, useState, type ReactNode } from "react";
 import type { Wallet } from "../core/types";
 import { CloseIcon, InfoIcon } from "./icons";
-import { PopIcon } from "./PopIcon";
+import { SettingsRow } from "./SettingsRow";
 import { WalletBadge } from "./wallets";
 
 const MADE_WITH = [
@@ -21,12 +21,12 @@ const LOGOS_FROM: [Wallet, string][] = [
   ["GoTyme", "GoTyme Bank Corporation"],
 ];
 
-/** A button that opens who made the parts of the app, and their licenses. */
+/** A row in Settings that opens who made the parts of the app, and their licenses. */
 export function Credits() {
   return (
     <Dialog.Root>
-      <Dialog.Trigger className="flex h-12 w-full items-center justify-center gap-2 rounded-full font-semibold text-soft">
-        <PopIcon icon={InfoIcon} size={20} /> Credits
+      <Dialog.Trigger asChild>
+        <SettingsRow icon={InfoIcon} title="Credits" />
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Content

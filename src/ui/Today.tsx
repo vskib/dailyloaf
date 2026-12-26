@@ -6,6 +6,7 @@ import {
   overspend,
   type Budget,
 } from "../core/budget";
+import { removedNames } from "../core/categories";
 import { formatDay } from "../core/dates";
 import { quickPicks, weeklyRecap } from "../core/insights";
 import { catSays, greeting, recapSays } from "../core/message";
@@ -15,7 +16,7 @@ import type { AppData, Expense, Reserve } from "../core/types";
 import { utangTotals } from "../core/utang";
 import { addExpense } from "../db";
 import { BackupReminder } from "./BackupReminder";
-import { CATEGORY_STYLE } from "./categories";
+import { useCategoryIcon } from "./categories";
 import { CAT_NAME } from "./catArt";
 import { ComingUp } from "./ComingUp";
 import { ExpenseList } from "./ExpenseList";
@@ -59,7 +60,11 @@ export function Today({
 }: Props) {
   const { expenses, incomes, plan } = data;
   const budget = useMemo(() => computeBudget(data, today), [data, today]);
-  const picks = useMemo(() => quickPicks(expenses, today), [expenses, today]);
+  const iconOf = useCategoryIcon();
+  const picks = useMemo(
+    () => quickPicks(expenses, today, removedNames(data.categories)),
+    [expenses, today, data.categories],
+  );
   const recap = useMemo(() => weeklyRecap(expenses, today), [expenses, today]);
   const newBadge = badges.find((b) => b.earnedOn === today);
   const once = useOnce();
@@ -219,10 +224,7 @@ export function Today({
                   className="flex h-11 max-w-full items-center gap-2 rounded-full bg-card pr-4 pl-1.5 font-semibold"
                 >
                   <span className="grid size-8 shrink-0 place-items-center rounded-full bg-tile text-white">
-                    <PopIcon
-                      icon={CATEGORY_STYLE[pick.category].icon}
-                      size={16}
-                    />
+                    <PopIcon icon={iconOf(pick.category)} size={16} />
                   </span>
                   <span className="truncate">{pick.note || pick.category}</span>
                   <span className="font-display text-soft">

@@ -114,12 +114,14 @@ export type QuickPick = Pick<
 export function quickPicks(
   expenses: readonly Expense[],
   today: string,
+  /** Categories that are no longer offered. */
+  removed: ReadonlySet<string> = new Set(),
   limit = 4,
 ): QuickPick[] {
   const since = addDays(today, -45);
   const groups = new Map<string, { count: number; latest: Expense }>();
   for (const e of expenses) {
-    if (e.date < since || e.date > today) continue;
+    if (e.date < since || e.date > today || removed.has(e.category)) continue;
     const key = `${e.category}|${e.amount}|${e.note.trim().toLowerCase()}`;
     const group = groups.get(key);
     if (!group) groups.set(key, { count: 1, latest: e });

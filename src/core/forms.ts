@@ -1,7 +1,7 @@
 import { daysBetween, isValidDate } from "./dates";
 import { parseMoney } from "./money";
 import {
-  isCategory,
+  isBuiltIn,
   isWallet,
   type ExpenseFields,
   type IncomeFields,
@@ -56,11 +56,15 @@ function entry(draft: IncomeDraft, errors: Errors): IncomeFields {
   };
 }
 
-export function validateExpense(draft: ExpenseDraft): Result<ExpenseFields> {
+/** `own` has the names of the user's own categories that this expense can use. */
+export function validateExpense(
+  draft: ExpenseDraft,
+  own: readonly string[] = [],
+): Result<ExpenseFields> {
   const errors: Errors = {};
   const fields = entry(draft, errors);
   const { category } = draft;
-  if (!isCategory(category))
+  if (!isBuiltIn(category) && !own.includes(category))
     return { ok: false, errors: { ...errors, category: "Choose a category." } };
   return finish(errors, { ...fields, category });
 }
@@ -94,11 +98,14 @@ export function validateReserve(draft: {
   return finish(errors, { name, amount, ...(due && { due }) });
 }
 
+export const tidy = (text: string): string => text.trim().replace(/\s+/g, " ");
+/** Characters that show nothing, such as a zero-width space, are not a name on their own. */
+export const isVisible = (text: string): boolean => /[^\p{C}\p{Z}]/u.test(text);
+
 /** Counts whole characters, so an emoji is one and not two. */
 export function validateNickname(text: string): Result<string> {
-  const nickname = text.trim().replace(/\s+/g, " ");
-  // Characters that show nothing, such as a zero-width space, are not a name on their own.
-  if (!/[^\p{C}\p{Z}]/u.test(nickname))
+  const nickname = tidy(text);
+  if (!isVisible(nickname))
     return { ok: false, errors: { nickname: "Enter a nickname." } };
   if ([...nickname].length > MAX_NICKNAME)
     return {

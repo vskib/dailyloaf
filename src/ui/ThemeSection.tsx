@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { DarkIcon, LightIcon, PhoneIcon, ThemeIcon, type Icon } from "./icons";
+import { DarkIcon, LightIcon, PhoneIcon, type Icon } from "./icons";
 import { PopIcon } from "./PopIcon";
-import { Section } from "./Section";
+import { Card } from "./Section";
 import { chooseTheme, themeChoice, type ThemeChoice } from "./theme";
 
 const CHOICES: { id: ThemeChoice; label: string; icon: Icon }[] = [
@@ -10,10 +10,14 @@ const CHOICES: { id: ThemeChoice; label: string; icon: Icon }[] = [
   { id: "system", label: "System", icon: PhoneIcon },
 ];
 
+export const THEME_NAMES = Object.fromEntries(
+  CHOICES.map(({ id, label }) => [id, label]),
+) as Record<ThemeChoice, string>;
+
 export function ThemeSection() {
   const [choice, setChoice] = useState(themeChoice);
   return (
-    <Section icon={ThemeIcon} title="Appearance">
+    <Card>
       <div
         className="grid grid-cols-3 gap-2"
         role="group"
@@ -37,6 +41,6 @@ export function ThemeSection() {
       <p className="mt-3 text-sm text-soft">
         System matches your phone's own light or dark setting.
       </p>
-    </Section>
+    </Card>
   );
 }

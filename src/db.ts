@@ -1,8 +1,15 @@
 import Dexie, { type EntityTable } from "dexie";
 import { planFromVersion2 } from "./core/backup";
 import {
+  activeCategories,
+  sameName,
+  validateCategory,
+} from "./core/categories";
+import {
   EMPTY_PLAN,
   type AppData,
+  type CategoryIcon,
+  type CustomCategory,
   type Expense,
   type ExpenseFields,
   type Income,
@@ -24,8 +31,16 @@ export const db = new Dexie("self-daily-budget-planner") as Dexie & {
   expenses: EntityTable<Expense, "id">;
   incomes: EntityTable<Income, "id">;
   transfers: EntityTable<Transfer, "id">;
-  /** Two records: 'plan' and 'nickname'. */
-  settings: EntityTable<{ key: string; plan?: Plan; nickname?: string }, "key">;
+  /** Three records: 'plan', 'nickname' and 'categories'. */
+  settings: EntityTable<
+    {
+      key: string;
+      plan?: Plan;
+      nickname?: string;
+      categories?: CustomCategory[];
+    },
+    "key"
+  >;
 };
 db.version(1).stores({ expenses: "id, date", settings: "key" });
 // Version 1 plans covered a whole semester, so their amounts mean something else now. Expenses stay.
@@ -69,6 +84,66 @@ export const setPlan = (
 export const setNickname = async (nickname: string): Promise<void> => {
   await db.settings.put({ key: "nickname", nickname });
 };
+
+const ownCategories = async (): Promise<CustomCategory[]> =>
+  (await db.settings.get("categories"))?.categories ?? [];
+
+/** Changes the user's own categories, and the old expenses along with them, in one transaction. */
+const editCategories = (
+  edit: (own: CustomCategory[]) => CustomCategory[] | Promise<CustomCategory[]>,
+): Promise<void> =>
+  db.transaction("rw", db.settings, db.expenses, async () => {
+    const categories = await edit(await ownCategories());
+    await db.settings.put({ key: "categories", categories });
+  });
+
+const checkedName = (name: string, own: CustomCategory[], id?: string) => {
+  const result = validateCategory(name, own, id);
+  if (!result.ok) throw new Error(result.errors.name);
+  return result.value;
+};
+const filedUnder = (name: string) =>
+  db.expenses.filter((e) => e.category === name);
+const findOwn = (own: CustomCategory[], id: string) => {
+  const found = own.find((c) => c.id === id);
+  if (!found) throw new Error("This category no longer exists.");
+  return found;
+};
+
+/** Adds one, or brings back a removed one with the same name. */
+export const addCategory = (name: string, icon: CategoryIcon): Promise<void> =>
+  editCategories(async (own) => {
+    const value = checkedName(name, own);
+    const before = own.find((c) => sameName(c.name, value));
+    if (!before)
+      return [...own, { id: crypto.randomUUID(), name: value, icon }];
+    if (before.name !== value)
+      await filedUnder(before.name).modify({ category: value });
+    return own.map((c) => (c === before ? { id: c.id, name: value, icon } : c));
+  });
+
+export const updateCategory = (
+  id: string,
+  name: string,
+  icon: CategoryIcon,
+): Promise<void> =>
+  editCategories(async (own) => {
+    const before = findOwn(own, id);
+    const value = checkedName(name, own, id);
+    if (before.name !== value)
+      await filedUnder(before.name).modify({ category: value });
+    return own.map((c) => (c === before ? { ...c, name: value, icon } : c));
+  });
+
+/** Old expenses keep it. One that no expense uses is forgotten. */
+export const removeCategory = (id: string): Promise<void> =>
+  editCategories(async (own) => {
+    const gone = findOwn(own, id);
+    const used = (await filedUnder(gone.name).count()) > 0;
+    return own.flatMap((c) =>
+      c !== gone ? c : used ? { ...c, removed: true as const } : [],
+    );
+  });
 
 export const addReserve = (
   list: ReserveList,
@@ -295,15 +370,18 @@ export const getSnapshot = (): Promise<AppData> =>
     db.transfers,
     db.settings,
     async () => {
-      const [expenses, incomes, transfers, record, name] = await Promise.all([
-        db.expenses.toArray(),
-        db.incomes.toArray(),
-        db.transfers.toArray(),
-        db.settings.get("plan"),
-        db.settings.get("nickname"),
-      ]);
+      const [expenses, incomes, transfers, record, name, own] =
+        await Promise.all([
+          db.expenses.toArray(),
+          db.incomes.toArray(),
+          db.transfers.toArray(),
+          db.settings.get("plan"),
+          db.settings.get("nickname"),
+          db.settings.get("categories"),
+        ]);
       return {
         ...(name?.nickname && { nickname: name.nickname }),
+        ...(own?.categories?.length && { categories: own.categories }),
         plan: record?.plan ?? null,
         incomes: incomes.sort(newestFirst),
         expenses: expenses.sort(newestFirst),
@@ -313,9 +391,10 @@ export const getSnapshot = (): Promise<AppData> =>
   );
 
 /** Replaces everything in one transaction. If any write fails, the old data stays.
- *  The nickname is kept when the new data has none, as in older backups. */
+ *  The nickname and the user's own categories are kept when the new data has none, as in older backups. */
 export const replaceAll = ({
   nickname,
+  categories,
   plan,
   incomes,
   expenses,
@@ -329,6 +408,8 @@ export const replaceAll = ({
     db.settings,
     async () => {
       const name = nickname ?? (await db.settings.get("nickname"))?.nickname;
+      // The expenses that still used the removed ones are about to go.
+      const own = categories ?? activeCategories(await ownCategories());
       await Promise.all([
         db.expenses.clear(),
         db.incomes.clear(),
@@ -340,5 +421,7 @@ export const replaceAll = ({
       await db.expenses.bulkAdd(expenses);
       if (plan) await db.settings.put({ key: "plan", plan });
       if (name) await setNickname(name);
+      if (own.length)
+        await db.settings.put({ key: "categories", categories: own });
     },
   );

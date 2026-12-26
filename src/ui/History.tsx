@@ -39,7 +39,16 @@ export function History({
   const { expenses } = data;
   const [shown, setShown] = useState(PAGE);
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("");
+  const [picked, setCategory] = useState("");
+  const categories = useMemo(() => {
+    const used = new Set(expenses.map((e) => e.category));
+    const own = (data.categories ?? []).filter(
+      (c) => !c.removed || used.has(c.name),
+    );
+    return [...CATEGORIES, ...own.map((c) => c.name)];
+  }, [expenses, data.categories]);
+  // One that was renamed or removed meanwhile no longer filters anything.
+  const category = categories.includes(picked) ? picked : "";
   const [wallet, setWallet] = useState("");
   const [period, setPeriod] = useState(0);
   const filtering =
@@ -92,7 +101,7 @@ export function History({
             className="field min-w-0 !bg-card !px-2"
           >
             <option value="">Type</option>
-            {CATEGORIES.map((c) => (
+            {categories.map((c) => (
               <option key={c}>{c}</option>
             ))}
           </select>

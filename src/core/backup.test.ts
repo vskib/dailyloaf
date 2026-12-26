@@ -451,3 +451,58 @@ describe("rejects the whole file when", () => {
     expect(!r.ok && r.errors[0]).toMatch(/Expense 2/);
   });
 });
+
+describe("categories of your own", () => {
+  const laundry = { id: "l", name: "Laundry", icon: "laundry" as const };
+  const gym = {
+    id: "g",
+    name: "Gym",
+    icon: "gym" as const,
+    removed: true as const,
+  };
+  const withOwn: AppData = {
+    ...data,
+    categories: [laundry, gym],
+    expenses: [
+      { ...data.expenses[0]!, category: "Laundry" },
+      { ...data.expenses[1]!, category: "Gym" },
+    ],
+  };
+  const saved = () => JSON.parse(createBackup(withOwn, new Date(0)));
+  it("round-trips them, removed ones too", () =>
+    expect(parse(saved())).toEqual({ ok: true, data: withOwn }));
+  it("a file from before them keeps its wallets and transfers", () => {
+    const old = good();
+    delete old.categories;
+    expect(old.version).toBe(4);
+    expect(parse(old)).toEqual({ ok: true, data });
+  });
+  it.each<[string, unknown]>([
+    ["not a list", {}],
+    ["no icon like that", [{ ...laundry, icon: "toString" }, gym]],
+    ["a name twice", [laundry, { ...gym, name: "laundry" }]],
+    ["an id twice", [laundry, { ...gym, id: "l" }]],
+    [
+      "a name the app has",
+      [laundry, gym, { ...laundry, id: "x", name: "food" }],
+    ],
+    [
+      "a name with stray spaces",
+      [laundry, gym, { ...laundry, id: "x", name: " a" }],
+    ],
+    ["a strange mark", [laundry, { ...gym, removed: 1 }]],
+    [
+      "too many",
+      [laundry, gym, ..."abcdefghi"].map((c) =>
+        typeof c === "string" ? { ...laundry, id: c, name: c } : c,
+      ),
+    ],
+  ])("refuses %s", (_, categories) =>
+    expect(parse({ ...saved(), categories })).toMatchObject({ ok: false }),
+  );
+  it("refuses an expense whose category is not in the list", () =>
+    expect(parse({ ...saved(), categories: [laundry] })).toEqual({
+      ok: false,
+      errors: ["Expense 2 has an unknown category."],
+    }));
+});

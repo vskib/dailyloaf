@@ -132,3 +132,12 @@ it("validateUntil allows today but not the past or more than two years", () => {
   for (const bad of ["2026-01-04", "2028-02-01", "", "2026-02-30"])
     expect(validateUntil(bad, "2026-01-05").ok).toBe(false);
 });
+
+it("takes a category of your own only when it is offered", () => {
+  const laundry = { ...expense, category: "Laundry" };
+  expect(fields(validateExpense(laundry))).toEqual(["category"]);
+  expect(validateExpense(laundry, ["Laundry"])).toMatchObject({
+    ok: true,
+    value: { category: "Laundry" },
+  });
+});

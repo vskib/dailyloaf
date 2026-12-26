@@ -1,4 +1,5 @@
 import { computeBudget, overspend, sum, type Budget } from "./budget";
+import { activeCategories, removedNames } from "./categories";
 import { addDays, formatDay } from "./dates";
 import { MAX_NAME, MAX_NOTE } from "./forms";
 import { catSays } from "./message";
@@ -7,7 +8,9 @@ import { almost, normalize, takeDate } from "./phrases";
 import {
   WALLETS,
   type AppData,
+  type BuiltInCategory,
   type Category,
+  type CustomCategory,
   type Expense,
   type ExpenseFields,
   type Reserve,
@@ -68,7 +71,7 @@ export interface Reply {
 const HELP =
   "Tell me what you bought and how much, like “jeep 26”. You can also ask “can I buy shoes 450?” or “how much is left?”";
 
-const KEYWORDS: [Category, string][] = [
+const KEYWORDS: [BuiltInCategory, string][] = [
   [
     "Transport",
     "jeep|jeepney|bus|tricycle|trike|traysikel|grab|taxi|angkas|joyride|moveit|fare|pamasahe|commute|transportation|transport|train|mrt|lrt|uv express|van|gas|gasolina|diesel|parking|toll|barko|ferry",
@@ -92,7 +95,7 @@ const KEYWORDS: [Category, string][] = [
   ],
 ];
 /** First match wins. Whole words only, so "train" is not found in "training". */
-const PATTERNS = KEYWORDS.map(([category, list]): [Category, RegExp] => [
+const PATTERNS = KEYWORDS.map(([category, list]): [BuiltInCategory, RegExp] => [
   category,
   new RegExp(`\\b(?:${list})s?\\b`),
 ]);
@@ -251,6 +254,35 @@ function readParts(text: string, known: (name: string) => boolean): Part[] {
   return [readPart(text)];
 }
 
+const inRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+
+/** Finds the user's own categories by name, one or many: "gift" and "gifts". The name goes through the same cleaning as a message. */
+function ownFinder(own: readonly CustomCategory[]) {
+  const names = own
+    .map(({ name }) => {
+      const words = normalize(name);
+      const part = readPart(words);
+      const key = (part.amounts.length === 0 && part.name) || words;
+      const one = key.toLowerCase().replace(/(?<=.{3}[^s])s$/, "");
+      return { name, pattern: `${inRegExp(one)}(?:e?s)?` };
+    })
+    .sort((a, b) => b.pattern.length - a.pattern.length);
+  const find = (before: string, after: string) => {
+    const tests = names.map(({ name, pattern }) => ({
+      name,
+      test: new RegExp(before + pattern + after, "u"),
+    }));
+    return (text: string): Category | undefined =>
+      tests.find(({ test }) => test.test(text.toLowerCase()))?.name;
+  };
+  return {
+    /** The whole text is the name. */
+    exact: find("^", "$"),
+    /** The name is somewhere in the text, as whole words. */
+    inside: find("(?<![\\p{L}\\p{N}])", "(?![\\p{L}\\p{N}])"),
+  };
+}
+
 /** Who the money was borrowed from or lent to. Anything after "for" is the reason, not the person. */
 function personIn(text: string): string {
   const name = text
@@ -357,8 +389,12 @@ export function readMessage(
     data.expenses.find(
       (e) => e.note.trim().toLowerCase() === name.toLowerCase(),
     );
+  const own = ownFinder(activeCategories(data.categories));
+  const removed = removedNames(data.categories);
   const parts = readParts(text, (name) =>
-    Boolean(findCategory(name.toLowerCase()) || before(name)),
+    Boolean(
+      own.inside(name) || findCategory(name.toLowerCase()) || before(name),
+    ),
   );
   const { amounts, name, wallets } = parts[0]!;
   const question = QUESTION.test(low);
@@ -366,7 +402,8 @@ export function readMessage(
   if (amounts.length === 0) {
     if (OWED.test(low)) return { kind: "owed" };
     if (SPENT.test(low) && !/\b(?:can|could|pwede|left)\b/.test(low)) {
-      const category = findCategory(low);
+      const category =
+        ownFinder(data.categories ?? []).inside(low) ?? findCategory(low);
       const from = /\b(?:week|linggo)\b/.test(low)
         ? addDays(today, -6)
         : /\b(?:month|buwan)\b/.test(low)
@@ -382,7 +419,8 @@ export function readMessage(
     if (LEFT.test(low))
       return { kind: "left", ...(wallets[0] && { wallet: wallets[0] }) };
     if (MOVE.test(low)) return { kind: "move" };
-    const known = name && (findCategory(low) || before(name));
+    const known =
+      name && (own.inside(low) || findCategory(low) || before(name));
     return unclear(
       known || question || /\d/.test(low)
         ? `How much is it? Write the price too, like “${name && !/\d/.test(name) ? name.toLowerCase() : "lunch"} 65”.`
@@ -439,7 +477,11 @@ export function readMessage(
     ({ amounts: [amount], name: note, wallets: [wallet] }): ExpenseFields => {
       const last = note ? before(note) : undefined;
       const category =
-        last?.category ?? guessCategory(note.toLowerCase()) ?? "Other";
+        own.exact(note) ??
+        (last && !removed.has(last.category) ? last.category : undefined) ??
+        own.inside(note) ??
+        guessCategory(note.toLowerCase()) ??
+        "Other";
       return {
         date: (!question && date) || today,
         amount: amount!,

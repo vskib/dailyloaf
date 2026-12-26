@@ -7,7 +7,38 @@ export const CATEGORIES = [
   "Personal",
   "Other",
 ] as const;
-export type Category = (typeof CATEGORIES)[number];
+export type BuiltInCategory = (typeof CATEGORIES)[number];
+/** The name of one the app has, or of one the user made. */
+export type Category = string;
+
+/** What the pictures for the user's own categories show. */
+export const CATEGORY_ICONS = [
+  "tag",
+  "laundry",
+  "shirt",
+  "gift",
+  "game",
+  "movie",
+  "music",
+  "coffee",
+  "shopping",
+  "gym",
+  "health",
+  "beauty",
+  "pet",
+  "travel",
+  "repair",
+] as const;
+export type CategoryIcon = (typeof CATEGORY_ICONS)[number];
+
+/** Expenses keep only its name, so renaming one changes them too. */
+export interface CustomCategory {
+  id: string;
+  name: string;
+  icon: CategoryIcon;
+  /** No longer offered, but old expenses still use it. */
+  removed?: true;
+}
 
 export const WALLETS = ["Cash", "GCash", "Maya", "GoTyme"] as const;
 export type Wallet = (typeof WALLETS)[number];
@@ -120,13 +151,17 @@ export interface Transfer extends TransferFields {
 export interface AppData {
   /** What Yuki calls the user. Missing until chosen. */
   nickname?: string;
+  /** The user's own, in the order made. Missing until the first one. */
+  categories?: CustomCategory[];
   plan: Plan | null;
   incomes: Income[];
   expenses: Expense[];
   transfers: Transfer[];
 }
 
-export const isCategory = (v: unknown): v is Category =>
+export const isBuiltIn = (v: unknown): v is BuiltInCategory =>
   (CATEGORIES as readonly unknown[]).includes(v);
+export const isCategoryIcon = (v: unknown): v is CategoryIcon =>
+  (CATEGORY_ICONS as readonly unknown[]).includes(v);
 export const isWallet = (v: unknown): v is Wallet =>
   (WALLETS as readonly unknown[]).includes(v);

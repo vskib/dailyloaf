@@ -6,7 +6,6 @@ import { CAT_NAME } from "./catArt";
 import { BadgeIcon } from "./icons";
 import { OutfitContext } from "./outfit";
 
-export const BADGES_ID = "streak-badges";
 const plural = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
 
 /** The drawing is a fixed string from badgeArt.ts and never contains anything the user typed. */
@@ -46,19 +45,12 @@ export function StreakBadges({ badges, best, current, onWear }: Props) {
   const next = badges.find((b) => !b.earnedOn);
   return (
     <section
-      id={BADGES_ID}
-      tabIndex={-1}
-      aria-labelledby={`${BADGES_ID}-title`}
-      className="outline-none scroll-mt-[calc(env(safe-area-inset-top)+16px)] rounded-[20px] bg-card shadow-card p-5"
+      aria-label="Streak badges"
+      className="rounded-[20px] bg-card shadow-card p-5"
     >
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 id={`${BADGES_ID}-title`} className="text-lg font-bold">
-          Streak badges
-        </h2>
-        <p className="text-sm text-soft">
-          {earned} of {badges.length}
-        </p>
-      </div>
+      <p className="text-soft">
+        {earned} of {badges.length} earned
+      </p>
       <ul className="mt-3 grid grid-cols-3 gap-2">
         {badges.map((badge) => (
           <li key={badge.days}>

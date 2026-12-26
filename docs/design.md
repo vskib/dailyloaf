@@ -42,6 +42,12 @@
   logged as an expense and is removed if the move is undone.
 - On the Money tab each wallet is a card with its logo, name and balance, white in light and black in dark. The Dashboard keeps plain
   rows, because it is for reading.
+- Besides the seven categories, there can be nine of your own, each with a name and an icon, made from the expense form or Settings. An expense
+  keeps only the category's name, so renaming one changes the old expenses in the same transaction. A removed one is no longer offered, but
+  its name and icon stay for the old expenses, and adding it again brings it back. The list is stored apart from the plan, is part of
+  backups (still version 4), and is kept when an imported backup has none.
+- Yuki picks a category in this order: a message that is exactly the name of one of your own, what the same words were logged as before,
+  the name of one of your own inside the message, then the built-in words.
 - Settings ends with Credits: what the app is made with, whose the GCash, Maya and GoTyme logos are, that it has no connection to those companies, and the license text of
   every package inside it. `scripts/licenses.ts` collects the texts while building, and the build stops if one is missing.
 - Money put in a savings goal is held back like bills. Buying the goal logs the expense and removes the
@@ -81,13 +87,13 @@
   Before any money is added there is only a large Add money button in place of the shortcuts and the two cards.
 - The app lock needs a PIN; Face ID, Touch ID or fingerprint is an optional extra through a local passkey. It is
   checked on the phone with no server. It hides the screens but does not encrypt the records or backups.
-- Settings opens from a button at the top of every tab. It holds the nickname, light or dark, streak badges, app lock, backup and tour, so the Money tab
-  is only about money. Changing the PIN asks for the current one and keeps Face ID, Touch ID or fingerprint set up.
+- Settings opens from a button at the top of every tab, so the Money tab is only about money. It is a short list in groups (you, app,
+  privacy & data, about) that says how each thing stands. A row opens its own page, with Back and Close. Changing the PIN asks for the current one and keeps Face ID, Touch ID or fingerprint set up.
 - The app is light, dark or, unless chosen otherwise, whatever the phone uses. The choice is kept in localStorage because it
   belongs to the phone. A tiny script, `public/theme.js`, sets it before the first paint so opening never flashes.
 - Streaks of 3, 7, 14, 30, 60 and 100 days each earn a badge and an outfit for Yuki, kept after the streak breaks. They are worked
   out from the expenses in `src/core/badges.ts`, so nothing extra is stored or backed up; editing the past can earn or remove one.
-  They are in Settings, which Today's streak count opens at the badges, so the Dashboard is only about money.
+  They are a page in Settings, which Today's streak count opens directly, so the Dashboard is only about money.
   A new badge puts its outfit on; tapping an earned badge changes it, and that choice is kept in localStorage.
 - Yuki asks for a nickname before anything else until there is one, so people who used the app before are asked once too.
   It comes before the tour because the tour can be skipped. It is only a name to be greeted by: no login, and nothing leaves
@@ -112,7 +118,8 @@ The app is black, white and grey, in light and dark, with orange as its main col
 logo, green for money coming in, blue, green and purple for the bills, savings and utang in all your money, and red for warnings, being
 overspent, overdue bills and deleting. A bill due today or tomorrow is orange. Categories are grey and told apart by icon and name, except
 in the ring on Today, where each has a color because the parts touch. Each color and the next in the app's order were checked for color
-blindness. Others touch when a category is missing, so there is a gap between parts, the three biggest have an icon and a share, and
+blindness. The user's own share one green between Personal and Other. Others touch when a category is missing, so there is a gap
+between parts, the three biggest have an icon and a share, and
 the Dashboard has them all by name. The page is almost white, so cards have a hairline and a faint shadow. Yuki,
 the outfits and the badges keep their colors.
 Yuki has nine moods and always lounges the same way; the face, the front arm, the props and the motion change.

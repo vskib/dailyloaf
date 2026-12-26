@@ -158,15 +158,19 @@ async function giveNickname(page, nickname) {
   await page.getByLabel("What should I call you?").fill(nickname);
   await page.getByRole("button", { name: "That's me" }).click();
 }
-const settings = async (page) => {
+/** Opens Settings, and one of its pages when a row is named. */
+const settings = async (page, row) => {
   await page.getByRole("button", { name: "Settings" }).click();
   await page.getByRole("dialog", { name: "Settings" }).waitFor();
+  if (row) await openRow(page, row);
 };
+const openRow = async (page, row) => {
+  await page.getByRole("button", { name: new RegExp(`^${row}`) }).click();
+  await page.getByRole("dialog", { name: row }).waitFor();
+};
+/** From the list or from any of its pages. */
 const closeSettings = async (page) => {
-  await page
-    .getByRole("dialog", { name: "Settings" })
-    .getByRole("button", { name: "Close" })
-    .click();
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
   await page.getByRole("dialog").waitFor({ state: "detached" });
 };
 /** The tabs shrink to one button while reading down a page. The page reacts to a scroll a moment later, so this looks until
@@ -293,7 +297,7 @@ const expense = (id, date, amount, category = "Food", note = "") => ({
   createdAt: 1,
 });
 async function load(page, p, expenses, incomes = oneGive) {
-  await settings(page);
+  await settings(page, "Backup");
   await page.getByLabel("Backup file").setInputFiles({
     name: "b.json",
     mimeType: "application/json",
@@ -425,7 +429,7 @@ const scenarios = {
     await page.getByText("Lunch").first().waitFor();
     await main(page, "₱55.00");
 
-    await settings(page);
+    await settings(page, "Nickname");
     const box = page.getByLabel("Your nickname");
     assert.equal(await box.inputValue(), "Yan");
     await box.fill("");
@@ -607,7 +611,7 @@ const scenarios = {
     };
     const lock = () =>
       page.evaluate(() => JSON.parse(localStorage.getItem("yuki-lock")));
-    await settings(page);
+    await settings(page, "App lock");
     await page.getByRole("button", { name: "Turn on" }).click();
     await pin("Choose a 6-digit PIN", "111111");
     await pin("Enter it again", "111111");
@@ -664,7 +668,7 @@ const scenarios = {
     await page.getByRole("navigation").waitFor();
 
     await settings(page);
-    await page.getByRole("button", { name: "Watch Yuki's tour again" }).click();
+    await page.getByRole("button", { name: "Yuki's tour" }).click();
     await page
       .getByRole("dialog", { name: "Let me show you around" })
       .getByRole("button", { name: "Skip" })
@@ -883,7 +887,7 @@ const scenarios = {
         .getByRole("group", { name: "Appearance" })
         .getByRole("button", { name, exact: true });
     await looks(DARK, "dark", "follows a dark phone at first");
-    await settings(page);
+    await settings(page, "Appearance");
     assert.equal(await choice("System").getAttribute("aria-pressed"), "true");
     await choice("Light").click();
     await looks(LIGHT, "light", "light on a dark phone");
@@ -917,7 +921,7 @@ const scenarios = {
     await page.getByRole("navigation").waitFor();
     await looks(LIGHT, "light", "light is kept");
 
-    await settings(page);
+    await settings(page, "Appearance");
     assert.equal(await choice("Light").getAttribute("aria-pressed"), "true");
     await page.emulateMedia({ colorScheme: "light" });
     await choice("Dark").click();
@@ -975,7 +979,7 @@ const scenarios = {
       0,
       "the badges are in Settings, not on the Dashboard",
     );
-    await settings(page);
+    await settings(page, "Streak badges");
     await card.getByText("0 of 6").waitFor();
     await card.getByText("1 more day in a row for the next badge.").waitFor();
     assert.equal(
@@ -1024,6 +1028,7 @@ const scenarios = {
     );
 
     // A choice lasts, also after reopening and on the lock screen.
+    await openRow(page, "Streak badges");
     await outfit("Cozy").click();
     await worn("Cozy");
     await reopen(page);
@@ -1053,7 +1058,7 @@ const scenarios = {
     await reopen(page);
     await yukiHas("#12a594");
     assert.equal(await news.count(), 0, "the card is gone after its day");
-    await settings(page);
+    await settings(page, "Streak badges");
     await card.getByText("Best streak: 7 days.").waitFor();
     await card.getByText("14 days in a row for the next badge.").waitFor();
     await worn("Cozy");
@@ -1072,7 +1077,7 @@ const scenarios = {
       [money("i", appDay(120), 1_000_000)],
     );
     const card = page.getByRole("region", { name: "Streak badges" });
-    await settings(page);
+    await settings(page, "Streak badges");
     await card.getByText("You earned every badge!").waitFor();
     assert.equal(
       await card
@@ -1094,7 +1099,7 @@ const scenarios = {
       "Royal",
       "cap",
     ]) {
-      await settings(page);
+      await settings(page, "Streak badges");
       const button = card.getByRole("button", {
         name:
           name === "cap" ? "Orange cap" : new RegExp(`wear the ${name} outfit`),
@@ -1350,7 +1355,7 @@ const scenarios = {
     await reopen(page);
     await main(page, "₱154.50");
 
-    await settings(page);
+    await settings(page, "Backup");
     const [file] = await Promise.all([
       page.waitForEvent("download"),
       page.getByRole("button", { name: "Export" }).click(),
@@ -1386,7 +1391,7 @@ const scenarios = {
     await main(page, "₱154.50");
     await add(page, "99", "School");
     await main(page, "₱55.50");
-    await settings(page);
+    await settings(page, "Backup");
     const good = {
       name: "good.json",
       mimeType: "application/json",
@@ -1400,7 +1405,7 @@ const scenarios = {
       .click();
     await closeSettings(page);
     await main(page, "₱55.50");
-    await settings(page);
+    await settings(page, "Backup");
     await page.getByLabel("Backup file").setInputFiles(good);
     await replaceRecords(page);
     await closeSettings(page);
@@ -2496,6 +2501,227 @@ const scenarios = {
       [money("i", "2026-01-18", 987654321)],
     );
     await everyWidth("one category and long amounts");
+    await context.close();
+    await server.stop();
+  },
+
+  /** A category of your own from start to end, and the pages of Settings. */
+  async categories() {
+    const server = await serve();
+    const { page, context } = await open(server, "categories", {
+      date: "2026-01-05T09:00:00",
+      width: 320,
+      height: 640,
+    });
+    /** The page behind a dialog never shows it is too wide, so the dialog itself is asked. */
+    const fits = async (what) =>
+      assert.ok(
+        await page
+          .getByRole("dialog")
+          .last()
+          .evaluate((e) => e.scrollWidth <= e.clientWidth),
+        `${what} scrolls sideways at 320px`,
+      );
+    await load(page, plan, [expense("e", "2026-01-05", 1000, "Food", "Lunch")]);
+
+    // Made while adding an expense, which stays as it was and is not saved along with it.
+    await page.getByRole("button", { name: "Add expense" }).click();
+    const sheet = page.getByRole("dialog", { name: "Add expense" });
+    await type(page, "60");
+    await page.getByRole("button", { name: "New category" }).click();
+    const maker = page.getByRole("dialog", { name: "New category" });
+    const name = maker.getByLabel("Name");
+    const save = maker.getByRole("button", { name: "Add category" });
+    await save.click();
+    await maker.getByText("Enter a name.").waitFor();
+    await name.fill("food");
+    await save.click();
+    await maker.getByText("You already have that one.").waitFor();
+    await name.fill("Laundry");
+    await maker.getByRole("radio", { name: "Washing machine" }).click();
+    await fits("New category");
+    await shot(page, "90-new-category");
+    await save.click();
+    await maker.waitFor({ state: "detached" });
+    await sheet
+      .getByRole("radio", { name: "Laundry", checked: true })
+      .waitFor();
+    assert.equal(await sheet.getByLabel("Amount in pesos").inputValue(), "60");
+    await fits("Add expense");
+    assert.ok(
+      await onOneLine(sheet.getByText("Load/Data", { exact: true })),
+      "the app's own names stay on one line at 320px",
+    );
+    await shot(page, "91-category-picked");
+    await sheet.getByRole("button", { name: "Add expense" }).click();
+    await sheet.waitFor({ state: "hidden" });
+    await main(page, "₱30.00");
+    await add(page, "5", "Other");
+    const parts = () =>
+      page
+        .locator("[data-part]")
+        .evaluateAll((list) => list.map((e) => e.dataset.part));
+    await main(page, "₱25.00");
+    assert.deepEqual(await parts(), ["Food", "Laundry", "Other"]);
+    assert.ok(await fitsAcross(page), "Today scrolls sideways at 320px");
+    await shot(page, "92-ring");
+
+    // Yuki knows it.
+    await page.getByRole("button", { name: /^Tell Yuki/ }).click();
+    await page.locator("#tell-yuki").fill("laundry 10");
+    await page.locator("#tell-yuki").press("Enter");
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: /Laundry.*Laundry, Cash.*10\.00/s })
+      .waitFor();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Close" })
+      .click();
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+
+    // Every page of Settings fits, and Back returns to the row that opened it.
+    await settings(page);
+    await fits("Settings");
+    await shot(page, "93-settings");
+    for (const row of [
+      "Nickname",
+      "Streak badges",
+      "Appearance",
+      "App lock",
+      "Backup",
+      "Categories",
+    ]) {
+      await openRow(page, row);
+      await fits(row);
+      await shot(page, `94-settings-${row.replace(" ", "-")}`);
+      const focused = () =>
+        page.evaluate(
+          () =>
+            document.activeElement.getAttribute("aria-label") ??
+            document.activeElement.textContent,
+        );
+      assert.equal(await focused(), "Back", `${row} takes the focus`);
+      if (row === "Backup") await page.keyboard.press("Escape");
+      else await page.getByRole("button", { name: "Back" }).click();
+      await page.getByRole("dialog", { name: "Settings" }).waitFor();
+      assert.ok((await focused()).startsWith(row), `back to the ${row} row`);
+    }
+    await page.keyboard.press("Escape");
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+
+    // Renaming it renames it in old expenses, also while History is filtered by the old name.
+    await tab(page, "History");
+    const filter = page.getByLabel("Category");
+    await filter.selectOption("Laundry");
+    await page.getByText("2 found, ₱70.00 in total").waitFor();
+    await settings(page, "Categories");
+    const list = page.getByRole("list", { name: "Your categories" });
+    await list.getByRole("button", { name: "Laundry" }).click();
+    const editor = page.getByRole("dialog", { name: "Edit category" });
+    await editor.getByLabel("Name").fill("Washing");
+    await editor.getByRole("button", { name: "Save changes" }).click();
+    await list.getByRole("button", { name: "Washing" }).waitFor();
+    await closeSettings(page);
+    assert.equal(await filter.inputValue(), "", "the old name is let go");
+    await filter.selectOption("Washing");
+    await page.getByText("2 found, ₱70.00 in total").waitFor();
+
+    // Removed: no longer offered, but the old expense keeps it, and can still be changed.
+    await settings(page, "Categories");
+    await list.getByRole("button", { name: "Washing" }).click();
+    await editor.getByRole("button", { name: "Remove" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Remove" })
+      .click();
+    await list.waitFor({ state: "detached" });
+    await closeSettings(page);
+    await page.getByRole("button", { name: "Add expense" }).click();
+    await sheet.getByRole("radio", { name: "Food" }).waitFor();
+    assert.equal(
+      await sheet.getByRole("radio", { name: "Washing" }).count(),
+      0,
+    );
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await sheet.waitFor({ state: "hidden" });
+    await page.getByRole("button", { name: /60\.00/ }).click();
+    const old = page.getByRole("dialog", { name: "Edit expense" });
+    await old.getByRole("radio", { name: "Washing", checked: true }).waitFor();
+    await old.getByLabel("Amount in pesos").fill("61");
+    await old.getByRole("button", { name: "Save changes" }).click();
+    await page.getByText("2 found, ₱71.00 in total").waitFor();
+
+    // A backup brings it back as it was.
+    await settings(page, "Backup");
+    const [file] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: "Export" }).click(),
+    ]);
+    const saved = JSON.parse(await readFile(await file.path(), "utf8"));
+    assert.equal(saved.version, 4);
+    assert.deepEqual(
+      saved.categories.map(({ id, ...rest }) => rest),
+      [{ name: "Washing", icon: "laundry", removed: true }],
+    );
+
+    // As many as there can be, with the longest names.
+    const many = Array.from({ length: 9 }, (_, i) => ({
+      id: `c${i}`,
+      name: i % 2 ? `Subscriptions ${i}` : `WWWWWWWWWWWWWWW${i}`,
+      icon: "tag",
+    }));
+    await page.getByLabel("Backup file").setInputFiles({
+      name: "b.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(
+        JSON.stringify({
+          ...saved,
+          categories: [...saved.categories, ...many],
+          expenses: [
+            ...saved.expenses,
+            ...many.map((c, i) => ({
+              ...saved.expenses[0],
+              id: `m${i}`,
+              note: "",
+              category: c.name,
+            })),
+          ],
+        }),
+      ),
+    });
+    await replaceRecords(page);
+    await closeSettings(page);
+    for (const name of ["Today", "Dashboard", "History"]) {
+      await tab(page, name);
+      assert.ok(await fitsAcross(page), `${name} scrolls sideways at 320px`);
+    }
+    await settings(page, "Categories");
+    await page.getByText("9 is the most you can have.").waitFor();
+    await fits("nine categories");
+    await closeSettings(page);
+    await page.getByRole("button", { name: "Add expense" }).click();
+    await sheet.getByRole("radio", { name: many[0].name }).waitFor();
+    assert.equal(await sheet.getByRole("radio").count(), 16 + 4);
+    assert.equal(
+      await sheet.getByRole("button", { name: "New category" }).count(),
+      0,
+    );
+    await fits("Add expense with nine categories");
+    assert.deepEqual(
+      await sheet
+        .getByRole("radiogroup", { name: "Category" })
+        .getByRole("radio")
+        .evaluateAll((tiles) =>
+          tiles
+            .filter((e) => e.scrollWidth > e.clientWidth)
+            .map((e) => e.textContent),
+        ),
+      [],
+      "every name stays in its tile",
+    );
+    await page.emulateMedia({ colorScheme: "dark" });
+    await shot(page, "95-nine-categories");
     await context.close();
     await server.stop();
   },

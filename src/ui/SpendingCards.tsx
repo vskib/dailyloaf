@@ -1,9 +1,15 @@
-import { useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import { sum } from "../core/budget";
 import { spendingReport, type SpendingReport } from "../core/insights";
 import { formatMoney } from "../core/money";
-import { CATEGORIES, type AppData, type Category } from "../core/types";
-import { CATEGORY_STYLE } from "./categories";
+import {
+  CATEGORIES,
+  isBuiltIn,
+  type AppData,
+  type BuiltInCategory,
+  type Category,
+} from "../core/types";
+import { CategoriesContext, useCategoryIcon } from "./categories";
 import { FitText } from "./FitText";
 import { MoneyInIcon, MoneyOutIcon } from "./icons";
 import { PopIcon } from "./PopIcon";
@@ -14,7 +20,7 @@ const card = "min-w-0 rounded-[20px] bg-card shadow-card p-3.5";
 /** In this order, each color and the next were checked to be told apart by color-blind people, in light and dark. When a category is
  *  missing, others touch, so color is never the only sign: there is a gap between parts, and the biggest three have an icon and a share.
  *  Other is grey, because it is no one thing. */
-const RING_COLOR: Record<Category, string> = {
+const RING_COLOR: Record<BuiltInCategory, string> = {
   Food: "stroke-[#eb6834] bg-[#eb6834] dark:stroke-[#d95926] dark:bg-[#d95926]",
   Transport:
     "stroke-[#2a78d6] bg-[#2a78d6] dark:stroke-[#3987e5] dark:bg-[#3987e5]",
@@ -29,6 +35,10 @@ const RING_COLOR: Record<Category, string> = {
   Other:
     "stroke-[#8a8a8a] bg-[#8a8a8a] dark:stroke-[#8f8f8f] dark:bg-[#8f8f8f]",
 };
+/** Shared by all of the user's own, because many more colors could not be told apart. Checked between Personal and Other. */
+const OWN_COLOR = "stroke-[#008300] bg-[#008300]";
+const ringColor = (category: Category) =>
+  isBuiltIn(category) ? RING_COLOR[category] : OWN_COLOR;
 
 /** Where the money went, and what came in and out, over the same days. */
 export function SpendingCards({
@@ -40,6 +50,7 @@ export function SpendingCards({
   today: string;
   onBreakdown: () => void;
 }) {
+  const iconOf = useCategoryIcon();
   const [length, setLength] = useState(7);
   const report = useMemo(
     () => spendingReport(data.expenses, today, length),
@@ -69,10 +80,10 @@ export function SpendingCards({
                   <span
                     aria-hidden
                     data-color
-                    className={`size-2 shrink-0 rounded-full ${RING_COLOR[category]}`}
+                    className={`size-2 shrink-0 rounded-full ${ringColor(category)}`}
                   />
                   <PopIcon
-                    icon={CATEGORY_STYLE[category].icon}
+                    icon={iconOf(category)}
                     size={14}
                     className="shrink-0 text-soft"
                   />
@@ -143,8 +154,19 @@ const RADIUS = (SIZE - WIDTH) / 2;
 const AROUND = 2 * Math.PI * RADIUS;
 const GAP = 2;
 
-/** The parts keep the app's own order, whatever their size. The biggest one's share is in the middle. */
+/** The parts keep the app's own order, whatever their size, with the user's own before Other. The biggest one's share is in the middle. */
 function Ring({ categories }: { categories: SpendingReport["categories"] }) {
+  const own = useContext(CategoriesContext) ?? [];
+  const place = (category: Category) =>
+    own.findIndex((c) => c.name === category);
+  const order = [
+    ...CATEGORIES.filter((c) => c !== "Other"),
+    ...categories
+      .map((c) => c.category)
+      .filter((c) => !isBuiltIn(c))
+      .sort((a, b) => place(a) - place(b)),
+    "Other",
+  ];
   const total = sum(categories);
   const gap = categories.length > 1 ? GAP : 0;
   let start = 0;
@@ -156,7 +178,7 @@ function Ring({ categories }: { categories: SpendingReport["categories"] }) {
       className="size-[68px] shrink-0"
     >
       <g transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`} fill="none">
-        {CATEGORIES.map((category) => {
+        {order.map((category) => {
           const part = categories.find((c) => c.category === category);
           if (!part) return null;
           const length = (part.amount / total) * AROUND;
@@ -172,7 +194,7 @@ function Ring({ categories }: { categories: SpendingReport["categories"] }) {
               strokeWidth={WIDTH}
               strokeDasharray={`${Math.max(1, length - gap)} ${AROUND}`}
               strokeDashoffset={-offset}
-              className={RING_COLOR[category]}
+              className={ringColor(category)}
             />
           );
         })}
