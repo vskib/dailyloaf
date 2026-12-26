@@ -1,4 +1,4 @@
-# Self Daily Budget Planner: design
+# LYS: design
 
 **Why:** know each day how much can still be spent so the money lasts.
 **For:** one student, on one phone. No backend, login, sync or analytics.
@@ -102,7 +102,7 @@
 - The mascot is Yuki, Luna or Sumi, chosen in Settings. The chosen cat and its name are used everywhere, also on the lock and nickname
   screens. The choice is kept in localStorage (`src/ui/cat.ts`), so it is not in backups. All three say the same things and wear the same
   outfits. In the chat only the chosen cat's name means the cat; the other two could be people. What this document says about Yuki goes
-  for the chosen cat, except the app's name and saved passkey, which are always Yuki, and its icon, which shows all three.
+  for the chosen cat, except the app's name and saved passkey, which are always LYS (Luna, Yuki, Sumi), and its icon, which shows all three.
 - Yuki asks for a nickname before anything else until there is one, so people who used the app before are asked once too.
   It comes before the tour because the tour can be skipped. It is only a name to be greeted by: no login, and nothing leaves
   the phone. It is stored apart from the plan, is part of backups, and is kept when an imported backup has none.

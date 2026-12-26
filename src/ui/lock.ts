@@ -131,11 +131,11 @@ export async function addBiometrics(): Promise<void> {
   const credential = await navigator.credentials.create({
     publicKey: {
       challenge: random(32),
-      rp: { name: "Yuki" },
+      rp: { name: "LYS" },
       user: {
         id: random(16),
-        name: "Yuki app lock",
-        displayName: "Yuki app lock",
+        name: "LYS app lock",
+        displayName: "LYS app lock",
       },
       pubKeyCredParams: [
         { type: "public-key", alg: -7 },

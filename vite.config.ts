@@ -73,8 +73,8 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
       },
       manifest: {
-        name: "Self Daily Budget Planner",
-        short_name: "Daily Budget",
+        name: "LYS",
+        short_name: "LYS",
         description: "Know each day how much you can still spend.",
         lang: "en",
         start_url: ".",

@@ -1,4 +1,4 @@
-# Self Daily Budget Planner
+# LYS
 
 Shows how much you can still spend each day so your money lasts, even when it arrives in uneven amounts on unknown days.
 Works offline. Your records stay on your phone.
