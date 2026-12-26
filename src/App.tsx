@@ -26,6 +26,7 @@ import { GoalForm, NewGoalForm } from "./ui/Goals";
 import { History } from "./ui/History";
 import { IncomeForm } from "./ui/IncomeSheet";
 import { MoneyScreen } from "./ui/MoneyScreen";
+import { markNewsSeen, newsSeen } from "./ui/news";
 import { NicknameScreen } from "./ui/Nickname";
 import { appReady } from "./ui/opening";
 import {
@@ -46,6 +47,7 @@ import { markTourSeen, tourSeen } from "./ui/tourSeen";
 import { NewUtangForm, UtangForm } from "./ui/Utang";
 import { BalanceForm, TransferForm } from "./ui/WalletSheets";
 import { useToday } from "./ui/useToday";
+import { WhatsNew } from "./ui/WhatsNew";
 
 type Form =
   | {
@@ -88,6 +90,7 @@ export function App() {
   // Null until the tour is opened or closed by hand; before that, only a new user sees it.
   const [tour, setTour] = useState<boolean | null>(null);
   const [seen] = useState(tourSeen);
+  const [news, setNews] = useState(() => !newsSeen());
   const [choice, setChoice] = useState(loadOutfitChoice);
   const expenses = data?.expenses;
   const { best, badges } = useMemo(
@@ -159,9 +162,14 @@ export function App() {
     );
     backToChat();
   };
+  const endNews = () => {
+    markNewsSeen();
+    setNews(false);
+  };
   const endTour = () => {
     markTourSeen();
     setTour(false);
+    endNews(); // to someone who just had the tour, everything is new
   };
 
   if (!data) return null;
@@ -359,6 +367,7 @@ export function App() {
               addMoney();
             }}
           />
+          <WhatsNew open={news && !(tour ?? isNew)} onClose={endNews} />
         </div>
       </OutfitContext>
     </CategoriesContext>

@@ -4,6 +4,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { licenses } from "./scripts/licenses";
+import { NEWS } from "./src/core/news";
 import { openingArt, openingCoats } from "./src/ui/openingArt";
 
 /** The built app may only load its own files and cannot contact any other site. */
@@ -41,6 +42,20 @@ const opening = (): Plugin => ({
   ],
 });
 
+/** Publishes what is new beside the app, for phones that still have an older version. It must stay out of globPatterns below: a stored
+ *  copy would always be the one of the version that is asking. */
+const news = (): Plugin => ({
+  name: "news",
+  apply: "build",
+  generateBundle() {
+    this.emitFile({
+      type: "asset",
+      fileName: "news.json",
+      source: JSON.stringify(NEWS),
+    });
+  },
+});
+
 export default defineConfig({
   base: "./",
   plugins: [
@@ -49,6 +64,7 @@ export default defineConfig({
     contentSecurityPolicy(),
     opening(),
     licenses(),
+    news(),
     VitePWA({
       registerType: "prompt",
       injectRegister: null,

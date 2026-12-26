@@ -1,0 +1,41 @@
+/** What is new in each update. The update message shows what a phone does not have yet, so it reads this list from the app's site, where
+ *  the build publishes it as news.json (see vite.config.ts). Add an entry for each update worth announcing. */
+export interface News {
+  /** Never used before, and never changed later: a phone compares ids to tell what it already has. */
+  id: string;
+  /** One to three short, plain ones. */
+  lines: string[];
+}
+
+/** Newest first. */
+export const NEWS: News[] = [
+  {
+    id: "2026-12-27-cats",
+    lines: ["Choose Yuki, Luna or Sumi as your cat"],
+  },
+  {
+    id: "2026-12-26-categories",
+    lines: [
+      "Make your own categories",
+      "Settings is shorter and easier to scan",
+    ],
+  },
+];
+
+/** The lines of every update in a published list that `known`, the running version's own list, does not have. Anything damaged is
+ *  left out. */
+export function newLines(published: unknown, known: News[] = NEWS): string[] {
+  if (!Array.isArray(published)) return [];
+  const has = new Set(known.map((n) => n.id));
+  return published.flatMap(
+    (entry: Partial<Record<keyof News, unknown>> | null) =>
+      typeof entry?.id === "string" &&
+      !has.has(entry.id) &&
+      Array.isArray(entry.lines)
+        ? entry.lines.filter(
+            (line): line is string =>
+              typeof line === "string" && line.trim() !== "",
+          )
+        : [],
+  );
+}

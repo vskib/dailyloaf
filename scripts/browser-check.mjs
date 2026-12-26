@@ -43,8 +43,27 @@ const moveClock = (by) => {
   };
 };
 
+/** What a new version says about itself, with lines as long as they may be. */
+const NEXT = [
+  {
+    id: "next-2",
+    lines: [
+      "Split a bill with friends, and see who paid it all",
+      "Set a limit for each category, for a week or month",
+    ],
+  },
+  {
+    id: "next-1",
+    lines: [
+      "Look through old expenses by name, wallet or month",
+      "This one does not fit",
+    ],
+  },
+];
+
 async function serve() {
-  const site = { newVersion: false, looks: 0 }; // looks: how often the app was asked for its latest version
+  // looks: how often the app was asked for its latest version. silent: whether asking what is new gets no answer.
+  const site = { newVersion: false, looks: 0, silent: false };
   const server = createServer(async (req, res) => {
     const path = new URL(req.url, "http://x").pathname;
     if (!path.startsWith("/repo-name/")) return res.writeHead(404).end();
@@ -54,6 +73,10 @@ async function serve() {
       if (file === "sw.js") site.looks++;
       if (site.newVersion && file === "sw.js")
         body = Buffer.concat([body, Buffer.from("\n// new version")]);
+      if (site.newVersion && file === "news.json") {
+        if (site.silent) return;
+        body = Buffer.from(JSON.stringify([...NEXT, ...JSON.parse(body)]));
+      }
       res
         .writeHead(200, {
           "content-type": TYPES[extname(file)] ?? "application/octet-stream",
@@ -104,9 +127,10 @@ async function open(
     ...options,
   });
   if (!firstOpen)
-    await context.addInitScript(() =>
-      localStorage.setItem("yuki-tour-seen", "1"),
-    ); // the tour would cover the app
+    await context.addInitScript(() => {
+      localStorage.setItem("yuki-tour-seen", "1");
+      localStorage.setItem("yuki-news-seen", "1");
+    }); // they would cover the app
   if (!date) await context.addInitScript(moveClock, TO_NOON);
   if (init) await context.addInitScript(init);
   const page = await context.newPage();
@@ -3254,6 +3278,11 @@ const scenarios = {
     const wallet = page.getByRole("alertdialog", {
       name: "A new version is ready",
     });
+    assert.deepEqual(
+      await wallet.getByRole("listitem").allTextContents(),
+      [...NEXT[0].lines, NEXT[1].lines[0], "and more"],
+      "it says what this version does not have yet, and only that",
+    );
     const inside = await wallet.evaluate((e) =>
       [e, ...e.querySelectorAll("button, svg")].every((part) => {
         const { left, top, right, bottom } = part.getBoundingClientRect();
@@ -3319,7 +3348,8 @@ const scenarios = {
     await page.getByRole("button", { name: "Later" }).click();
     await popup.waitFor({ state: "detached" });
 
-    // The next day it is offered again, even while locked.
+    // The next day it is offered again, even while locked, and when the site does not say what is new.
+    server.site.silent = true;
     await page.evaluate(() => {
       localStorage.setItem("yuki-update-later", "2020-01-01");
       localStorage.setItem(
@@ -3330,6 +3360,8 @@ const scenarios = {
     await reopen(page);
     await page.getByText("Sumi is keeping this locked").waitFor();
     await popup.waitFor();
+    assert.equal(await wallet.getByRole("listitem").count(), 0);
+    await wallet.getByText("Your records stay as they are.").waitFor();
     await shot(page, "36-update-locked");
     await page.evaluate(() => {
       localStorage.removeItem("yuki-lock");
@@ -3355,6 +3387,46 @@ const scenarios = {
       null,
       "the next version is offered at once",
     );
+    await context.close();
+    await server.stop();
+  },
+
+  async whatsNew() {
+    const server = await serve();
+    const { page, context } = await open(server, "whatsNew", {
+      width: 320,
+      height: 640,
+      firstOpen: true,
+    });
+    const sheet = page.getByRole("dialog", { name: "What's new" });
+    const never = async (why) => {
+      await page.waitForTimeout(700);
+      assert.equal(await sheet.count(), 0, why);
+    };
+    await giveNickname(page, "Kai");
+    await page.getByRole("button", { name: "Skip" }).click();
+    await page.getByRole("navigation").waitFor();
+    await never("everything is new to someone new, so nothing is announced");
+    await reopen(page);
+    await page.getByRole("navigation").waitFor();
+    await never("nor the next time");
+
+    // Someone who used the app before it could say what is new.
+    await page.evaluate(() => localStorage.removeItem("yuki-news-seen"));
+    await reopen(page);
+    await sheet.waitFor();
+    await sheet.getByText("Choose Yuki, Luna or Sumi as your cat").waitFor();
+    await sheet.getByText("Make your own categories").waitFor();
+    await shot(page, "39-whats-new");
+    await reopen(page);
+    await sheet.waitFor(); // not closed yet, so not seen
+    await page.emulateMedia({ colorScheme: "dark" });
+    await shot(page, "39-whats-new-dark");
+    await sheet.getByRole("button", { name: "Got it" }).click();
+    await sheet.waitFor({ state: "detached" });
+    await reopen(page);
+    await page.getByRole("navigation").waitFor();
+    await never("once is enough");
     await context.close();
     await server.stop();
   },

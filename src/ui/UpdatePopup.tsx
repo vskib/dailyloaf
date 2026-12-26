@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import logo from "../../scripts/logo.svg?raw";
 import { useCat } from "./cat";
+import { loadNews } from "./news";
+import { NewsList } from "./NewsList";
 import { opened } from "./opening";
 import { openingArt } from "./openingArt";
 import { useToast } from "./Toast";
@@ -20,7 +22,7 @@ const PEEK = {
 
 /** Finds new versions and offers them on top of whatever is open, the lock screen included. It looks like the logo: the cat peeks over a
  *  wallet, and its strap is the button (see .update-wallet in index.css). "Later" puts it away until the next day; meanwhile the app
- *  shows a button that brings it back. */
+ *  shows a button that brings it back. It says what is new, which only the app's site knows: this is still the old version. */
 export function UpdatePopup({ children }: { children: ReactNode }) {
   const toast = useToast();
   const { cat } = useCat();
@@ -30,6 +32,8 @@ export function UpdatePopup({ children }: { children: ReactNode }) {
   const [asked, setAsked] = useState(false);
   const [updating, setUpdating] = useState(false);
   const [appShows, setAppShows] = useState(false);
+  // Null until the list has loaded or failed. The message waits for that, so it does not change size on the screen.
+  const [news, setNews] = useState<string[] | null>(null);
   const {
     needRefresh: [ready, setReady],
     updateServiceWorker,
@@ -64,6 +68,18 @@ export function UpdatePopup({ children }: { children: ReactNode }) {
     };
   }, [setReady]);
 
+  // Looks again each time the message is offered, because an even newer version may have come out since.
+  useEffect(() => {
+    if (!ready) return;
+    let gone = false;
+    void loadNews().then((found) => {
+      if (!gone) setNews((before) => found ?? before ?? []);
+    });
+    return () => {
+      gone = true;
+    };
+  }, [ready, asked, today]);
+
   const update = () => {
     if (updating) return;
     setUpdating(true);
@@ -93,7 +109,7 @@ export function UpdatePopup({ children }: { children: ReactNode }) {
     <UpdateContext value={offer}>
       {children}
       <AlertDialog.Root
-        open={ready && appShows && (asked || later !== today)}
+        open={ready && news !== null && appShows && (asked || later !== today)}
         onOpenChange={(open) => {
           if (!open) putAway();
         }}
@@ -112,8 +128,15 @@ export function UpdatePopup({ children }: { children: ReactNode }) {
               <AlertDialog.Title className="pr-5 text-[22px] leading-tight font-bold">
                 A new version is ready
               </AlertDialog.Title>
-              <AlertDialog.Description className="mt-1 pr-5 leading-snug font-semibold text-balance">
-                It takes a few seconds. Your records stay as they are.
+              <AlertDialog.Description asChild>
+                <div className="mt-1 pr-5 leading-snug">
+                  {!!news?.length && (
+                    <NewsList lines={news} most={3} className="mt-2.5 mb-3" />
+                  )}
+                  <p className="font-semibold text-balance">
+                    It takes a few seconds. Your records stay as they are.
+                  </p>
+                </div>
               </AlertDialog.Description>
               <div className="mt-4.5 flex items-center justify-between">
                 <AlertDialog.Cancel
