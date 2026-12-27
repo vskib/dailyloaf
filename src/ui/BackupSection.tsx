@@ -35,7 +35,13 @@ const canShareFiles = () => {
   }
 };
 
-export function BackupSection({ data }: { data: AppData }) {
+export function BackupSection({
+  data,
+  onImported,
+}: {
+  data: AppData;
+  onImported: () => void;
+}) {
   const [errors, setErrors] = useState<string[]>([]);
   const [pending, setPending] = useState<AppData | null>(null);
   const [isProtected, setProtected] = useState<boolean | null>(null);
@@ -184,6 +190,7 @@ export function BackupSection({ data }: { data: AppData }) {
             void save(() => replaceAll(pending), "Backup imported").then(
               (saved) => {
                 if (!saved) return;
+                onImported();
                 markBackedUp();
                 setLast(lastBackupDay());
               },

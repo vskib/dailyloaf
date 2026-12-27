@@ -11,16 +11,23 @@ import { canAfford } from "../core/afford";
 import { answerTo } from "../core/answers";
 import { computeBudget, overspend, type Budget } from "../core/budget";
 import {
+  afterChange,
+  afterDeleting,
   afterLogging,
   findHeld,
   LOST,
+  nextContext,
   readMessage,
   statusReply,
+  SUGGESTIONS,
+  type ChatContext,
   type PaymentStart,
+  type Reading,
   type Reply,
   type UtangStart,
 } from "../core/chat";
-import { formatDay } from "../core/dates";
+import type { Edit } from "../core/corrections";
+import { addDays, formatDay } from "../core/dates";
 import { removedNames } from "../core/categories";
 import { quickPicks } from "../core/insights";
 import { affordSays, catSays } from "../core/message";
@@ -33,7 +40,14 @@ import type {
   Utang,
 } from "../core/types";
 import { owedOn, owedReply } from "../core/utang";
-import { addExpenses, getSnapshot } from "../db";
+import {
+  addExpenses,
+  changeExpense,
+  deleteExpenses,
+  getSnapshot,
+  takeBack,
+  type ExpenseChange,
+} from "../db";
 import { useCat } from "./cat";
 import type { Mood } from "./catArt";
 import { useCategoryIcon } from "./categories";
@@ -45,27 +59,42 @@ import { useKeyboard } from "./useKeyboard";
 import { useReaction } from "./useReaction";
 import { useSpeech, type SpeechProblem } from "./useSpeech";
 
-type Said =
-  | { from: "me"; text: string }
-  | {
-      from: "yuki";
-      reply: Reply;
-      title?: string;
-      logged?: Expense[];
-      /** Something asked about that can be logged with one tap. */
-      offer?: ExpenseFields;
-      held?: { held: Reserve; expense: ExpenseFields };
-      /** Opened in its form to be checked, never saved from here. */
-      utang?: UtangStart;
-      payback?: {
-        id: string;
-        start: PaymentStart;
-        instead?: ExpenseFields | "income";
-      };
-      open?: "income" | "move" | "day";
-      /** How Yuki takes it, when that is not simply how the budget is doing. */
-      mood?: Mood;
-    };
+/** How it is told apart from others with the same name. */
+const dayOf = (date: string, today: string) =>
+  date === today
+    ? "today"
+    : date === addDays(today, -1)
+      ? "yesterday"
+      : formatDay(date, "short");
+
+interface CatSaid {
+  from: "yuki";
+  reply: Reply;
+  title?: string;
+  logged?: Expense[];
+  /** Something asked about that can be logged with one tap. */
+  offer?: ExpenseFields;
+  held?: { held: Reserve; expense: ExpenseFields };
+  /** Opened in its form to be checked, never saved from here. */
+  utang?: UtangStart;
+  payback?: {
+    id: string;
+    start: PaymentStart;
+    instead?: ExpenseFields | "income";
+  };
+  open?: "income" | "move" | "day";
+  /** What it did to the expenses, to take back. */
+  undo?: ExpenseChange[];
+  /** More than one expense fits, so one has to be tapped. */
+  which?: { ids: string[]; then: Edit | "delete" };
+  /** Shows what can be asked. */
+  suggest?: boolean;
+  /** What the next message can refer to. */
+  context?: ChatContext;
+  /** How Yuki takes it, when that is not simply how the budget is doing. */
+  mood?: Mood;
+}
+type Said = { from: "me"; text: string } | CatSaid;
 const SPEECH_HELP: Record<SpeechProblem, string> = {
   silent: "I didn't hear anything. Tap the microphone and try again.",
   blocked:
@@ -74,6 +103,14 @@ const SPEECH_HELP: Record<SpeechProblem, string> = {
     "Voice typing isn't available here. Tap the message box, then the microphone on your keyboard.",
 };
 export type ChatMessage = Said & { id: string };
+
+const NOTHING_TO_UNDO: CatSaid = {
+  from: "yuki",
+  mood: "think",
+  reply: {
+    text: "Nothing to undo here. To change or delete something, tap the expense here or in History.",
+  },
+};
 
 interface Props {
   data: AppData;
@@ -123,7 +160,7 @@ export function ChatForm({
 }: Props) {
   const { cat, name } = useCat();
   const [draft, setDraft] = useState("");
-  // Entries can only be deleted from the edit form, which replaces this one. So anything missing on arrival is gone.
+  // A new expense takes a moment to arrive here. So one is only gone when it was missing on opening, or was here before.
   const [earlier] = useState(
     () =>
       new Set(
@@ -132,6 +169,14 @@ export function ChatForm({
         ),
       ),
   );
+  const seen = useRef(new Set<string>());
+  useEffect(() => {
+    for (const e of data.expenses) seen.current.add(e.id);
+  }, [data.expenses]);
+  const told = messages.findLast((m) => m.from === "yuki" && m.context);
+  const context = told?.from === "yuki" ? told.context : undefined;
+  /** Only the newest question of which one can be answered. */
+  const choosing = messages.findLast((m) => m.from === "yuki" && m.which)?.id;
   const busy = useRef(false);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -168,7 +213,14 @@ export function ChatForm({
     onMessages((list) =>
       list.map((m) =>
         m.id === id && m.from === "yuki"
-          ? { ...m, offer: undefined, held: undefined, payback: undefined }
+          ? {
+              ...m,
+              offer: undefined,
+              held: undefined,
+              payback: undefined,
+              undo: undefined,
+              which: undefined,
+            }
           : m,
       ),
     );
@@ -200,19 +252,26 @@ export function ChatForm({
     }
   };
 
-  const log = async (expenses: ExpenseFields[]): Promise<Said> => {
+  const log = async (expenses: ExpenseFields[]): Promise<CatSaid> => {
     const logged = await addExpenses(expenses);
     const after = computeBudget(await getSnapshot(), today);
     const reply = afterLogging(after, logged.length);
     return {
       from: "yuki",
       logged,
+      undo: logged.map((e) => ({ before: null, after: e })),
+      context: nextContext(
+        context,
+        { kind: "log", expenses },
+        today,
+        logged.map((e) => e.id),
+      ),
       open: asksForDay(after),
       mood: reply.bad ? "worried" : "happy",
       reply,
     };
   };
-  const askHeld = (held: Reserve, expense: ExpenseFields): Said => ({
+  const askHeld = (held: Reserve, expense: ExpenseFields): CatSaid => ({
     from: "yuki",
     held: { held, expense },
     reply: {
@@ -220,9 +279,62 @@ export function ChatForm({
     },
   });
 
-  const answer = async (text: string): Promise<Said> => {
+  const change = async (id: string, edit: Edit): Promise<CatSaid> => {
+    const done = await changeExpense(id, edit);
+    const { before, after } = done as { before: Expense; after: Expense };
+    const left = computeBudget(await getSnapshot(), today);
+    const reply = afterChange(left, before, after);
+    return {
+      from: "yuki",
+      logged: [after],
+      undo: [done],
+      mood: reply.bad ? "worried" : "happy",
+      reply,
+    };
+  };
+  const remove = async (ids: string[]): Promise<CatSaid> => {
+    const undo = await deleteExpenses(ids);
+    const logged = undo.map(({ before }) => before!);
+    return {
+      from: "yuki",
+      logged,
+      undo,
+      mood: "cool",
+      reply: afterDeleting(logged),
+    };
+  };
+  /** Takes back what a message did. Its own Undo goes away either way, because there is nothing more it could do. */
+  const putBack = async (
+    id: string,
+    changes: ExpenseChange[],
+  ): Promise<CatSaid> => {
+    const done = await takeBack(changes);
+    used(id);
+    const added = changes.flatMap((c) => (c.before ? [] : [c.after!]));
+    return {
+      from: "yuki",
+      mood: done ? "happy" : "think",
+      logged: changes.map((c) => (c.before ?? c.after)!),
+      reply: !done
+        ? { text: "That was changed after, so I left it." }
+        : added.length > 0
+          ? afterDeleting(added)
+          : { text: "Put back." },
+    };
+  };
+
+  /** Along with the reply, what to remember for the next message. */
+  const answer = async (text: string): Promise<CatSaid> => {
     const now = await getSnapshot();
-    const reading = readMessage(text, now, today, cat);
+    const reading = readMessage(text, now, today, cat, context);
+    const said = await answerReading(reading, now);
+    const ids = said.logged?.map((e) => e.id);
+    return { ...said, context: nextContext(context, reading, today, ids) };
+  };
+  const answerReading = async (
+    reading: Reading,
+    now: AppData,
+  ): Promise<CatSaid> => {
     switch (reading.kind) {
       case "log":
         return log(reading.expenses);
@@ -236,11 +348,21 @@ export function ChatForm({
             : asksForDay(computeBudget(now, today)),
           reply: statusReply(now, today, reading.wallet),
         };
-      case "question":
+      case "question": {
+        const { topic } = reading.question;
+        const { status } = computeBudget(now, today);
         return {
           from: "yuki",
+          // Without money or a last day there is nothing to look ahead with, and a button to fix that.
+          open:
+            topic !== "last" && topic !== "tomorrow"
+              ? undefined
+              : status === "no-money"
+                ? "income"
+                : asksForDay(computeBudget(now, today)),
           reply: answerTo(reading.question, now, today),
         };
+      }
       case "talk":
         return {
           from: "yuki",
@@ -248,19 +370,44 @@ export function ChatForm({
           reply: { text: reading.text },
         };
       case "lost":
-        return { from: "yuki", mood: "think", reply: { text: LOST } };
-      case "change":
-      case "delete":
-      case "which":
-      case "undo":
-      case "oops":
         return {
           from: "yuki",
           mood: "think",
+          suggest: true,
+          reply: { text: LOST },
+        };
+      case "change":
+        return change(reading.id, reading.edit);
+      case "delete":
+        return remove(reading.ids);
+      case "which":
+        return {
+          from: "yuki",
+          mood: "think",
+          which: { ids: reading.ids, then: reading.then },
           reply: {
-            text: "To change or delete something, tap the expense here or in History.",
+            text: `Which one should I ${reading.then === "delete" ? "delete" : "change"}?`,
           },
         };
+      case "undo": {
+        const latest = messages.findLast((m) => m.from === "yuki" && m.undo);
+        return latest?.from === "yuki" && latest.undo
+          ? putBack(latest.id, latest.undo)
+          : NOTHING_TO_UNDO;
+      }
+      case "oops": {
+        const logged = now.expenses.filter((e) => reading.ids.includes(e.id));
+        return logged.length === 0
+          ? NOTHING_TO_UNDO
+          : {
+              from: "yuki",
+              mood: "think",
+              logged,
+              reply: {
+                text: "What should I change? Try “make it 50”, “that was yesterday” or “delete that”.",
+              },
+            };
+      }
       case "income":
         return {
           from: "yuki",
@@ -365,6 +512,32 @@ export function ChatForm({
       used(id);
       return said;
     });
+  const choose = (
+    id: string,
+    one: Expense,
+    then: Edit | "delete",
+    label: string,
+  ) =>
+    run(label, async () => {
+      const now = await getSnapshot();
+      used(id);
+      if (!now.expenses.some((e) => e.id === one.id))
+        return {
+          from: "yuki",
+          mood: "think",
+          reply: { text: "That one is gone already." },
+        };
+      const said =
+        then === "delete" ? await remove([one.id]) : await change(one.id, then);
+      const reading: Reading =
+        then === "delete"
+          ? { kind: "delete", ids: [one.id] }
+          : { kind: "change", id: one.id, edit: then };
+      return {
+        ...said,
+        context: nextContext(context, reading, today, [one.id]),
+      };
+    });
   const logAnyway = (id: string, expense: ExpenseFields) =>
     run("Just log it", async () => {
       const said = await log([expense]);
@@ -442,7 +615,7 @@ export function ChatForm({
       >
         <Bubble>
           Tell me what you spent, like “jeep 26” or “coffee 45 gcash”. You can
-          also ask if you can buy something.
+          also ask if you can buy something. Got one wrong? Say “make it 50”.
         </Bubble>
         {messages.map((m) => {
           if (m.from === "me")
@@ -454,7 +627,7 @@ export function ChatForm({
                 {m.text}
               </p>
             );
-          const { offer, held, utang, payback } = m;
+          const { offer, held, utang, payback, undo, which } = m;
           const paying = payback && openUtang(payback.id);
           const instead = payback?.instead;
           return (
@@ -466,7 +639,10 @@ export function ChatForm({
                     key={saved.id}
                     expense={live ?? saved}
                     today={today}
-                    gone={!live && earlier.has(saved.id)}
+                    gone={
+                      !live &&
+                      (earlier.has(saved.id) || seen.current.has(saved.id))
+                    }
                     onEdit={onEdit}
                   />
                 );
@@ -479,12 +655,42 @@ export function ChatForm({
                 </p>
               )}
               <p
-                className={
-                  m.reply.bad && !m.title ? "font-semibold text-bad" : ""
-                }
+                className={`whitespace-pre-line ${m.reply.bad && !m.title ? "font-semibold text-bad" : ""}`}
               >
                 {m.reply.text}
               </p>
+              {/* Logging can be taken back by saying so. A button under every one would be in the way. */}
+              {undo && undo.some((c) => c.before) && (
+                <Action
+                  onClick={() => void run("Undo", () => putBack(m.id, undo))}
+                >
+                  Undo
+                </Action>
+              )}
+              {which &&
+                m.id === choosing &&
+                which.ids.map((id) => {
+                  const one = data.expenses.find((e) => e.id === id);
+                  if (!one) return null;
+                  const label = `${one.note || one.category} ${formatMoney(one.amount)}, ${dayOf(one.date, today)}`;
+                  return (
+                    <Action
+                      key={id}
+                      onClick={() => void choose(m.id, one, which.then, label)}
+                    >
+                      {label}
+                    </Action>
+                  );
+                })}
+              {m.suggest &&
+                SUGGESTIONS.map((question) => (
+                  <Action
+                    key={question}
+                    onClick={() => void run(question, () => answer(question))}
+                  >
+                    {question}
+                  </Action>
+                ))}
               {offer && (
                 <Action onClick={() => void buy(m.id, offer)}>
                   I bought it, log {formatMoney(offer.amount)}

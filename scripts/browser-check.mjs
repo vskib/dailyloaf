@@ -1822,9 +1822,13 @@ const scenarios = {
       `the chat button covers the last button by ${-clear}px`,
     );
     await context.close();
+    await server.stop();
+  },
 
-    // Voice typing, with a stand-in for the phone's speech service.
-    const voice = await open(server, "chat-voice", {
+  /** Voice typing, with a stand-in for the phone's speech service. */
+  async chatVoice() {
+    const server = await serve();
+    const voice = await open(server, "chatVoice", {
       date: "2026-01-05T09:00:00",
       init: () => {
         window.said = [];
@@ -1898,9 +1902,13 @@ const scenarios = {
     await heard.getByRole("button", { name: "Close" }).click();
     await voice.page.waitForFunction(() => window.aborted); // closing turns the microphone off
     await voice.context.close();
+    await server.stop();
+  },
 
-    // Small phone, dark, largest text users pick: nothing wider than the screen, the box stays in view.
-    const small = await open(server, "chat-small", {
+  /** Small phone, dark, largest text users pick: nothing wider than the screen, the box stays in view. */
+  async chatSmall() {
+    const server = await serve();
+    const small = await open(server, "chatSmall", {
       date: "2026-01-05T09:00:00",
       width: 320,
       height: 480,
@@ -1943,6 +1951,182 @@ const scenarios = {
       JSON.stringify(fit),
     );
     await small.context.close();
+    await server.stop();
+  },
+
+  /** Fixing, undoing and following up in the chat, without opening a form. */
+  async chatFixes() {
+    const server = await serve();
+    const { page, context } = await open(server, "chatFixes", {
+      date: "2026-01-05T09:00:00",
+    });
+    await load(page, plan, []);
+    await page.getByRole("button", { name: /Tell Yuki/ }).click();
+    const chat = page.getByRole("dialog"),
+      log = chat.getByRole("log"),
+      box = chat.getByLabel("Message to Yuki"),
+      undoIt = log.getByRole("button", { name: "Undo", exact: true });
+    const say = async (text) => {
+      await box.fill(text);
+      await page.keyboard.press("Enter");
+    };
+    const card = (text) => log.getByRole("button", { name: text });
+    const saved = () =>
+      page.evaluate(
+        () =>
+          new Promise((done) => {
+            const open = indexedDB.open("self-daily-budget-planner");
+            open.onsuccess = () => {
+              const all = open.result
+                .transaction("expenses")
+                .objectStore("expenses")
+                .getAll();
+              all.onsuccess = () => {
+                open.result.close();
+                done(all.result.map((e) => `${e.note} ${e.amount}`).sort());
+              };
+            };
+          }),
+      );
+
+    await say("undo");
+    await log.getByText("Nothing to undo here.").waitFor();
+    await say("jeep 26");
+    await log.getByText(/^Logged\./).waitFor();
+    assert.equal(await undoIt.count(), 0, "logging has no Undo button");
+    await say("make it 30");
+    await log.getByText("Changed Jeep from ₱26.00 to ₱30.00.").waitFor();
+    assert.deepEqual(await saved(), ["Jeep 3000"]);
+    await shot(page, "36-chat-changed");
+    await undoIt.dblclick();
+    await log.getByText("Put back.", { exact: true }).waitFor();
+    assert.equal(await undoIt.count(), 0, "Undo is gone once used");
+    assert.deepEqual(await saved(), ["Jeep 2600"]);
+
+    await say("delete that");
+    await log.getByText("Deleted Jeep, ₱26.00.").waitFor();
+    await log.getByText("Deleted", { exact: true }).first().waitFor();
+    assert.deepEqual(await saved(), []);
+    await say("undo");
+    await log.getByText("Put back.", { exact: true }).nth(1).waitFor();
+    await log
+      .getByText("Deleted", { exact: true })
+      .waitFor({ state: "detached" });
+    assert.deepEqual(await saved(), ["Jeep 2600"]);
+
+    // Two fit, so it asks. A double tap on one deletes only that one.
+    await say("jeep 13");
+    await log
+      .getByText(/^Logged\./)
+      .nth(1)
+      .waitFor();
+    await say("delete jeep");
+    await log.getByText("Which one should I delete?").waitFor();
+    await shot(page, "37-chat-which");
+    await log.getByRole("button", { name: "Jeep ₱13.00, today" }).dblclick();
+    await log.getByText("Deleted Jeep, ₱13.00.").waitFor();
+    assert.deepEqual(await saved(), ["Jeep 2600"]);
+    assert.equal(
+      await log.getByRole("button", { name: /^Jeep ₱.*today$/ }).count(),
+      0,
+      "the choice is gone once made",
+    );
+
+    // Undo leaves alone what was changed in its form since.
+    await say("change jeep to 40");
+    await log.getByText("Changed Jeep from ₱26.00 to ₱40.00.").waitFor();
+    await card(/^Jeep.*₱40\.00.*Edit/)
+      .last()
+      .click();
+    await chat.getByLabel("Amount in pesos").fill("50");
+    await chat.getByRole("button", { name: "Save" }).click();
+    await log.waitFor();
+    await undoIt.last().click();
+    await log.getByText("That was changed after, so I left it.").waitFor();
+    assert.deepEqual(await saved(), ["Jeep 5000"]);
+
+    await say("how much did I spend on jeep?");
+    await log.getByText("You spent ₱50.00 on “jeep” this month.").waitFor();
+    await say("and yesterday?");
+    await log
+      .getByText(/“jeep” in what you logged yesterday|logged yesterday/)
+      .waitFor();
+    await say("lunch");
+    await log.getByText(/^How much is it\?/).waitFor();
+    await say("65");
+    await card(/^Lunch.*₱65\.00/).waitFor();
+    await say("oops");
+    await log.getByText(/^What should I change\?/).waitFor();
+
+    await say("blah blah");
+    await log.getByText(/^I didn't get that\./).waitFor();
+    await chat.locator(".yk-think").first().waitFor();
+    await shot(page, "38-chat-lost");
+    await log.getByRole("button", { name: "Will my money last?" }).click();
+    await log.getByText(/until Jan|runs out around/).waitFor();
+    await say("hi");
+    await chat.locator(".yk-wave").first().waitFor();
+    await log.getByText("Hi, Kai! What did you buy today?").waitFor();
+    // It remembers after the chat was closed.
+    await chat.getByRole("button", { name: "Close" }).click();
+    await chat.waitFor({ state: "hidden" });
+    await page.getByRole("button", { name: /Tell Yuki/ }).click();
+    await say("make it 70");
+    await log.getByText("Changed Lunch from ₱65.00 to ₱70.00.").waitFor();
+    await context.close();
+    await server.stop();
+  },
+
+  /** An imported backup replaces the records, so what was said about the old ones is gone. */
+  async chatImport() {
+    const server = await serve();
+    const { page, context } = await open(server, "chatImport", {
+      date: "2026-01-05T09:00:00",
+      width: 320,
+      height: 568,
+      colorScheme: "dark",
+    });
+    await load(page, plan, []);
+    const chat = page.getByRole("dialog"),
+      log = chat.getByRole("log"),
+      box = chat.getByLabel("Message to Yuki");
+    const openChat = () =>
+      page.getByRole("button", { name: /Tell Yuki/ }).click();
+    const say = async (text) => {
+      await box.fill(text);
+      await page.keyboard.press("Enter");
+    };
+    const long = "a very long thing with a name that keeps going on";
+    await openChat();
+    for (const [i, price] of ["26", "1,234"].entries()) {
+      await say(`${long} ${price}`);
+      await log
+        .getByText(/^Logged\./)
+        .nth(i)
+        .waitFor();
+    }
+    await say(`delete ${long}`);
+    await log.getByText("Which one should I delete?").waitFor();
+    const fits = async (what) =>
+      assert.ok(
+        await log.evaluate((e) => e.scrollWidth <= e.clientWidth),
+        `${what} is wider than the screen`,
+      );
+    await fits("the list to choose from");
+    await shot(page, "39-chat-which-small");
+    await say("blah blah");
+    await log.getByRole("button", { name: "How much is left?" }).waitFor();
+    await fits("what can be asked");
+    await shot(page, "40-chat-lost-small");
+    await chat.getByRole("button", { name: "Close" }).click();
+    await chat.waitFor({ state: "hidden" });
+    await load(page, plan, []);
+    await openChat();
+    await log.getByText(/^Tell me what you spent/).waitFor();
+    assert.equal(await log.getByText(/blah|Logged/).count(), 0);
+    await say("undo");
+    await log.getByText("Nothing to undo here.").waitFor();
+    await context.close();
     await server.stop();
   },
 

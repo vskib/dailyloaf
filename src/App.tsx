@@ -360,6 +360,8 @@ export function App() {
             bestStreak={best}
             onWear={wear}
             onClose={() => setSettings(false)}
+            // The chat is about the old records, and its Undo must not put any of them into the new ones.
+            onImported={() => setChat([])}
             onTour={() => {
               setSettings(false);
               setTour(true);

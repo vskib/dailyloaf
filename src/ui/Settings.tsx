@@ -42,6 +42,8 @@ interface Props {
   bestStreak: number;
   onWear: (outfit: Outfit) => void;
   onClose: () => void;
+  /** The records were replaced by a backup. */
+  onImported: () => void;
   onTour: () => void;
 }
 
@@ -70,6 +72,7 @@ export function Settings({
   bestStreak,
   onWear,
   onClose,
+  onImported,
   onTour,
 }: Props) {
   const { name } = useCat();
@@ -204,7 +207,9 @@ export function Settings({
               <CategoriesSection own={data.categories} />
             )}
             {page === "lock" && <LockSection />}
-            {page === "backup" && <BackupSection data={data} />}
+            {page === "backup" && (
+              <BackupSection data={data} onImported={onImported} />
+            )}
           </div>
         </Dialog.Content>
       </Dialog.Portal>
