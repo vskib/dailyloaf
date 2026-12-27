@@ -48,8 +48,11 @@
 - Whoever used the app before that sees a "What's new" sheet once. Someone new does not.
 - Money sits in wallets (Cash, GCash, Maya, GoTyme, MariBank). Moving it never changes the budget; a move's fee is
   logged as an expense and is removed if the move is undone.
-- On the Money tab each wallet is a card with its logo, name and balance, white in light and black in dark. The Dashboard keeps plain
-  rows, because it is for reading.
+- On the Money tab is one wallet, the orange one from the logo. Tapping it pops up a card for each wallet, and money goes into the card
+  that is tapped. Every "Add money" opens it. It is a full-screen dialog (`OpenWallet.tsx`) that starts where the closed one lies
+  (`ClosedWallet.tsx`); how it looks and moves is in `wallet.css`. Money already added is changed in a form with small icons, and
+  spending, moving money and utang use those too. The Dashboard keeps plain rows, because it is for reading.
+- ✕, back, Escape, the dark area and pulling the form down all go back one step. "Fix balance" on a chosen card says what it really holds.
 - Besides the seven categories, there can be nine of your own, each with a name and an icon, made from the expense form or Settings. An expense
   keeps only the category's name, so renaming one changes the old expenses in the same transaction. A removed one is no longer offered, but
   its name and icon stay for the old expenses, and adding it again brings it back. The list is stored apart from the plan, is part of
@@ -150,7 +153,7 @@ They are the same drawing in other coats (`src/ui/coats.ts`). Black fur is charc
 still show in light and dark.
 The app is black, white and grey, in light and dark, with orange as its main color. Other colors are only for what matters: each wallet's
 logo, green for money coming in, blue, green and purple for the bills, savings and utang in all your money, and red for warnings, being
-overspent, overdue bills and deleting. A bill due today or tomorrow is orange. Categories are grey and told apart by icon and name, except
+overspent, overdue bills and deleting. The cards in the open wallet are the exception: each has the color of its app's logo. A bill due today or tomorrow is orange. Categories are grey and told apart by icon and name, except
 in the ring on Today, where each has a color because the parts touch. Each color and the next in the app's order were checked for color
 blindness. The user's own share one green between Personal and Other. Others touch when a category is missing, so there is a gap
 between parts, the three biggest have an icon and a share, and

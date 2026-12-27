@@ -1,4 +1,3 @@
-import { motion } from "motion/react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { sum } from "../core/budget";
 import { formatDay } from "../core/dates";
@@ -22,9 +21,9 @@ import {
   type Income,
   type Reserve,
   type Utang,
-  type Wallet,
 } from "../core/types";
-import { walletBalances } from "../core/wallets";
+import { belowZero, walletBalances } from "../core/wallets";
+import { ClosedWallet } from "./ClosedWallet";
 import {
   addReserve,
   deleteTransfer,
@@ -32,7 +31,6 @@ import {
   setPlan,
   type ReserveList,
 } from "../db";
-import { FitText } from "./FitText";
 import { Goals } from "./Goals";
 import { Guide } from "./Guide";
 import {
@@ -54,7 +52,7 @@ import { Section } from "./Section";
 import { UntilPicker } from "./UntilPicker";
 import { useOnce } from "./useOnce";
 import { UtangSection } from "./Utang";
-import { WalletBadge } from "./wallets";
+import { useCounted } from "./useCounted";
 
 interface Props {
   /** The page stays loaded behind the other tabs, but Yuki is only there when it is seen. */
@@ -67,7 +65,8 @@ interface Props {
   onPay: (bill: Reserve) => void;
   onDue: (bill: Reserve) => void;
   onDays: () => void;
-  onWallet: (wallet: Wallet) => void;
+  /** The wallet is open over the page, so it is not on it. */
+  walletOut: boolean;
   onTransfer: () => void;
   onGoal: (goal?: Goal) => void;
   onNewUtang: (kind: Utang["kind"]) => void;
@@ -88,7 +87,7 @@ export function MoneyScreen({
   onPay,
   onDue,
   onDays,
-  onWallet,
+  walletOut,
   onTransfer,
   onGoal,
   onNewUtang,
@@ -106,7 +105,8 @@ export function MoneyScreen({
       <Wallets
         data={data}
         today={today}
-        onWallet={onWallet}
+        walletOut={walletOut}
+        onAddMoney={onAddMoney}
         onTransfer={onTransfer}
       />
 
@@ -217,47 +217,31 @@ export function MoneyScreen({
 function Wallets({
   data,
   today,
-  onWallet,
+  walletOut,
+  onAddMoney,
   onTransfer,
-}: Pick<Props, "data" | "today" | "onWallet" | "onTransfer">) {
+}: Pick<Props, "data" | "today" | "walletOut" | "onAddMoney" | "onTransfer">) {
   const balances = walletBalances(data, today);
-  const total = WALLETS.reduce((t, w) => t + balances[w], 0);
+  // Counts up once the wallet is back, when it can be seen.
+  const total = useCounted(
+    WALLETS.reduce((t, w) => t + balances[w], 0),
+    walletOut,
+  );
+  const below = belowZero(balances);
   const once = useOnce();
   return (
-    <Section icon={WalletIcon} title="Your wallets">
-      <p className="font-display text-3xl font-bold">{formatMoney(total)}</p>
-      <p className="text-sm text-soft">
-        Total, including money you set aside. Tap a wallet to enter what it
-        really has.
+    <Section icon={WalletIcon} title="Your wallet">
+      <p
+        data-testid="wallet-total"
+        className="font-display text-3xl font-bold break-words"
+      >
+        {formatMoney(total)}
       </p>
-      <div className="mt-3 grid grid-cols-2 gap-2.5">
-        {WALLETS.map((wallet) => (
-          <motion.button
-            key={wallet}
-            type="button"
-            data-wallet={wallet}
-            whileTap={{ scale: 0.97 }}
-            onClick={() => onWallet(wallet)}
-            className="flex min-h-28 min-w-0 flex-col justify-between gap-3 rounded-[18px] last:odd:col-span-2 border border-line bg-white p-3 text-left dark:bg-black"
-          >
-            <span className="flex items-center gap-2 font-semibold">
-              <WalletBadge wallet={wallet} small /> {wallet}
-            </span>
-            <span className="block w-full">
-              {balances[wallet] < 0 && (
-                <span className="block text-sm text-bad">Below zero</span>
-              )}
-              <FitText
-                as="span"
-                text={formatMoney(balances[wallet])}
-                max={22}
-                min={13}
-                className="block leading-tight font-display font-bold break-words tabular-nums"
-              />
-            </span>
-          </motion.button>
-        ))}
-      </div>
+      {below && <p className="text-sm font-semibold text-bad">{below}</p>}
+      <p className="text-sm text-soft">
+        Total, including money you set aside. Tap the wallet to add money.
+      </p>
+      <ClosedWallet out={walletOut} onOpen={onAddMoney} />
       <button type="button" onClick={onTransfer} className={wideButton}>
         <PopIcon icon={MoveIcon} size={20} pop={data.transfers.length} /> Move
         money between wallets

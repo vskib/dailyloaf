@@ -42,7 +42,7 @@ const STEPS: Step[] = [
   {
     mood: "happy",
     title: "Add money when you get it",
-    text: "Any amount, any day. Just choose the wallet it went into.",
+    text: "Any amount, any day. Just choose the card it went into.",
     Demo: MoneyDemo,
   },
   {

@@ -380,7 +380,16 @@ async function addMoney(page, digits, note) {
     .getByRole("main")
     .getByRole("button", { name: "Add money" })
     .click();
+  await pickCard(page, "Cash");
   await finishMoney(page, digits, note);
+}
+/** Taps a card of the open wallet. Taps do not count right after it opens. */
+async function pickCard(page, wallet) {
+  await page.waitForTimeout(300);
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: new RegExp(`^${wallet}\\b.*₱`) })
+    .click();
 }
 async function finishMoney(page, digits, note) {
   const sheet = page.getByRole("dialog");
@@ -396,9 +405,11 @@ async function addMoneyPreview(page, digits, text) {
     .getByRole("main")
     .getByRole("button", { name: "Add money" })
     .click();
+  await pickCard(page, "Cash");
   const sheet = page.getByRole("dialog");
   await type(page, digits);
   await sheet.getByText(text).waitFor();
+  await sheet.getByRole("button", { name: "Back" }).click();
   await sheet.getByRole("button", { name: "Close" }).click();
   await sheet.waitFor({ state: "hidden" });
 }
@@ -420,6 +431,193 @@ const fakeView = () => {
     view.dispatchEvent(new Event("scroll"));
   };
 };
+
+/** The app on the Money tab with ₱1,000.00 in Cash, and what the checks of the wallet need. */
+async function atWallet(server, name) {
+  const { page, context } = await open(server, name, {
+    date: "2026-01-05T09:00:00",
+    init: () => {
+      const open = [];
+      window.CloseWatcher = class {
+        constructor() {
+          open.push(this);
+        }
+        destroy() {
+          if (open.includes(this)) open.splice(open.indexOf(this), 1);
+        }
+      };
+      window.goBack = () => {
+        const last = open.pop();
+        last?.onclose?.(new Event("close"));
+        return Boolean(last);
+      };
+    },
+  });
+  // Its money is counted as cash.
+  await load(page, plan, []);
+  await tab(page, "Money");
+  const sheet = page.getByRole("dialog");
+  const titled = (name) => page.getByRole("dialog", { name });
+  const closed = page.getByRole("button", { name: "Open your wallet" });
+  const total = (text) =>
+    page
+      .getByTestId("wallet-total")
+      .filter({ hasText: new RegExp(`^${text.replace(/[.$]/g, "\\$&")}$`) })
+      .waitFor();
+  const typed = () => sheet.getByLabel("Amount in pesos").inputValue();
+  const gone = () => sheet.waitFor({ state: "detached" });
+  return { page, context, sheet, titled, closed, total, typed, gone };
+}
+
+/** The wallet and its forms on a screen of this size: nothing is cut off, covered or too small to tap. */
+async function walletOn(name, width, height, scheme) {
+  const server = await serve();
+  const { page, context } = await open(server, name, {
+    date: "2026-01-05T09:00:00",
+  });
+  // The backup these checks load counts everything as cash, so the other wallets are filled by hand.
+  // Spending more than there was takes Cash below zero.
+  await load(
+    page,
+    {
+      ...plan,
+      // The most there can be, so that some of whatever is added is always held.
+      utang: ["Ana", "Bea"].map((name) => ({
+        id: name,
+        kind: "borrowed",
+        name,
+        amount: 999_999_999,
+        date: "2026-01-05",
+        wallet: null,
+        createdAt: 1,
+        payments: [],
+      })),
+    },
+    [expense("e", "2026-01-05", 987_654_321)],
+    [money("i", "2026-01-05", 124_550)],
+  );
+  await tab(page, "Money");
+  const sheet = page.getByRole("dialog");
+  const openIt = () =>
+    page.getByRole("button", { name: "Open your wallet" }).click();
+  const fill = async (wallet, digits) => {
+    await openIt();
+    await pickCard(page, wallet);
+    await sheet.getByRole("button", { name: "Fix balance" }).click();
+    await sheet.getByText(`How much is in ${wallet}?`).waitFor();
+    await type(page, digits);
+    await sheet.getByRole("button", { name: "Update balance" }).click();
+    await sheet.waitFor({ state: "hidden" });
+  };
+  await fill("GCash", "850");
+  await fill("Maya", "9999999.99");
+  await page.getByText("Cash is below zero", { exact: true }).waitFor();
+  await page.getByText(/Tap your wallet, then Cash, then/).waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await shot(page, `65-wallet-closed-${width}-${scheme}`);
+
+  /** Texts of the shown cards that leave their card or are cut off, and cards that are too low or off the screen. */
+  const wrong = () =>
+    page.locator("[data-card]:not([inert])").evaluateAll((list) =>
+      list.flatMap((card) => {
+        const box = card.getBoundingClientRect();
+        const face = card.querySelector("button").getBoundingClientRect();
+        const texts = [...card.querySelectorAll("*")].filter(
+          (e) => e.childElementCount === 0 && e.textContent.trim(),
+        );
+        const boxes = texts.map((e) => {
+          const text = document.createRange();
+          text.selectNodeContents(e);
+          return [e.textContent, text.getBoundingClientRect()];
+        });
+        return [
+          ...boxes
+            .filter(
+              ([, t]) =>
+                t.left < box.left + 4 ||
+                t.right > box.right - 6 ||
+                t.top < box.top + 3 ||
+                t.bottom > face.bottom + 1,
+            )
+            .filter(([name]) => name !== "Fix balance")
+            .map(([name]) => `${name} leaves its card`),
+          ...boxes.flatMap(([a, x], i) =>
+            boxes
+              .slice(i + 1)
+              .filter(
+                ([, y]) =>
+                  x.left < y.right - 1 &&
+                  y.left < x.right - 1 &&
+                  x.top < y.bottom - 3 &&
+                  y.top < x.bottom - 3,
+              )
+              .map(([b]) => `${a} is over ${b}`),
+          ),
+          ...(face.height < 40 ? [`${card.dataset.card} is too low`] : []),
+          ...(box.top < 50 ||
+          face.bottom > innerHeight ||
+          box.right > innerWidth
+            ? [`${card.dataset.card} is off the screen`]
+            : []),
+        ];
+      }),
+    );
+  /** Buttons of the open form that cannot be tapped in the middle. */
+  const covered = () =>
+    sheet.evaluate((e) =>
+      [
+        ...e.querySelectorAll(
+          "[data-wallet-pad] button, .wallet-fix, .wallet-top button",
+        ),
+      ]
+        .filter((b) => {
+          const { left, top, width, height } = b.getBoundingClientRect();
+          const y = top + height / 2;
+          const hit = document.elementFromPoint(left + width / 2, y);
+          return !b.contains(hit) || top + height > innerHeight;
+        })
+        .map((b) => b.textContent || b.ariaLabel),
+    );
+  const at = `${width}x${height} ${scheme}`;
+  await page.setViewportSize({ width, height });
+  await page.emulateMedia({ colorScheme: scheme });
+  await page.waitForTimeout(200);
+  assert.ok(await fitsAcross(page), `Money scrolls sideways at ${at}`);
+  await openIt();
+  await page.waitForTimeout(1200);
+  assert.deepEqual(await wrong(), [], `the cards at ${at}`);
+  const strips = await page
+    .locator("[data-card]")
+    .evaluateAll((list) =>
+      list.map((e) => Math.round(e.getBoundingClientRect().top)),
+    );
+  assert.ok(
+    strips.every((top, i) => i === 0 || top - strips[i - 1] >= 44),
+    `the cards are too close at ${at}: ${strips}`,
+  );
+  const picture = `66-wallet-${width}-${scheme}`;
+  await shot(page, `${picture}-cards`);
+  await pickCard(page, "Cash");
+  await sheet.getByRole("button", { name: "Add money" }).click();
+  await sheet.getByText("Enter an amount.").waitFor();
+  await page.waitForTimeout(700);
+  assert.deepEqual(await wrong(), [], `the chosen card at ${at}`);
+  assert.deepEqual(await covered(), [], `with an error at ${at}`);
+  await shot(page, `${picture}-error`);
+  await type(page, "9999999");
+  await sheet.getByText(/of this is held to pay back/).waitFor();
+  assert.deepEqual(await covered(), [], `with utang at ${at}`);
+  await shot(page, `${picture}-utang`);
+  await sheet.getByRole("button", { name: "Fix balance" }).click();
+  await type(page, "1");
+  assert.deepEqual(await covered(), [], `fixing a balance at ${at}`);
+  await sheet.getByRole("button", { name: "Back" }).click();
+  await sheet.getByRole("button", { name: "Back" }).click();
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await sheet.waitFor({ state: "detached" });
+  await context.close();
+  await server.stop();
+}
 
 const scenarios = {
   async firstOpen() {
@@ -1537,6 +1735,7 @@ const scenarios = {
     await page.getByText("Yuki", { exact: true }).waitFor();
     await shot(page, "1-first-open");
     await page.getByRole("button", { name: "Add money" }).click();
+    await pickCard(page, "Cash");
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "Add money" })
@@ -2288,6 +2487,11 @@ const scenarios = {
     await page.getByRole("heading", { name: "Thursday, January 8" }).waitFor();
     await tab(page, "Money");
     await page.getByRole("button", { name: "Arrived: 2nd give" }).click();
+    await pickCard(page, "Cash");
+    assert.equal(
+      await page.getByRole("dialog").getByLabel("Note (optional)").inputValue(),
+      "2nd give",
+    );
     assert.equal(
       await page.getByRole("dialog").getByLabel("Amount in pesos").inputValue(),
       "500",
@@ -2633,87 +2837,280 @@ const scenarios = {
     await server.stop();
   },
 
-  async walletCards() {
+  /** Tapping the wallet pops its cards up, and tapping a card adds money to it. */
+  async openWallet() {
     const server = await serve();
-    const { page, context } = await open(server, "walletCards", {
-      date: "2026-01-05T09:00:00",
-    });
-    // The backup these checks load counts everything as cash, so the other wallets are filled by hand.
-    // Spending more than there was takes Cash below zero.
-    await load(
-      page,
-      plan,
-      [expense("e", "2026-01-05", 987_654_321)],
-      [money("i", "2026-01-05", 124_550)],
-    );
-    await tab(page, "Money");
-    const cards = page.locator("[data-wallet]");
-    const sheet = page.getByRole("dialog");
-    const fill = async (wallet, digits) => {
-      await page.locator(`[data-wallet=${wallet}]`).click();
-      await sheet.getByText(`How much is in ${wallet}?`).waitFor();
-      await type(page, digits);
-      await sheet.getByRole("button", { name: "Update balance" }).click();
-      await sheet.waitFor({ state: "hidden" });
-    };
-    await fill("GCash", "850");
-    await fill("Maya", "9999999.99");
-    await page.locator("[data-wallet=Cash]").getByText("Below zero").waitFor();
+    const { page, context, sheet, titled, closed, total, typed, gone } =
+      await atWallet(server, "openWallet");
+    await total("₱1,000.00");
+    await closed.scrollIntoViewIfNeeded();
+    await shot(page, "81-wallet-closed");
+
+    await closed.click();
+    await titled("Where does it go?").waitFor();
+    const names = await sheet
+      .getByRole("button", { name: /₱/ })
+      .evaluateAll((list) => list.map((e) => e.innerText.split("\n")[0]));
+    assert.deepEqual(names, ["Cash", "GCash", "Maya", "GoTyme", "MariBank"]);
+    await sheet.getByRole("button", { name: /^Cash.*₱1,000\.00/ }).waitFor();
+    await shot(page, "82-wallet-open");
+    await pickCard(page, "GCash");
+    await titled("Add money to GCash").waitFor();
+    await sheet.getByRole("button", { name: "Add money" }).click();
+    await sheet.getByText("Enter an amount.").waitFor();
+    await type(page, "500");
+    await shot(page, "83-wallet-amount");
+    await sheet.getByRole("button", { name: "Add money" }).dblclick();
+    await gone();
+    await page.getByText("₱500.00 added to GCash").waitFor();
+    await total("₱1,500.00");
     assert.equal(
-      await cards.getByText("Below zero", { exact: true }).count(),
+      await page.getByRole("button", { name: /\+₱500\.00/ }).count(),
       1,
+      "a double tap adds it once",
+    );
+    assert.ok(
+      await closed.evaluate((e) => e === document.activeElement),
+      "the focus is back on the wallet",
     );
 
-    for (const wallet of ["Cash", "GCash", "Maya", "GoTyme", "MariBank"])
-      await page
-        .locator(`[data-wallet=${wallet}]`)
-        .and(page.getByRole("button", { name: new RegExp(`^${wallet}\\b.*₱`) }))
-        .waitFor();
-    const colors = () =>
-      cards.evaluateAll((list) => [
-        ...new Set(
-          list.map((card) => {
-            const { backgroundColor, color } = getComputedStyle(card);
-            return `${color} on ${backgroundColor}`;
-          }),
-        ),
-      ]);
-    assert.deepEqual(await colors(), ["rgb(26, 26, 26) on rgb(255, 255, 255)"]);
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await shot(page, "65-wallet-cards");
-    for (const [width, scheme] of [
-      [320, "light"],
-      [390, "dark"],
-    ]) {
-      await page.setViewportSize({ width, height: 700 });
-      await page.emulateMedia({ colorScheme: scheme });
-      await page.waitForTimeout(200);
-      await shot(page, `66-wallet-cards-${width}`);
-      if (scheme === "dark")
-        assert.deepEqual(await colors(), [
-          "rgb(242, 242, 242) on rgb(0, 0, 0)",
-        ]);
-      const outside = await cards.evaluateAll((list) =>
-        list.flatMap((card) => {
-          const box = card.getBoundingClientRect();
-          // Only what holds text. A picture has none to measure.
-          return [...card.querySelectorAll("*")]
-            .filter((e) => e.textContent.trim())
-            .filter((e) => {
-              const text = document.createRange();
-              text.selectNodeContents(e);
-              const { left, right, bottom } = text.getBoundingClientRect();
-              return (
-                left < box.left || right > box.right - 6 || bottom > box.bottom
-              );
-            })
-            .map((e) => e.textContent);
-        }),
-      );
-      assert.deepEqual(outside, [], `text leaves its card at ${width}px`);
-      assert.ok(await fitsAcross(page), `Money scrolls sideways at ${width}px`);
+    // What was typed stays while changing cards, and is gone once the wallet is closed.
+    await closed.click();
+    await pickCard(page, "GCash");
+    await type(page, "25");
+    await sheet.getByLabel("Note (optional)").fill("Lola");
+    await sheet.getByRole("button", { name: "Back" }).click();
+    await titled("Where does it go?").waitFor();
+    await pickCard(page, "Maya");
+    await titled("Add money to Maya").waitFor();
+    assert.equal(await typed(), "25");
+    await sheet.getByRole("button", { name: "Fix balance" }).click();
+    await titled("How much is in Maya?").waitFor();
+    // Back on a phone, and Escape, go one step at a time.
+    assert.ok(await page.evaluate(() => window.goBack()));
+    await titled("Add money to Maya").waitFor();
+    assert.equal(await typed(), "25");
+    assert.equal(
+      await sheet.getByLabel("Note (optional)").inputValue(),
+      "Lola",
+    );
+    await page.keyboard.press("Escape");
+    await titled("Where does it go?").waitFor();
+    assert.ok(await page.evaluate(() => window.goBack()));
+    await gone();
+    assert.equal(
+      await page.evaluate(() => window.goBack()),
+      false,
+      "the wallet left nothing behind",
+    );
+    await closed.click();
+    await pickCard(page, "Maya");
+    assert.equal(await typed(), "");
+    // The dark area above the form goes back too.
+    await page.waitForTimeout(400);
+    await page.mouse.click(6, 200);
+    await titled("Where does it go?").waitFor();
+    await page.waitForTimeout(400);
+    await page.mouse.click(6, 200);
+    await gone();
+
+    await closed.click();
+    await pickCard(page, "GCash");
+    await sheet.getByRole("button", { name: "Fix balance" }).click();
+    await titled("How much is in GCash?").waitFor();
+    assert.equal(await typed(), "500");
+    for (let i = 0; i < 3; i++)
+      await sheet.getByRole("button", { name: "Delete last digit" }).click();
+    await type(page, "850");
+    await shot(page, "84-wallet-fix");
+    await sheet.getByRole("button", { name: "Update balance" }).click();
+    await gone();
+    await page.getByText("GCash updated").waitFor();
+    await total("₱1,850.00");
+
+    // The second tap of a double tap lands on what has just appeared, and must not count.
+    const box = await closed.boundingBox();
+    for (const y of [box.y + 20, box.y + box.height - 20]) {
+      await page.mouse.click(box.x + 60, y);
+      await page.mouse.click(box.x + 60, y, { delay: 5 });
+      await page.waitForTimeout(500);
+      await titled("Where does it go?").waitFor();
+      await sheet.getByRole("button", { name: "Close" }).click();
+      await gone();
     }
 
+    // Closing it while the money is still on its way neither loses the money nor adds it again.
+    await closed.click();
+    await pickCard(page, "Cash");
+    await type(page, "50");
+    await sheet.getByRole("button", { name: "Add money" }).click();
+    await page.locator("[data-flying]").waitFor();
+    await sheet.getByRole("button", { name: "Back" }).click();
+    await gone();
+    await total("₱1,900.00");
+
+    await context.close();
+    await server.stop();
+  },
+
+  /** The rarer ways through the open wallet: from out of sight, when saving fails, and pulled down. */
+  async walletRefused() {
+    const server = await serve();
+    const { page, context, sheet, titled, closed, total, typed, gone } =
+      await atWallet(server, "walletRefused");
+    // From further down the page, where the wallet is out of sight.
+    await page
+      .getByRole("main")
+      .getByRole("button", { name: "Add money" })
+      .evaluate((e) => e.scrollIntoView({ block: "start" }));
+    await page.evaluate(() => window.scrollBy(0, 400));
+    await page
+      .getByRole("main")
+      .getByRole("button", { name: "Add money" })
+      .evaluate((e) => e.click());
+    await pickCard(page, "GoTyme");
+    await type(page, "7");
+
+    // A phone that refuses to save keeps the form as it was.
+    const before = problems.length;
+    await page.evaluate(() => {
+      const { add } = IDBObjectStore.prototype;
+      window.saveAgain = () => (IDBObjectStore.prototype.add = add);
+      IDBObjectStore.prototype.add = () => {
+        throw new DOMException("refused by the check", "QuotaExceededError");
+      };
+    });
+    await sheet.getByRole("button", { name: "Add money" }).click();
+    await page.getByText("That was not saved.").waitFor();
+    assert.equal(await typed(), "7");
+    await titled("Add money to GoTyme").waitFor();
+    await page.evaluate(() => window.saveAgain());
+    // The app says so in the console, which would otherwise fail the checks.
+    for (let i = problems.length; i-- > before;)
+      if (problems[i].startsWith("walletRefused: ")) problems.splice(i, 1);
+    await sheet.getByRole("button", { name: "Add money" }).click();
+    await gone();
+    await total("₱1,007.00");
+
+    // Pulled down by its top, the form goes back one step.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await closed.click();
+    await pickCard(page, "Cash");
+    await page.waitForTimeout(700);
+    const form = await page.locator("[data-wallet-pad]").boundingBox();
+    const touch = await context.newCDPSession(page);
+    const send = (type, y) =>
+      touch.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: type === "touchEnd" ? [] : [{ x: 195, y }],
+      });
+    await send("touchStart", form.y + 8);
+    for (let i = 1; i <= 8; i++) await send("touchMove", form.y + 8 + i * 40);
+    await page.waitForTimeout(150);
+    await send("touchEnd");
+    await titled("Where does it go?").waitFor();
+    await page.waitForTimeout(700);
+    await pickCard(page, "Cash");
+    await page.waitForTimeout(700);
+    const again = await page.locator("[data-wallet-pad]").boundingBox();
+    assert.ok(Math.abs(again.y - form.y) < 2, "the form is back in its place");
+    await context.close();
+    await server.stop();
+  },
+
+  /** Every way to add money opens the wallet, and the app works as before once it is closed. */
+  async waysIn() {
+    const server = await serve();
+    const { page, context } = await open(server, "waysIn", {
+      date: "2026-01-05T09:00:00",
+      firstOpen: true,
+    });
+    const sheet = page.getByRole("dialog");
+    const asked = () =>
+      page.getByRole("dialog", { name: "Where does it go?" }).waitFor();
+    await giveNickname(page, "Kai");
+    await sheet.getByRole("button", { name: "Show me" }).click();
+    for (;;) {
+      const next = sheet.getByRole("button", { name: /^(Next|Add my money)$/ });
+      const last = (await next.innerText()) === "Add my money";
+      await next.click();
+      if (last) break;
+    }
+    await asked();
+    await pickCard(page, "GCash");
+    await finishMoney(page, "1000");
+    await page.getByText("₱1,000.00 added to GCash").waitFor();
+    await picker(page).getByRole("button", { name: "7 days" }).click();
+    await main(page, "₱142.85");
+
+    // The chat is still sliding away as the wallet comes up.
+    await page.getByRole("button", { name: /Tell Yuki/ }).click();
+    await sheet.getByLabel("Message to Yuki").fill("allowance 500");
+    await page.keyboard.press("Enter");
+    await sheet.getByRole("button", { name: "Add money" }).click();
+    await asked();
+    await pickCard(page, "Maya");
+    await finishMoney(page, "500");
+    await main(page, "₱214.28");
+
+    await addMoney(page, "7");
+    await tab(page, "Money");
+    await page
+      .getByTestId("wallet-total")
+      .filter({ hasText: "₱1,507.00" })
+      .waitFor();
+    // Money added before is still changed in a form of its own, with its wallet.
+    await page.getByRole("button", { name: /\+₱500\.00/ }).click();
+    await page.getByRole("dialog", { name: "Edit money" }).waitFor();
+    assert.ok(await sheet.getByRole("radio", { name: "Maya" }).isChecked());
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await sheet.waitFor({ state: "detached" });
+    await context.close();
+    await server.stop();
+  },
+
+  /** With reduced motion everything is in its place at once. */
+  async calmWallet() {
+    const server = await serve();
+    const { page, context } = await open(server, "calmWallet", {
+      date: "2026-01-05T09:00:00",
+      reducedMotion: "reduce",
+    });
+    await load(page, plan, []);
+    await tab(page, "Money");
+    const sheet = page.getByRole("dialog");
+    const top = (locator) =>
+      locator.evaluate((e) => e.getBoundingClientRect().top);
+    await page.getByRole("button", { name: "Open your wallet" }).click();
+    const card = page.locator("[data-card=GCash]");
+    const first = await top(card);
+    await page.waitForTimeout(400);
+    assert.equal(await top(card), first, "the cards do not move");
+    await pickCard(page, "GCash");
+    await type(page, "5");
+    await sheet.getByRole("button", { name: "Add money" }).click();
+    await sheet.waitFor({ state: "detached" });
+    assert.equal(
+      await page.getByTestId("wallet-total").innerText(),
+      "₱1,005.00",
+    );
+    await context.close();
+    await server.stop();
+  },
+
+  walletSmall: () => walletOn("walletSmall", 320, 568, "light"),
+  walletMedium: () => walletOn("walletMedium", 375, 667, "dark"),
+  walletLight: () => walletOn("walletLight", 390, 844, "light"),
+  walletDark: () => walletOn("walletDark", 390, 844, "dark"),
+
+  async walletPicker() {
+    const server = await serve();
+    const { page, context } = await open(server, "walletPicker", {
+      date: "2026-01-05T09:00:00",
+    });
+    await load(page, plan, []);
+    await tab(page, "Money");
+    const sheet = page.getByRole("dialog");
     // Every wallet's name fits its button in the forms.
     for (const width of [320, 360, 390]) {
       await page.setViewportSize({ width, height: 700 });
@@ -3429,6 +3826,7 @@ const scenarios = {
       .getByRole("main")
       .getByRole("button", { name: "Add money" })
       .click();
+    await pickCard(page, "Cash");
     await type(page, "1000");
     await sheet.getByText("₱500.00 of this is held to pay back Ana.").waitFor();
     await sheet.getByText("About ₱180.00 a day until Jan 15, 2026").waitFor();
