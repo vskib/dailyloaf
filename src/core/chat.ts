@@ -2,16 +2,13 @@ import { computeBudget, overspend, sum, type Budget } from "./budget";
 import { activeCategories, removedNames } from "./categories";
 import type { Cat } from "./cats";
 import { addDays, formatDay } from "./dates";
-import { MAX_NAME, MAX_NOTE } from "./forms";
+import { MAX_NAME } from "./forms";
 import { catSays } from "./message";
 import { formatMoney, MAX_CENTAVOS } from "./money";
-import { almost, normalize, takeDate } from "./phrases";
+import { normalize, takeDate } from "./phrases";
 import {
-  WALLETS,
   type AppData,
-  type BuiltInCategory,
   type Category,
-  type CustomCategory,
   type Expense,
   type ExpenseFields,
   type Reserve,
@@ -20,6 +17,16 @@ import {
 } from "./types";
 import { findUtang } from "./utang";
 import { lastWallet, walletBalances } from "./wallets";
+import {
+  centavos,
+  FILLER,
+  findCategory,
+  guessCategory,
+  ownFinder,
+  readPart,
+  WALLET_WORDS,
+  type Part,
+} from "./words";
 
 /** What was understood about money that changed hands, to fill in a form with. */
 export interface PaymentStart {
@@ -72,50 +79,6 @@ export interface Reply {
 const HELP =
   "Tell me what you bought and how much, like “jeep 26”. You can also ask “can I buy shoes 450?” or “how much is left?”";
 
-const KEYWORDS: [BuiltInCategory, string][] = [
-  [
-    "Transport",
-    "jeep|jeepney|bus|tricycle|trike|traysikel|grab|taxi|angkas|joyride|moveit|fare|pamasahe|commute|transportation|transport|train|mrt|lrt|uv express|van|gas|gasolina|diesel|parking|toll|barko|ferry",
-  ],
-  ["Load/Data", "load|data|wifi|internet|promo|globe|smart|tnt|dito"],
-  [
-    "School",
-    "print|printing|school|book|libro|notebook|photocopy|xerox|project|lab|pen|ballpen|pencil|lapis|paper|papel|tuition|uniform|bond paper|thesis|module",
-  ],
-  [
-    "Boarding",
-    "rent|upa|renta|boarding|dorm|water bill|electric|electricity|electric bill|kuryente|meralco|laundry|labada",
-  ],
-  [
-    "Personal",
-    "shampoo|conditioner|soap|sabon|toothpaste|toothbrush|deodorant|lotion|napkin|tissue|haircut|gupit|shoe|sapatos|slipper|tsinelas|shirt|clothe|damit|pants|pantalon|short|sock|medyas|bag|medicine|gamot|vitamin|checkup|skincare|makeup",
-  ],
-  [
-    "Food",
-    "lunch|dinner|breakfast|brunch|snack|food|pagkain|rice|kanin|bigas|coffee|kape|merienda|meryenda|milk ?tea|tea|drink|inumin|ulam|siomai|siopao|burger|bread|tinapay|pandesal|almusal|tanghalian|hapunan|water|tubig|tuna|sardinas|chicken|manok|pork|baboy|beef|fish|isda|gulay|vegetable|pizza|fries|spaghetti|sandwich|ramen|pasta|noodle|pancit|lugaw|fishball|kwek ?kwek|turon|banana|fruit|prutas|grocerie|grocery|palengke|jollibee|mcdo|kfc|chowking|inasal|egg|itlog|juice|softdrink|soda|coke|ice cream|chocolate|chip|cake|karinderya|canteen",
-  ],
-];
-/** First match wins. Whole words only, so "train" is not found in "training". */
-const PATTERNS = KEYWORDS.map(([category, list]): [BuiltInCategory, RegExp] => [
-  category,
-  new RegExp(`\\b(?:${list})s?\\b`),
-]);
-const SPELLINGS = KEYWORDS.flatMap(([category, list]) =>
-  list
-    .split("|")
-    .filter((w) => /^\w{5,}$/.test(w))
-    .map((word) => ({ category, word })),
-);
-
-const findCategory = (text: string) =>
-  PATTERNS.find(([, pattern]) => pattern.test(text))?.[0];
-/** Forgives one typing slip in a longer word. Only ever used to pick a category. */
-const guessCategory = (text: string) =>
-  findCategory(text) ??
-  SPELLINGS.find(({ word }) =>
-    text.split(/\W+/).some((typed) => typed.length > 4 && almost(typed, word)),
-  )?.category;
-
 const QUESTION =
   /\?|\bafford\b|^(?:can|could|should|may) (?:i|we)\b|^(?:pwede|puwede|kaya|kasya|makakabili)\b|\b(?:want|planning|gusto)\b/;
 const LEFT =
@@ -153,35 +116,8 @@ const SAVING = /\b(?:save|saved|saving|ipon|inipon)\b/;
 const LENGTH =
   /^(?:(?:for|about|make it|it should|last) )*(?:\d{1,3}_|(?:an?|one|two|three|four|five|six|seven|eight|nine|isang|dalawang|tatlong) )(?:days?|weeks?|months?|araw|linggo|buwan)[.!]*$/;
 const UNDO = /^(?:undo|delete|remove|cancel|burahin|oops|mali)\b/;
-const EACH = /\b(?:each|per piece|isa|bawat isa)[.!]*$/i;
-
-/** Words around the thing itself. Removed only from the two ends, so "gift for Ana" stays whole. */
-const FILLER = new Set(
-  "can could should may i we you buy buying bought get got afford still pa spend spent pay paid want planning to log add for on at from with using via a an the my some of ba bang bumili bili bilhin binili nagbayad binayaran kumain uminom nag ng sa ni ako ko po kong this each isa kanina ngayong din rin then pwede kaya kasya gusto na lang today also now ngayon php peso pesos is it please and".split(
-    " ",
-  ),
-);
-const WALLET_WORDS =
-  /\b(?:(?:from|with|using|via|through|in|on|sa|gamit(?: ang)?) )?(?:my )?(gcash|maya|gotyme|maribank|cash)\b/gi;
-const AMOUNT =
-  /^(₱|php|p)?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?(k)?(?:php|pesos?|p)?$/i;
 
 const unclear = (text: string): Reading => ({ kind: "unclear", text });
-const findWallets = (text: string) =>
-  [...text.matchAll(WALLET_WORDS)].map((m) =>
-    WALLETS.find((w) => w.toLowerCase() === m[1]!.toLowerCase())!,
-  );
-
-/** Whole centavos, without going through a decimal number. */
-function centavos(token: string): number | null {
-  const match = AMOUNT.exec(token);
-  if (!match) return null;
-  const [, , pesos = "", cents = "", thousands] = match;
-  return (
-    (Number(pesos.replaceAll(",", "")) * 100 + Number(cents.padEnd(2, "0"))) *
-    (thousands ? 1000 : 1)
-  );
-}
 
 const MONEY =
   "(?:₱ ?|php ?|p)?\\d[\\d,]*(?:\\.\\d{1,2})?k?(?: ?(?:php|pesos?|p))?";
@@ -189,47 +125,6 @@ const SPOKEN = new RegExp(
   `.+?\\s${MONEY}(?:\\s${WALLET_WORDS.source.slice(2, -2)})?(?=[\\s.,]|$)[\\s.,]*`,
   "gi",
 );
-
-interface Part {
-  amounts: number[];
-  /** The words left over: what the money was for. */
-  name: string;
-  wallets: Wallet[];
-}
-
-function readPart(text: string): Part {
-  const amounts: number[] = [];
-  const rest: string[] = [];
-  for (const raw of text.replace(WALLET_WORDS, " ").split(/\s+/)) {
-    const token = raw.replace(/^[("“]+|[)"”.,!?;:]+$/g, "");
-    const amount = centavos(token);
-    if (amount !== null) amounts.push(amount);
-    else if (token && token !== "₱") rest.push(token.replaceAll("_", " "));
-  }
-  const each = EACH.test(text);
-  const filler = (word?: string) =>
-    word !== undefined && FILLER.has(word.toLowerCase());
-  while (filler(rest[0]) && !/^can of\b/i.test(rest.join(" "))) rest.shift();
-  while (filler(rest.at(-1))) rest.pop();
-  // "2 coffee 45 each"
-  const count = amounts[0]! / 100;
-  if (
-    each &&
-    amounts.length === 2 &&
-    Number.isInteger(count) &&
-    count > 0 &&
-    count < 100
-  ) {
-    amounts.splice(0, 2, count * amounts[1]!);
-    rest.unshift(String(count));
-  }
-  const name = rest.join(" ").slice(0, MAX_NOTE);
-  return {
-    amounts,
-    name: name.charAt(0).toUpperCase() + name.slice(1),
-    wallets: findWallets(text),
-  };
-}
 
 const isWhole = ({ amounts, name }: Part) =>
   amounts.length === 1 && name !== "";
@@ -255,35 +150,6 @@ function readParts(text: string, known: (name: string) => boolean): Part[] {
   )
     return spoken;
   return [readPart(text)];
-}
-
-const inRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
-
-/** Finds the user's own categories by name, one or many: "gift" and "gifts". The name goes through the same cleaning as a message. */
-function ownFinder(own: readonly CustomCategory[]) {
-  const names = own
-    .map(({ name }) => {
-      const words = normalize(name);
-      const part = readPart(words);
-      const key = (part.amounts.length === 0 && part.name) || words;
-      const one = key.toLowerCase().replace(/(?<=.{3}[^s])s$/, "");
-      return { name, pattern: `${inRegExp(one)}(?:e?s)?` };
-    })
-    .sort((a, b) => b.pattern.length - a.pattern.length);
-  const find = (before: string, after: string) => {
-    const tests = names.map(({ name, pattern }) => ({
-      name,
-      test: new RegExp(before + pattern + after, "u"),
-    }));
-    return (text: string): Category | undefined =>
-      tests.find(({ test }) => test.test(text.toLowerCase()))?.name;
-  };
-  return {
-    /** The whole text is the name. */
-    exact: find("^", "$"),
-    /** The name is somewhere in the text, as whole words. */
-    inside: find("(?<![\\p{L}\\p{N}])", "(?![\\p{L}\\p{N}])"),
-  };
 }
 
 /** Who the money was borrowed from or lent to. Anything after "for" is the reason, not the person. */

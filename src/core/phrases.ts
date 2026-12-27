@@ -133,6 +133,7 @@ const FAR_BACK = 60;
 export function takeDate(
   text: string,
   today: string,
+  furthest = FAR_BACK,
 ): { date: string | null; text: string } {
   const without = (match: RegExpExecArray) =>
     (text.slice(0, match.index) + text.slice(match.index + match[0].length))
@@ -156,7 +157,7 @@ export function takeDate(
     const date = inYear(year) > today ? inYear(year - 1) : inYear(year);
     if (isValidDate(date))
       return {
-        date: daysBetween(date, today) > FAR_BACK ? null : date,
+        date: daysBetween(date, today) > furthest ? null : date,
         text: without(match),
       };
   }

@@ -58,3 +58,7 @@ export const formatDay = (
   style: "long" | "short" = "long",
 ): string =>
   (style === "long" ? LONG : SHORT).format(toDayNumber(date) * DAY_MS);
+
+/** "Jan 10", without the year. */
+export const shortDay = (date: string): string =>
+  formatDay(date, "short").replace(/, \d+$/, "");

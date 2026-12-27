@@ -1,5 +1,5 @@
 import { computeBudget, overspend, type Budget } from "./budget";
-import { formatDay } from "./dates";
+import { shortDay } from "./dates";
 import { comingUp, dueSays } from "./due";
 import { daysShort, spendingReport } from "./insights";
 import { formatMoney } from "./money";
@@ -34,7 +34,7 @@ function tooFast(budget: Budget, average: number): Tip | null {
     safeToday >= 0
       ? `Keep to ${perDay(dailyLimit)}`
       : `From tomorrow, keep to ${perDay(Math.floor(moneyLeft / (daysLeft - 1)))}`;
-  const day = formatDay(until, "short").replace(/, \d+$/, "");
+  const day = shortDay(until);
   return {
     mood: "worried",
     text: `Let's slow down. ${keep} and you'll reach ${day}.`,
