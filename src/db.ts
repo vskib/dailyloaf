@@ -5,6 +5,7 @@ import {
   sameName,
   validateCategory,
 } from "./core/categories";
+import type { Edit } from "./core/corrections";
 import {
   EMPTY_PLAN,
   isBuiltIn,
@@ -386,6 +387,55 @@ export const addTransfer = (fields: TransferFields, fee = 0): Promise<void> =>
 const putBackExpense = (gone: Expense | undefined): Promise<void> =>
   db.transaction("rw", db.expenses, db.settings, async () => {
     if (gone) await db.expenses.put(filed(gone, await ownCategories()));
+  });
+
+/** What an expense was and became. Null where there was none. */
+export interface ExpenseChange {
+  before: Expense | null;
+  after: Expense | null;
+}
+
+export const changeExpense = (id: string, edit: Edit): Promise<ExpenseChange> =>
+  db.transaction("rw", db.expenses, db.settings, async () => {
+    const before = await db.expenses.get(id);
+    if (!before) throw new Error("This expense no longer exists.");
+    const after = filed({ ...before, ...edit }, await ownCategories());
+    await db.expenses.put(after);
+    return { before, after };
+  });
+
+/** All of them or none. */
+export const deleteExpenses = (
+  ids: readonly string[],
+): Promise<ExpenseChange[]> =>
+  db.transaction("rw", db.expenses, async () => {
+    const changes: ExpenseChange[] = [];
+    for (const id of ids) {
+      const before = await db.expenses.get(id);
+      if (!before) throw new Error("This expense no longer exists.");
+      await db.expenses.delete(id);
+      changes.push({ before, after: null });
+    }
+    return changes;
+  });
+
+const FIELDS = ["date", "amount", "category", "note", "wallet"] as const;
+const isSame = (a: Expense | null, b: Expense | null) =>
+  a && b ? FIELDS.every((field) => a[field] === b[field]) : a === b;
+
+/** Takes changes back, unless any of these expenses is no longer as the change left it. Then nothing is touched. */
+export const takeBack = (changes: readonly ExpenseChange[]): Promise<boolean> =>
+  db.transaction("rw", db.expenses, db.settings, async () => {
+    for (const { before, after } of changes) {
+      const now = await db.expenses.get((before ?? after)!.id);
+      if (!isSame(now ?? null, after)) return false;
+    }
+    const own = await ownCategories();
+    for (const { before, after } of changes)
+      await (before
+        ? db.expenses.put(filed(before, own))
+        : db.expenses.delete(after!.id));
+    return true;
   });
 
 /** Undoes a move, along with the fee it recorded. */

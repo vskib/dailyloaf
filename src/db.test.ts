@@ -13,8 +13,10 @@ import {
   addReserve,
   addTransfer,
   addUtang,
+  changeExpense,
   correctWallet,
   deleteExpense,
+  deleteExpenses,
   deleteIncome,
   deleteTransfer,
   getSnapshot,
@@ -27,6 +29,7 @@ import {
   setBillDue,
   setNickname,
   setPlan,
+  takeBack,
   updateCategory,
   updateExpense,
   updateIncome,
@@ -396,5 +399,71 @@ describe("putting back what was deleted", () => {
     expect(parseBackup(createBackup(now, new Date(0)))).toMatchObject({
       ok: true,
     });
+  });
+});
+
+describe("changes made in the chat", () => {
+  const expenses = async () => (await getSnapshot()).expenses;
+  it("changes one and takes it back", async () => {
+    const id = await addExpense({ ...fields, note: "Lunch" });
+    const before = await getSnapshot();
+    const change = await changeExpense(id, { amount: 7000 });
+    expect(change.before).toEqual(before.expenses[0]);
+    expect(await expenses()).toEqual([
+      { ...before.expenses[0]!, amount: 7000 },
+    ]);
+    expect(change.after).toEqual((await expenses())[0]);
+    expect(await takeBack([change])).toBe(true);
+    expect(await getSnapshot()).toEqual(before);
+    expect(await takeBack([change])).toBe(false); // a second tap
+    expect(await getSnapshot()).toEqual(before);
+  });
+  it("cannot change one that is gone", async () =>
+    await expect(changeExpense("gone", { amount: 1 })).rejects.toThrow());
+  it("deletes two together and takes both back", async () => {
+    const added = await addExpenses([fields, { ...fields, amount: 200 }]);
+    const before = await getSnapshot();
+    const changes = await deleteExpenses(added.map((e) => e.id));
+    expect(await expenses()).toEqual([]);
+    expect(await takeBack(changes)).toBe(true);
+    expect(await getSnapshot()).toEqual(before);
+    expect(await takeBack(changes)).toBe(false);
+  });
+  it("a missing one stops the whole deletion", async () => {
+    const id = await addExpense(fields);
+    await expect(deleteExpenses([id, "gone"])).rejects.toThrow();
+    expect(await expenses()).toMatchObject([{ id }]);
+  });
+  it("takes back what was logged", async () => {
+    const added = await addExpenses([fields, fields]);
+    const changes = added.map((after) => ({ before: null, after }));
+    expect(await takeBack(changes)).toBe(true);
+    expect(await expenses()).toEqual([]);
+  });
+  it("leaves what was changed since", async () => {
+    const [one, two] = await addExpenses([fields, fields]);
+    const changes = [
+      await changeExpense(one!.id, { amount: 200 }),
+      await changeExpense(two!.id, { amount: 200 }),
+    ];
+    await updateExpense(two!.id, { ...fields, amount: 300 });
+    const now = await getSnapshot();
+    expect(await takeBack(changes)).toBe(false);
+    expect(await getSnapshot()).toEqual(now); // neither of them
+  });
+  it("one that is back already is not put back over", async () => {
+    const id = await addExpense(fields);
+    const changes = await deleteExpenses([id]);
+    await db.expenses.put({ ...changes[0]!.before!, amount: 999 });
+    expect(await takeBack(changes)).toBe(false);
+    expect(await expenses()).toMatchObject([{ amount: 999 }]);
+  });
+  it("one whose category is gone since comes back under Other", async () => {
+    await addCategory("Laundry", "laundry");
+    const id = await addExpense({ ...fields, category: "Laundry" });
+    const changes = await deleteExpenses([id]);
+    await removeCategory((await getSnapshot()).categories![0]!.id);
+    expect(await takeBack(changes)).toBe(true);
+    expect(await expenses()).toMatchObject([{ id, category: "Other" }]);
   });
 });
