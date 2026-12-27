@@ -228,10 +228,31 @@ const showTabs = async (page) => {
     }
   }
 };
-/** Agrees to replace the records. The message is gone after a few seconds, so this looks for it from before the tap. */
+/** Agrees to replace the records. The message is gone after a few seconds, and a busy computer can look too late. So the page itself
+ *  watches for a new one from before the tap. */
 const replaceRecords = (page) =>
   Promise.all([
-    page.getByText("Backup imported").last().waitFor(),
+    page.evaluate(
+      () =>
+        new Promise((done, fail) => {
+          const watch = new MutationObserver((changes) => {
+            const said = changes
+              .flatMap((c) => [...c.addedNodes])
+              .some((n) => n.textContent.includes("Backup imported"));
+            if (said) stop(done);
+          });
+          const late = setTimeout(
+            () => stop(() => fail(new Error("Never said “Backup imported”"))),
+            8000,
+          );
+          const stop = (then) => {
+            watch.disconnect();
+            clearTimeout(late);
+            then();
+          };
+          watch.observe(document.body, { subtree: true, childList: true });
+        }),
+    ),
     page
       .getByRole("alertdialog")
       .getByRole("button", { name: "Replace" })
@@ -2080,6 +2101,41 @@ const scenarios = {
     await say("change lunch to 66");
     await log.getByText("Changed Lunch from ₱65.00 to ₱66.00.").waitFor();
 
+    // Two lists to choose from: once the newer one is answered, the older one stays closed.
+    for (const i of [0, 1]) {
+      await say("tea 20");
+      await card(/^Tea.*₱20\.00/)
+        .nth(i)
+        .waitFor();
+    }
+    const ask = "Which one should I delete?";
+    const asked = await log.getByText(ask).count();
+    for (const i of [0, 1]) {
+      await say("delete tea");
+      await log
+        .getByText(ask)
+        .nth(asked + i)
+        .waitFor();
+    }
+    const choices = log.getByRole("button", { name: "Tea ₱20.00, today" });
+    assert.equal(await choices.count(), 2, "only the newest can be answered");
+    await choices.first().click();
+    await log.getByText("Deleted Tea, ₱20.00.").waitFor();
+    assert.equal(await choices.count(), 0, "the older list stays closed");
+    // Tapping Undo ends a price that was asked for.
+    await say("dinner");
+    await log.getByText("like “dinner 65”").waitFor();
+    const back = log.getByText("Put back.", { exact: true });
+    const before = await back.count();
+    await undoIt.last().click();
+    await back.nth(before).waitFor();
+    await say("80");
+    await log.getByText("What was the ₱80.00 for?").waitFor();
+    await say("never mind");
+    await log.getByText("Okay, I didn't log anything.").nth(1).waitFor();
+    await say("change lunch to 66");
+    await log.getByText("Lunch is already like that.").waitFor();
+
     await say("blah blah");
     await log.getByText(/^I didn't get that\./).waitFor();
     await chat.locator(".yk-think").first().waitFor();
@@ -3261,6 +3317,7 @@ const scenarios = {
     await editor.getByLabel("Name").fill("Washing");
     await editor.getByRole("button", { name: "Save changes" }).click();
     await list.getByRole("button", { name: "Washing" }).waitFor();
+    await editor.waitFor({ state: "detached" }); // it has a Close button too
     await closeSettings(page);
     assert.equal(await filter.inputValue(), "", "the old name is let go");
     await filter.selectOption("Washing");
@@ -3275,6 +3332,7 @@ const scenarios = {
       .getByRole("button", { name: "Remove" })
       .click();
     await list.waitFor({ state: "detached" });
+    await editor.waitFor({ state: "detached" });
     await closeSettings(page);
     await page.getByRole("button", { name: "Add expense" }).click();
     await sheet.getByRole("radio", { name: "Food" }).waitFor();
