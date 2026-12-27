@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AppData, Expense, Income, Transfer, Wallet } from "./types";
 import {
+  belowZero,
   lastWallet,
   validateTransfer,
   walletBalances,
@@ -119,4 +120,21 @@ it("validateTransfer needs two wallets and enough money", () => {
   ]) {
     expect(validateTransfer(bad, balances).ok).toBe(false);
   }
+});
+
+describe("wallets below zero", () => {
+  const none = { Cash: 0, GCash: 0, Maya: 0, GoTyme: 0, MariBank: 0 };
+
+  it("says nothing when none is", () => {
+    expect(belowZero(none)).toBeNull();
+  });
+  it("names them all", () => {
+    expect(belowZero({ ...none, Cash: -1 })).toBe("Cash is below zero");
+    expect(belowZero({ ...none, Cash: -1, Maya: -500 })).toBe(
+      "Cash and Maya are below zero",
+    );
+    expect(belowZero({ ...none, Cash: -1, GCash: -1, Maya: -1 })).toBe(
+      "Cash, GCash and Maya are below zero",
+    );
+  });
 });

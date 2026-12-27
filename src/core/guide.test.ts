@@ -110,7 +110,7 @@ describe("on Money", () => {
       }),
     ).toMatchObject({
       mood: "worried",
-      text: "Your GCash is below zero. Tap it and enter what it really has.",
+      text: "Your GCash is below zero. Tap your wallet, then GCash, then Fix balance.",
     }));
   it.each([
     ["2026-01-10", "worried", "2 days overdue"],

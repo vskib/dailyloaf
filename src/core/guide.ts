@@ -75,7 +75,7 @@ export function moneySays(data: AppData, today: string): Tip | null {
   if (below)
     return {
       mood: "worried",
-      text: `Your ${below} is below zero. Tap it and enter what it really has.`,
+      text: `Your ${below} is below zero. Tap your wallet, then ${below}, then Fix balance.`,
     };
   const bill = comingUp(setAside).bills[0];
   const due = bill && dueSays(bill.due, today);
