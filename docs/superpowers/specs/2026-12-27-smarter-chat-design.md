@@ -1,6 +1,6 @@
 # A smarter chat: design
 
-**Status:** waiting for approval.
+**Status:** approved.
 
 **Why:** the chat logs well but understands little else. In 41 sample messages it understood all 8 that logged something, but it saved wrong
 expenses ("make it 50" became a ₱50 expense called "Make"), answered other questions than the ones asked ("last month" gave this month), and
