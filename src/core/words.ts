@@ -153,3 +153,32 @@ export function ownFinder(own: readonly CustomCategory[]) {
     inside: find("(?<![\\p{L}\\p{N}])", "(?![\\p{L}\\p{N}])"),
   };
 }
+
+/** Whether a text has this in it, as whole words, one or many: "shoe" and "shoes". */
+export function hasWords(item: string): (text: string) => boolean {
+  const one = item.toLowerCase().replace(/(?<=.{3}[^s])s$/, "");
+  const pattern = new RegExp(
+    `(?<![\\p{L}\\p{N}])${inRegExp(one)}(?:e?s)?(?![\\p{L}\\p{N}])`,
+    "u",
+  );
+  return (text) => pattern.test(text.toLowerCase());
+}
+
+const CATEGORY_WORDS: [BuiltInCategory, string][] = [
+  ["Food", "food|foods|pagkain"],
+  ["Transport", "transport|transportation|pamasahe|commute"],
+  ["School", "school"],
+  ["Load/Data", "load|data|load/data"],
+  ["Boarding", "boarding"],
+  ["Personal", "personal"],
+  ["Other", "other|others"],
+];
+/** The category whose name this is, and not only a word that belongs to one: "food", but not "lunch". */
+export const categoryNamed = (
+  text: string,
+  own: readonly CustomCategory[] = [],
+): Category | undefined =>
+  ownFinder(own).exact(text) ??
+  CATEGORY_WORDS.find(([, words]) =>
+    words.split("|").includes(text.toLowerCase()),
+  )?.[0];

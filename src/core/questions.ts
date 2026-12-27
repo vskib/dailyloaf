@@ -1,6 +1,6 @@
 import { takePeriod, type Period } from "./periods";
-import type { AppData, BuiltInCategory, Category } from "./types";
-import { centavos, findWallets, ownFinder } from "./words";
+import type { AppData, Category } from "./types";
+import { categoryNamed, centavos, findWallets } from "./words";
 
 /** Breaks a question into what is asked, about what, and for which days. Anything it is not sure of is null, because an answer to
  *  another question is worse than none. */
@@ -88,24 +88,12 @@ const strip = (text: string) => {
   return words.join(" ");
 };
 
-const CATEGORY_WORDS: [BuiltInCategory, string][] = [
-  ["Food", "food|foods|pagkain"],
-  ["Transport", "transport|transportation|pamasahe|commute"],
-  ["School", "school"],
-  ["Load/Data", "load|data|load/data"],
-  ["Boarding", "boarding"],
-  ["Personal", "personal"],
-  ["Other", "other|others"],
-];
-
 /** Null when nothing is named. */
 function readThing(text: string, data: AppData): About | "two" | null {
   const thing = strip(text);
   if (!thing) return null;
   // Removed ones too, because old expenses still use them.
-  const category =
-    ownFinder(data.categories ?? []).exact(thing) ??
-    CATEGORY_WORDS.find(([, words]) => words.split("|").includes(thing))?.[0];
+  const category = categoryNamed(thing, data.categories);
   if (category) return { category };
   const logged = data.expenses.some((e) =>
     e.note.toLowerCase().includes(thing),

@@ -16,7 +16,7 @@ import { almost } from "./phrases";
 import type { About, Question } from "./questions";
 import type { AppData, Expense, Wallet } from "./types";
 import { walletBalances } from "./wallets";
-import { inRegExp } from "./words";
+import { hasWords } from "./words";
 
 /** What the cat says to a question. The numbers come from the same math as the other pages, so the two never disagree. */
 export interface Reply {
@@ -42,15 +42,6 @@ export function statusReply(
   };
 }
 
-/** Whether a name has this in it, as whole words, one or many: "shoe" and "shoes". */
-function hasWords(item: string) {
-  const one = item.toLowerCase().replace(/(?<=.{3}[^s])s$/, "");
-  const pattern = new RegExp(
-    `(?<![\\p{L}\\p{N}])${inRegExp(one)}(?:e?s)?(?![\\p{L}\\p{N}])`,
-    "u",
-  );
-  return ({ note }: Expense) => pattern.test(note.toLowerCase());
-}
 /** One typing slip away, for a single longer word. */
 const hasAlmost =
   (item: string) =>
@@ -67,12 +58,13 @@ export function matching(
   { from, to }: Period,
   about?: About,
 ): Expense[] {
-  const inside = expenses.filter((e) => e.date >= from && e.date <= to);
-  if (!about) return inside;
+  const during = expenses.filter((e) => e.date >= from && e.date <= to);
+  if (!about) return during;
   if ("category" in about)
-    return inside.filter((e) => e.category === about.category);
-  const exact = hasWords(about.item);
-  return inside.filter(expenses.some(exact) ? exact : hasAlmost(about.item));
+    return during.filter((e) => e.category === about.category);
+  const inside = hasWords(about.item);
+  const exact = ({ note }: Expense) => inside(note);
+  return during.filter(expenses.some(exact) ? exact : hasAlmost(about.item));
 }
 
 const onThing = (about?: About) =>
