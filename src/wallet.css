@@ -317,6 +317,15 @@
     margin-top: 8px;
   }
 }
+/* A phone held sideways has no room for the number pad, so all of the form scrolls. */
+@media (max-height: 520px) {
+  .wallet-pad {
+    overflow-y: auto;
+  }
+  .wallet-pad form {
+    flex: none;
+  }
+}
 @media (max-width: 350px) {
   .wallet-face > :first-child {
     width: 34px;

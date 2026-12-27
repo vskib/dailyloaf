@@ -602,6 +602,12 @@ async function walletOn(name, width, height, scheme) {
   await sheet.getByText("Enter an amount.").waitFor();
   await page.waitForTimeout(700);
   assert.deepEqual(await wrong(), [], `the chosen card at ${at}`);
+  assert.ok(
+    await onOneLine(
+      page.locator("[data-card=Cash] .wallet-holds > :last-child"),
+    ),
+    `the balance of the chosen card takes two lines at ${at}`,
+  );
   assert.deepEqual(await covered(), [], `with an error at ${at}`);
   await shot(page, `${picture}-error`);
   await type(page, "9999999");
@@ -2923,8 +2929,29 @@ const scenarios = {
       await sheet.getByRole("button", { name: "Delete last digit" }).click();
     await type(page, "850");
     await shot(page, "84-wallet-fix");
+    const seen = page.evaluate(
+      () =>
+        new Promise((done) => {
+          const titles = new Set();
+          const look = () => {
+            const open = document.querySelector("[role=dialog]");
+            if (!open) return done([...titles]);
+            const pad = open.querySelector("[data-wallet-pad]");
+            titles.add(
+              `${open.querySelector("h2").textContent} ${pad.querySelector("[type=submit]").textContent}`,
+            );
+            requestAnimationFrame(look);
+          };
+          look();
+        }),
+    );
     await sheet.getByRole("button", { name: "Update balance" }).click();
     await gone();
+    assert.deepEqual(
+      await seen,
+      ["How much is in GCash? Update balance"],
+      "the form stays the same while it goes away",
+    );
     await page.getByText("GCash updated").waitFor();
     await total("₱1,850.00");
 
@@ -3094,6 +3121,14 @@ const scenarios = {
       await page.getByTestId("wallet-total").innerText(),
       "₱1,005.00",
     );
+
+    // Held sideways there is too little height for the form, so it scrolls.
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.getByRole("button", { name: "Open your wallet" }).click();
+    await pickCard(page, "Maya");
+    await type(page, "5");
+    await sheet.getByRole("button", { name: "Add money" }).click();
+    await sheet.waitFor({ state: "detached" });
     await context.close();
     await server.stop();
   },
@@ -3111,6 +3146,16 @@ const scenarios = {
     await load(page, plan, []);
     await tab(page, "Money");
     const sheet = page.getByRole("dialog");
+    // The rows of the Dashboard still ask for the balance directly.
+    await tab(page, "Dashboard");
+    await page.getByRole("button", { name: /^GCash/ }).click();
+    await page.getByRole("dialog", { name: "How much is in GCash?" }).waitFor();
+    await type(page, "850");
+    await sheet.getByRole("button", { name: "Update balance" }).click();
+    await sheet.waitFor({ state: "hidden" });
+    await page.getByRole("button", { name: /^GCash.*₱850\.00/ }).waitFor();
+    await tab(page, "Money");
+
     // Every wallet's name fits its button in the forms.
     for (const width of [320, 360, 390]) {
       await page.setViewportSize({ width, height: 700 });

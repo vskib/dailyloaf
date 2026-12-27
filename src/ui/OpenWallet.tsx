@@ -56,6 +56,8 @@ export function OpenWallet({
   const calm = useReducedMotion() ?? false;
   const toast = useToast();
   const [stage, setStage] = useState<Stage>("start");
+  /** The stage it is closed from, whose title and form stay while they go away. */
+  const [last, setLast] = useState<Stage>("cards");
   const [home, setHome] = useState(findHome);
   const [chosen, setChosen] = useState<Wallet>();
   const [draft, setDraft] = useState(() => moneyDraft(waiting));
@@ -75,6 +77,7 @@ export function OpenWallet({
   };
   const tooSoon = () => performance.now() - since.current < DOUBLE_TAP_MS;
   const shut = () => {
+    setLast(stage);
     setHome(findHome());
     go("end");
   };
@@ -123,10 +126,11 @@ export function OpenWallet({
   }, [stage]);
 
   const balances = walletBalances(data, today);
+  const says = stage === "end" ? last : stage;
   const title =
-    stage === "balance"
+    says === "balance"
       ? `How much is in ${chosen}?`
-      : stage === "amount"
+      : says === "amount"
         ? `Add money to ${chosen}`
         : "Where does it go?";
   const { sheet } = swipe;
@@ -209,7 +213,7 @@ export function OpenWallet({
               <span className="h-1 w-9 rounded-full bg-line" />
             </div>
             {chosen &&
-              (stage === "balance" ? (
+              (says === "balance" ? (
                 <BalanceBody
                   wallet={chosen}
                   data={data}
