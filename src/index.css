@@ -274,7 +274,7 @@
 }
 .update-peek .blink {
   transform-origin: 0 0;
-  animation: yk-blink 3.2s 1.2s infinite;
+  animation: peek-blink 3.2s 1.2s infinite;
 }
 .update-peek .gaze {
   animation: peek-gaze 4.6s 1.2s ease-in-out infinite;
@@ -305,6 +305,17 @@
     transform: scale(0.7, 0);
   }
 }
+@keyframes peek-blink {
+  0%,
+  40%,
+  46%,
+  100% {
+    transform: none;
+  }
+  43% {
+    transform: scaleY(0.08);
+  }
+}
 @keyframes peek-gaze {
   0%,
   12%,
@@ -322,11 +333,27 @@
   }
 }
 
+/* The cats. Origins are in the drawing's own units. Each mood is one short performance on one clock (--t): wind up, act, overshoot, settle, rest.
+   The body leads, the head follows, ears and tail arrive last. A mood only says which part plays what.
+   Moods move parts with transform. Breathing and entrances use scale and rotate, so the two add up. */
 .yk {
   overflow: visible;
+  --t: 9s;
+  --breathe: yk-breathe 3s ease-in-out infinite;
+  --body: none;
+  --head: none;
+  --tail: none;
+  --ear-l: none;
+  --ear-r: none;
+  --gaze: none;
+  --hand: none;
+  --arm: none;
+  --tap: none;
+  --shadow: none;
+  --eyes: none;
+  --pleased: none;
+  --blink: yk-blink 4.5s infinite;
 }
-/* Yuki. Origins are in the drawing's own units. Every loop starts and ends at rest, so the pose still reads with
-   motion turned off. */
 .yk g {
   transform-box: view-box;
 }
@@ -335,7 +362,7 @@
 .yk .yk-say {
   opacity: 0;
 }
-/* The marks beside Yuki are black, which does not show on the dark theme's cards. */
+[data-theme="dark"] .yk-on-card .yk-extras .yk-z path,
 [data-theme="dark"] .yk-on-card .yk-extras > * > path:not([fill^="#"]) {
   stroke: var(--c-ink);
 }
@@ -343,7 +370,8 @@
   fill: var(--c-ink);
 }
 /* On a badge. */
-.yk-still g {
+.yk-still g,
+.yk-still path {
   animation: none !important;
 }
 .yk-look {
@@ -353,161 +381,982 @@
   );
   transition: transform 160ms ease-out;
 }
-.yk-shadow,
-.yk-body {
+.yk-shadow {
   transform-origin: 360px 916px;
+  animation: var(--shadow);
 }
 .yk-body {
-  animation: yk-breathe 3.6s ease-in-out infinite;
+  transform-origin: 360px 916px;
+  animation: var(--breathe), var(--body);
 }
 .yk-head {
   transform-origin: 360px 530px;
-  animation: yk-sway 6s ease-in-out infinite;
+  animation: var(--head);
 }
 .yk-tail {
   transform-origin: 165px 706px;
-  animation: yk-tail 3.6s ease-in-out infinite;
+  animation:
+    yk-in-tail 0.8s ease-out,
+    var(--tail);
 }
 .yk-ear-l {
   transform-origin: 220px 390px;
-  animation: yk-ear 5s infinite;
+  animation:
+    yk-in-ear-l 0.7s ease-out,
+    var(--ear-l);
 }
 .yk-ear-r {
   transform-origin: 480px 260px;
-  animation: yk-ear 6.4s infinite reverse;
+  animation:
+    yk-in-ear-r 0.7s ease-out,
+    var(--ear-r);
 }
-.yk-whisk {
-  transform-origin: 530px 426px;
-  animation: yk-whisk 5s infinite;
+.yk-gaze {
+  animation: var(--gaze);
+}
+.yk-eyes {
+  transform-origin: 410px 405px;
+  animation: var(--eyes);
+}
+.yk-pleased {
+  animation: var(--pleased);
 }
 .yk .yk-blink {
   transform-origin: 0 0;
-  animation: yk-blink 5.6s infinite;
+  animation: var(--blink);
 }
-.yk-tap {
-  transform-origin: 180px 1035px;
-  animation: yk-tap 3s ease-in-out infinite;
-}
-.yk-foot {
-  transform-origin: 480px 866px;
+.yk-whisk {
+  transform-origin: 530px 426px;
+  animation: yk-whisk var(--t) infinite;
 }
 .yk-hand {
   transform-origin: 556px 548px;
-  animation: yk-hand 4.8s ease-in-out infinite;
+  animation: var(--hand);
 }
-.yk-n2 {
-  animation-delay: -0.8s !important;
+.yk-tap {
+  transform-origin: 180px 1035px;
+  animation: var(--tap);
 }
-.yk-n3 {
-  animation-delay: -1.6s !important;
+.yk-forearm {
+  animation: var(--arm);
 }
 
-/* Cool: lounges, taps a foot and slowly looks the other way. */
-.yk-cool .yk-gaze {
-  animation: yk-side-eye 6s ease-in-out infinite;
+/* Arriving in a new mood: drops in, squashes, and the ears and tail catch up. */
+.yk-in {
+  transform-origin: 50% 100%;
+  animation: yk-in 0.62s;
 }
-.yk-cool .yk-foot {
-  animation: yk-foot 4.2s ease-in-out infinite;
+
+/* Cool: side-eye, then a slow "sup" with the chin, and four taps of the foot. */
+.yk-cool {
+  --head: yk-cool-head var(--t) ease-in-out infinite;
+  --tail: yk-cool-tail var(--t) ease-in-out infinite;
+  --gaze: yk-cool-gaze var(--t) ease-in-out infinite;
+  --ear-l: yk-cool-ear-l var(--t) ease-in-out infinite;
+  --ear-r: yk-cool-ear-r var(--t) ease-in-out infinite;
+  --tap: yk-cool-tap var(--t) ease-in-out infinite;
+  --hand: yk-cool-hand var(--t) ease-in-out infinite;
+  --body: yk-cool-body var(--t) ease-in-out infinite;
+  --blink: yk-cool-blink var(--t) infinite;
 }
-/* Asleep: slow breaths; the head sinks, then catches itself. */
-.yk-asleep .yk-body {
-  animation: yk-sleep 4.6s ease-in-out infinite;
+@keyframes yk-cool-gaze {
+  0%,
+  36%,
+  100% {
+    transform: none;
+  }
+  4%,
+  31% {
+    transform: translateX(-36px);
+  }
 }
-.yk-asleep .yk-head {
-  animation: yk-nod 4.6s ease-in-out infinite;
+@keyframes yk-cool-blink {
+  0%,
+  4%,
+  32%,
+  36%,
+  72%,
+  76%,
+  100% {
+    transform: none;
+  }
+  2%,
+  34%,
+  74% {
+    transform: scaleY(0.08);
+  }
 }
-.yk-asleep .yk-tap,
-.yk-asleep .yk-hand {
-  animation: none;
+@keyframes yk-cool-head {
+  0%,
+  2%,
+  42%,
+  46%,
+  60%,
+  100% {
+    transform: none;
+  }
+  5% {
+    transform: rotate(2.5deg);
+  }
+  12% {
+    transform: rotate(-9deg) translateX(-6px);
+  }
+  16%,
+  32% {
+    transform: rotate(-7deg) translateX(-5px);
+  }
+  38% {
+    transform: rotate(3deg);
+  }
+  49% {
+    transform: rotate(5deg) translateY(9px);
+  }
+  53%,
+  55% {
+    transform: rotate(-9deg) translateY(-7px);
+  }
 }
-.yk-z {
-  animation: yk-z 2.4s ease-out infinite;
+@keyframes yk-cool-body {
+  0%,
+  4%,
+  42%,
+  46%,
+  60%,
+  100% {
+    transform: none;
+  }
+  13%,
+  32% {
+    transform: rotate(-1.4deg);
+  }
+  49% {
+    transform: scale(1.012, 0.984);
+  }
+  54% {
+    transform: scale(0.992, 1.014);
+  }
 }
-/* Happy: flips a peso, follows it up and catches it. */
-.yk-happy .yk-forearm {
-  animation: yk-toss-arm 2.2s infinite;
+@keyframes yk-cool-tail {
+  0%,
+  5%,
+  88%,
+  100% {
+    transform: none;
+  }
+  10% {
+    transform: rotate(5deg);
+  }
+  20% {
+    transform: rotate(-17deg);
+  }
+  28% {
+    transform: rotate(-7deg);
+  }
+  35% {
+    transform: rotate(-15deg);
+  }
+  46% {
+    transform: rotate(6deg);
+  }
+  58% {
+    transform: rotate(-13deg);
+  }
+  68% {
+    transform: rotate(3deg);
+  }
+  78% {
+    transform: rotate(-6deg);
+  }
 }
-.yk-happy .yk-head {
-  animation: yk-toss-head 2.2s ease-in-out infinite;
+@keyframes yk-cool-ear-l {
+  0%,
+  10%,
+  24%,
+  27%,
+  51%,
+  60%,
+  100% {
+    transform: none;
+  }
+  15% {
+    transform: rotate(9deg);
+  }
+  25.5% {
+    transform: rotate(-13deg);
+  }
+  55% {
+    transform: rotate(10deg);
+  }
 }
-.yk-happy .yk-body {
-  animation-duration: 2.2s;
+@keyframes yk-cool-ear-r {
+  0%,
+  10%,
+  51%,
+  60%,
+  80%,
+  85%,
+  100% {
+    transform: none;
+  }
+  15% {
+    transform: rotate(8deg);
+  }
+  55% {
+    transform: rotate(9deg);
+  }
+  81.5% {
+    transform: rotate(12deg);
+  }
+  83.5% {
+    transform: rotate(-5deg);
+  }
 }
-.yk-coin {
-  animation: yk-toss 2.2s infinite;
+@keyframes yk-cool-tap {
+  0%,
+  61%,
+  66%,
+  71%,
+  76%,
+  81%,
+  100% {
+    transform: none;
+  }
+  63.5%,
+  68.5%,
+  73.5%,
+  78.5% {
+    transform: rotate(-7deg);
+  }
+}
+@keyframes yk-cool-hand {
+  0%,
+  61%,
+  71%,
+  81%,
+  100% {
+    transform: none;
+  }
+  66%,
+  76% {
+    transform: rotate(-4deg);
+  }
+}
+
+/* Happy: crouches, flings the peso, watches it spin, catches it and wags. The coin turns with the arm until it is let go. */
+.yk-happy {
+  --t: 4s;
+  --breathe: yk-breathe 2s ease-in-out infinite;
+  --body: yk-happy-body var(--t) ease-in-out infinite;
+  --head: yk-happy-head var(--t) ease-in-out infinite;
+  --tail: yk-happy-tail var(--t) ease-in-out infinite;
+  --ear-l: yk-happy-ear-l var(--t) ease-in-out infinite;
+  --ear-r: yk-happy-ear-r var(--t) ease-in-out infinite;
+  --arm: yk-happy-arm var(--t) ease-in-out infinite;
+}
+.yk-happy .yk-coin {
+  transform-origin: 568px 600px !important;
+  animation:
+    yk-happy-arm var(--t) ease-in-out infinite,
+    yk-happy-coin var(--t) infinite;
 }
 .yk .yk-flip {
   transform-origin: 0 0;
-  animation: yk-flip 2.2s linear infinite;
+  animation: yk-happy-flip var(--t) linear infinite;
 }
-/* Alert: a startled hop, then a look to each side. */
-.yk-alert .yk-body {
-  animation: yk-startle 4s infinite;
+@keyframes yk-happy-body {
+  0%,
+  23.8%,
+  40.6%,
+  61.6%,
+  100% {
+    transform: none;
+  }
+  6.3% {
+    transform: scale(1.05, 0.92);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  12.6% {
+    transform: translateY(-16px) scale(0.96, 1.055);
+  }
+  18.9% {
+    transform: scale(1.018, 0.98);
+  }
+  45.5% {
+    transform: scale(1.045, 0.93);
+  }
+  51.1% {
+    transform: translateY(-9px) scale(0.98, 1.03);
+  }
+  56.7% {
+    transform: scale(1.012, 0.986);
+  }
 }
-.yk-alert .yk-gaze {
-  animation: yk-check 4s ease-in-out infinite;
+@keyframes yk-happy-arm {
+  0%,
+  25.2%,
+  42%,
+  60.2%,
+  100% {
+    rotate: 0deg;
+  }
+  6.3% {
+    rotate: 17deg;
+    animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1);
+  }
+  11.9% {
+    rotate: -15deg;
+  }
+  18.9% {
+    rotate: 4deg;
+  }
+  46.2% {
+    rotate: 13deg;
+  }
+  52.5% {
+    rotate: -5deg;
+  }
 }
-.yk-bang {
-  animation: yk-bang 4s infinite;
+@keyframes yk-happy-coin {
+  0%,
+  10.5% {
+    translate: 0 0;
+    animation-timing-function: cubic-bezier(0.15, 0.7, 0.45, 1);
+  }
+  26.6% {
+    translate: 10px -240px;
+    animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.35);
+  }
+  42.7%,
+  100% {
+    translate: 0 0;
+  }
 }
-/* Worried: the wallet is empty, except for a moth. */
-.yk-worried .yk-body {
-  animation: yk-sob 1.8s ease-in-out infinite;
+@keyframes yk-happy-flip {
+  0%,
+  10.5%,
+  16.8%,
+  23.1%,
+  29.4%,
+  35.7%,
+  42%,
+  100% {
+    transform: none;
+  }
+  13.65%,
+  19.95%,
+  26.25%,
+  32.55%,
+  38.85% {
+    transform: scaleX(0.06);
+  }
 }
-.yk-worried .yk-ear-l {
-  animation: none;
-  transform: rotate(-24deg);
+@keyframes yk-happy-head {
+  0%,
+  70%,
+  100% {
+    transform: none;
+  }
+  7% {
+    transform: translateY(10px) rotate(5deg);
+  }
+  14% {
+    transform: translateY(-4px) rotate(-8deg);
+  }
+  28% {
+    transform: rotate(-12deg);
+  }
+  40.6% {
+    transform: rotate(-3deg);
+  }
+  46.9% {
+    transform: translateY(14px) rotate(7deg);
+  }
+  53.2% {
+    transform: translateY(-6px) rotate(-5deg);
+  }
+  60.2% {
+    transform: rotate(3deg);
+  }
 }
-.yk-worried .yk-ear-r {
-  animation: none;
-  transform: rotate(20deg);
+@keyframes yk-happy-ear-l {
+  0%,
+  23.8%,
+  42%,
+  64.4%,
+  100% {
+    transform: none;
+  }
+  8.4% {
+    transform: rotate(9deg);
+  }
+  15.4% {
+    transform: rotate(-15deg);
+  }
+  49% {
+    transform: rotate(-14deg);
+  }
+  56% {
+    transform: rotate(9deg);
+  }
 }
-.yk-tear {
-  animation: yk-tear 1.8s ease-in infinite;
+@keyframes yk-happy-ear-r {
+  0%,
+  23.8%,
+  42%,
+  64.4%,
+  100% {
+    transform: none;
+  }
+  8.4% {
+    transform: rotate(-9deg);
+  }
+  15.4% {
+    transform: rotate(14deg);
+  }
+  49% {
+    transform: rotate(15deg);
+  }
+  56% {
+    transform: rotate(-8deg);
+  }
 }
-.yk-wallet {
-  animation: yk-wallet 1.8s ease-in-out infinite;
+@keyframes yk-happy-tail {
+  0%,
+  70%,
+  100% {
+    transform: none;
+  }
+  8.4% {
+    transform: rotate(8deg);
+  }
+  16.8%,
+  35% {
+    transform: rotate(-14deg);
+  }
+  46.2% {
+    transform: rotate(6deg);
+  }
+  51.8% {
+    transform: rotate(-16deg);
+  }
+  57.4% {
+    transform: rotate(6deg);
+  }
+  63% {
+    transform: rotate(-10deg);
+  }
 }
-.yk-moth {
-  animation: yk-moth 3.2s ease-in-out infinite;
+
+/* Love: offers the heart, which pumps twice, and sways into it. */
+.yk-love {
+  --t: 3.2s;
+  --body: yk-love-body var(--t) ease-in-out infinite;
+  --head: yk-love-head var(--t) ease-in-out infinite;
+  --tail: yk-love-tail var(--t) ease-in-out infinite;
+  --ear-l: yk-love-ear-l var(--t) ease-in-out infinite;
+  --ear-r: yk-love-ear-r var(--t) ease-in-out infinite;
+  --arm: yk-love-arm var(--t) ease-in-out infinite;
 }
-.yk-wave .yk-forearm {
-  animation: yk-wave 2.8s ease-in-out infinite;
+.yk-love .yk-beat {
+  transform-origin: 568px 600px !important;
+  animation: yk-love-arm var(--t) ease-in-out infinite;
 }
-.yk-swish {
-  animation: yk-swish 2.8s ease-in-out infinite;
+.yk-love .yk-beat path {
+  animation: yk-love-pump var(--t) ease-in-out infinite;
 }
-.yk-love .yk-head {
-  animation: yk-nuzzle 2.4s ease-in-out infinite;
+.yk-love .yk-hearts {
+  opacity: 1;
 }
-.yk-beat {
-  animation: yk-beat 1.2s ease-in-out infinite;
+/* Only while they move, so the still pose has just the one heart. */
+.yk-love .yk-heart {
+  opacity: 0;
+}
+/* It would float in front of the heart in the paw. */
+.yk-love .yk-n3 {
+  visibility: hidden;
 }
 .yk-heart {
-  animation: yk-heart 2.4s ease-out infinite;
+  animation: yk-heart 3.2s ease-out infinite;
+}
+.yk-n2 {
+  animation-delay: -1.05s !important;
+}
+.yk-n3 {
+  animation-delay: -2.1s !important;
+}
+@keyframes yk-heart {
+  0% {
+    opacity: 0;
+    transform: translateY(40px) scale(0.3) rotate(-12deg);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(14px) scale(0.9) rotate(9deg);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(-14px) scale(1) rotate(-7deg);
+  }
+  85%,
+  100% {
+    opacity: 0;
+    transform: translateY(-72px) scale(1.1) rotate(8deg);
+  }
+}
+@keyframes yk-love-arm {
+  0%,
+  84%,
+  100% {
+    rotate: 0deg;
+  }
+  10% {
+    rotate: -9deg;
+  }
+  24% {
+    rotate: 14deg;
+  }
+  34%,
+  54% {
+    rotate: 10deg;
+  }
+  70% {
+    rotate: -4deg;
+  }
+}
+@keyframes yk-love-pump {
+  0%,
+  22%,
+  58%,
+  100% {
+    transform: none;
+  }
+  27% {
+    transform: scale(1.3);
+  }
+  33% {
+    transform: scale(0.94);
+  }
+  38% {
+    transform: scale(1.36);
+  }
+  47% {
+    transform: scale(0.97);
+  }
+}
+@keyframes yk-love-body {
+  0%,
+  86%,
+  100% {
+    transform: none;
+  }
+  10% {
+    transform: rotate(-2deg) scale(1.015, 0.98);
+  }
+  25% {
+    transform: rotate(2.4deg) translateY(-5px) scale(0.985, 1.022);
+  }
+  38% {
+    transform: rotate(1.6deg);
+  }
+  52% {
+    transform: rotate(-2.2deg);
+  }
+  68% {
+    transform: rotate(1.4deg);
+  }
+}
+@keyframes yk-love-head {
+  0%,
+  92%,
+  100% {
+    transform: none;
+  }
+  12% {
+    transform: rotate(-6deg) translateY(8px);
+  }
+  28% {
+    transform: rotate(9deg) translateY(4px);
+  }
+  42% {
+    transform: rotate(8deg) translateY(9px);
+  }
+  58% {
+    transform: rotate(-8deg) translateY(9px);
+  }
+  74% {
+    transform: rotate(5deg) translateY(4px);
+  }
+}
+@keyframes yk-love-tail {
+  0%,
+  100% {
+    transform: none;
+  }
+  18% {
+    transform: rotate(-15deg);
+  }
+  34% {
+    transform: rotate(6deg);
+  }
+  50% {
+    transform: rotate(-15deg);
+  }
+  66% {
+    transform: rotate(5deg);
+  }
+  82% {
+    transform: rotate(-8deg);
+  }
+}
+@keyframes yk-love-ear-l {
+  0%,
+  14%,
+  80%,
+  100% {
+    transform: none;
+  }
+  32%,
+  56% {
+    transform: rotate(-12deg);
+  }
+  44% {
+    transform: rotate(-5deg);
+  }
+}
+@keyframes yk-love-ear-r {
+  0%,
+  14%,
+  80%,
+  100% {
+    transform: none;
+  }
+  32%,
+  56% {
+    transform: rotate(12deg);
+  }
+  44% {
+    transform: rotate(5deg);
+  }
+}
+
+/* Wave: winds up, swings the whole forearm and squints a smile. */
+.yk-wave {
+  --t: 3.6s;
+  --body: yk-wave-body var(--t) ease-in-out infinite;
+  --head: yk-wave-head var(--t) ease-in-out infinite;
+  --tail: yk-wave-tail var(--t) ease-in-out infinite;
+  --ear-l: yk-love-ear-l var(--t) ease-in-out infinite;
+  --ear-r: yk-love-ear-r var(--t) ease-in-out infinite;
+  --arm: yk-wave-arm var(--t) ease-in-out infinite;
+  --eyes: yk-wave-eyes var(--t) infinite;
+  --pleased: yk-wave-pleased var(--t) infinite;
+  --blink: none;
+}
+.yk-swish {
+  animation: yk-wave-swish var(--t) ease-in-out infinite;
+}
+@keyframes yk-wave-arm {
+  0%,
+  70%,
+  100% {
+    transform: none;
+  }
+  7% {
+    transform: rotate(20deg);
+  }
+  15% {
+    transform: rotate(-20deg);
+  }
+  24% {
+    transform: rotate(18deg);
+  }
+  33% {
+    transform: rotate(-20deg);
+  }
+  42% {
+    transform: rotate(16deg);
+  }
+  51% {
+    transform: rotate(-13deg);
+  }
+  61% {
+    transform: rotate(5deg);
+  }
+}
+@keyframes yk-wave-body {
+  0%,
+  70%,
+  100% {
+    transform: none;
+  }
+  7% {
+    transform: scale(1.035, 0.945);
+  }
+  15% {
+    transform: translateY(-14px) rotate(-1.8deg) scale(0.98, 1.035);
+  }
+  24% {
+    transform: rotate(1.2deg) scale(1.01, 0.985);
+  }
+  33% {
+    transform: rotate(-1.6deg);
+  }
+  42% {
+    transform: rotate(1deg);
+  }
+  51% {
+    transform: rotate(-1deg);
+  }
+}
+@keyframes yk-wave-head {
+  0%,
+  74%,
+  100% {
+    transform: none;
+  }
+  8% {
+    transform: translateY(8px) rotate(4deg);
+  }
+  18% {
+    transform: translateY(-4px) rotate(-10deg);
+  }
+  36%,
+  50% {
+    transform: rotate(-8deg);
+  }
+  64% {
+    transform: rotate(3deg);
+  }
+}
+@keyframes yk-wave-tail {
+  0%,
+  86%,
+  100% {
+    transform: none;
+  }
+  12% {
+    transform: rotate(7deg);
+  }
+  24% {
+    transform: rotate(-15deg);
+  }
+  38% {
+    transform: rotate(3deg);
+  }
+  52% {
+    transform: rotate(-13deg);
+  }
+  70% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes yk-wave-eyes {
+  0%,
+  14%,
+  60%,
+  100% {
+    opacity: 1;
+  }
+  14.1%,
+  59.9% {
+    opacity: 0;
+  }
+}
+@keyframes yk-wave-pleased {
+  0%,
+  14%,
+  60%,
+  100% {
+    opacity: 0;
+  }
+  14.1%,
+  59.9% {
+    opacity: 1;
+  }
+}
+@keyframes yk-wave-swish {
+  0%,
+  15%,
+  33%,
+  51%,
+  100% {
+    opacity: 0.2;
+  }
+  24%,
+  42% {
+    opacity: 1;
+  }
+}
+
+/* Think: looks up and leans into the paw, taps the chin twice, then tries the other side. The arm turns around the neck, with the head. */
+.yk-think {
+  --t: 5.6s;
+  --breathe: yk-breathe 2.8s ease-in-out infinite;
+  --head: yk-think-lean var(--t) ease-in-out infinite;
+  --arm:
+    yk-think-lean var(--t) ease-in-out infinite,
+    yk-think-tap var(--t) ease-in-out infinite;
+  --tail: yk-think-tail var(--t) ease-in-out infinite;
+  --gaze: yk-think-gaze var(--t) ease-in-out infinite;
+  --ear-l: yk-think-ear var(--t) ease-in-out infinite;
+  --blink: yk-think-blink var(--t) infinite;
 }
 .yk-think .yk-forearm {
-  animation: yk-rub 2.6s ease-in-out infinite;
-}
-.yk-think .yk-gaze {
-  animation: yk-ponder 5.2s ease-in-out infinite;
+  transform-origin: 360px 530px !important;
 }
 .yk-ask {
-  animation: yk-ask 2.6s ease-in-out infinite;
+  animation: yk-think-ask var(--t) ease-in-out infinite;
 }
-/* Listen: leans in with both ears up, while the sound comes to the ear. */
-.yk-listen .yk-body {
-  animation: yk-lean 2.4s ease-in-out infinite;
+@keyframes yk-think-lean {
+  0%,
+  92%,
+  100% {
+    rotate: 0deg;
+  }
+  5% {
+    rotate: 2deg;
+  }
+  13% {
+    rotate: -7deg;
+  }
+  18%,
+  42% {
+    rotate: -5.5deg;
+  }
+  56% {
+    rotate: 6deg;
+  }
+  61%,
+  80% {
+    rotate: 4.5deg;
+  }
 }
-.yk-listen .yk-ear-l {
-  animation: yk-perk-l 1.2s ease-in-out infinite;
+@keyframes yk-think-tap {
+  0%,
+  20%,
+  27%,
+  34%,
+  100% {
+    transform: none;
+  }
+  23.5%,
+  30.5% {
+    transform: rotate(5deg);
+  }
 }
-.yk-listen .yk-ear-r {
-  animation: yk-perk-r 1.2s ease-in-out infinite;
+@keyframes yk-think-gaze {
+  0%,
+  88%,
+  100% {
+    transform: none;
+  }
+  6%,
+  42% {
+    transform: translate(20px, -16px);
+  }
+  51%,
+  80% {
+    transform: translate(-32px, -10px);
+  }
+}
+@keyframes yk-think-blink {
+  0%,
+  3%,
+  7%,
+  44%,
+  50%,
+  84%,
+  88%,
+  100% {
+    transform: none;
+  }
+  5%,
+  47%,
+  86% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes yk-think-tail {
+  0%,
+  100% {
+    transform: none;
+  }
+  15% {
+    transform: rotate(-12deg);
+  }
+  30% {
+    transform: rotate(-4deg);
+  }
+  45% {
+    transform: rotate(-13deg);
+  }
+  62% {
+    transform: rotate(5deg);
+  }
+  78% {
+    transform: rotate(-9deg);
+  }
+}
+@keyframes yk-think-ear {
+  0%,
+  62%,
+  72%,
+  100% {
+    transform: none;
+  }
+  64%,
+  68% {
+    transform: rotate(-14deg);
+  }
+  66%,
+  70% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes yk-think-ask {
+  0%,
+  40%,
+  94%,
+  100% {
+    transform: none;
+  }
+  6% {
+    transform: scale(0.8) rotate(-8deg);
+  }
+  13% {
+    transform: translateY(-16px) scale(1.14) rotate(12deg);
+  }
+  22% {
+    transform: translateY(3px) rotate(-7deg);
+  }
+  31% {
+    transform: rotate(4deg);
+  }
+  56% {
+    transform: translateY(-9px) rotate(-14deg);
+  }
+  70% {
+    transform: rotate(9deg);
+  }
+  82% {
+    transform: rotate(-4deg);
+  }
+}
+
+/* Listen: leans in, cocks the head, swivels one ear at a time and nods twice. */
+.yk-listen {
+  --t: 3.6s;
+  --breathe: none;
+  --body: yk-listen-body var(--t) ease-in-out infinite;
+  --head: yk-listen-head var(--t) ease-in-out infinite;
+  --tail: yk-listen-tail var(--t) ease-in-out infinite;
+  --ear-l: yk-listen-ear-l var(--t) ease-in-out infinite;
+  --ear-r: yk-listen-ear-r var(--t) ease-in-out infinite;
+  --blink: yk-blink 3.6s infinite;
 }
 .yk-sound {
   opacity: 0.75;
-  animation: yk-sound 1.2s ease-out infinite;
+  animation: yk-listen-sound 1.2s ease-out infinite;
 }
 .yk-s2 {
   animation-delay: -0.2s;
@@ -515,352 +1364,597 @@
 .yk-s3 {
   animation-delay: -0.4s;
 }
-.yk-typing .yk-listen .yk-extras {
-  opacity: 0;
-}
-.yk-typing .yk-listen .yk-gaze {
-  transform: translate(4px, 11px);
-}
-/* Talking, in any mood. */
-.yk-talking .yk .yk-mouth {
-  opacity: 0;
-}
-.yk-talking .yk .yk-say {
-  opacity: 1;
-  animation: yk-say 0.3s ease-in-out infinite;
-}
-.yk-talking .yk .yk-head {
-  animation: yk-chatter 0.6s ease-in-out infinite;
-}
-/* The chin rests on the paw, which would cover it. */
-.yk-talking .yk-think .yk-say {
-  opacity: 0;
-}
-
-/* A tap is a pet: smiling eyes, a nuzzle and hearts, whatever the mood was. */
-.yk-petted .yk .yk-eyes,
-.yk-petted .yk .yk-extras,
-.yk-petted .yk .yk-tear {
-  opacity: 0;
-  animation: none;
-}
-.yk-petted .yk .yk-pleased,
-.yk-petted .yk .yk-hearts {
-  opacity: 1;
-}
-.yk-petted .yk .yk-head {
-  animation: yk-nuzzle 0.75s ease-in-out infinite;
-}
-.yk-petted .yk .yk-heart {
-  animation-duration: 1.2s;
-}
-
-@keyframes yk-breathe {
-  50% {
-    transform: scale(1.006, 0.988);
+@keyframes yk-listen-body {
+  0%,
+  100% {
+    transform: rotate(1.5deg);
+  }
+  6% {
+    transform: rotate(0.4deg) scale(1.01, 0.985);
+  }
+  18%,
+  78% {
+    transform: rotate(4.5deg);
   }
 }
-@keyframes yk-sway {
+@keyframes yk-listen-head {
   0%,
+  90%,
   100% {
     transform: none;
   }
-  35% {
-    transform: rotate(-2.2deg);
+  6% {
+    transform: rotate(-4deg);
   }
-  70% {
-    transform: rotate(1.6deg) translateY(2px);
+  17% {
+    transform: rotate(9deg) translateY(4px);
   }
-}
-@keyframes yk-tail {
-  50% {
-    transform: rotate(-8deg);
+  22%,
+  44% {
+    transform: rotate(7deg) translateY(3px);
   }
-}
-@keyframes yk-ear {
-  0%,
-  70%,
-  78%,
-  100% {
-    transform: none;
+  51% {
+    transform: rotate(13deg) translateY(12px);
   }
-  72%,
-  76% {
-    transform: rotate(-7deg);
+  58% {
+    transform: rotate(5deg) translateY(-2px);
   }
-  74% {
-    transform: rotate(3deg);
-  }
-}
-@keyframes yk-whisk {
-  0%,
-  70%,
-  80%,
-  100% {
-    transform: none;
+  65% {
+    transform: rotate(12deg) translateY(10px);
   }
   73%,
-  77% {
-    transform: rotate(4deg);
-  }
-  75% {
-    transform: rotate(-3deg);
-  }
-}
-@keyframes yk-blink {
-  0%,
-  40%,
-  46%,
-  100% {
-    transform: none;
-  }
-  43% {
-    transform: scaleY(0.08);
-  }
-}
-@keyframes yk-tap {
-  0%,
-  14%,
-  28%,
-  100% {
-    transform: none;
-  }
-  7%,
-  21% {
-    transform: rotate(-4deg);
-  }
-}
-@keyframes yk-foot {
-  0%,
-  60%,
-  100% {
-    transform: none;
-  }
-  75% {
-    transform: rotate(-4deg);
-  }
-}
-@keyframes yk-hand {
-  0%,
-  60%,
-  100% {
-    transform: none;
-  }
-  70%,
-  86% {
-    transform: rotate(-3deg);
-  }
-  78% {
-    transform: rotate(2deg);
-  }
-}
-@keyframes yk-side-eye {
-  0%,
-  48%,
-  92%,
-  100% {
-    transform: none;
-  }
-  56%,
   80% {
-    transform: translateX(-34px);
-  }
-}
-@keyframes yk-sleep {
-  45% {
-    transform: scale(1.012, 1.022);
-  }
-}
-@keyframes yk-nod {
-  0%,
-  100% {
-    transform: none;
-  }
-  62% {
-    transform: translateY(12px) rotate(6deg);
-  }
-  70% {
-    transform: translateY(-3px) rotate(-1deg);
-  }
-  78% {
-    transform: translateY(1px);
-  }
-}
-@keyframes yk-z {
-  0% {
-    opacity: 0;
-    transform: translate(-50px, 60px) scale(0.4);
-  }
-  35%,
-  65% {
-    opacity: 1;
-  }
-  95% {
-    opacity: 0;
-    transform: translate(16px, -36px) scale(1.1);
-  }
-  96%,
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes yk-toss-arm {
-  0%,
-  26%,
-  100% {
-    transform: none;
-  }
-  9% {
-    transform: rotate(9deg);
-  }
-  16% {
-    transform: rotate(-7deg);
-  }
-  82% {
-    transform: none;
-  }
-  88% {
     transform: rotate(6deg);
   }
 }
-@keyframes yk-toss-head {
+@keyframes yk-listen-ear-l {
   0%,
   100% {
-    transform: none;
+    transform: rotate(-5deg) scale(1.08);
   }
-  10% {
-    transform: translateY(6px) rotate(2deg);
-  }
-  45% {
-    transform: rotate(-5deg);
-  }
-  88% {
-    transform: translateY(7px) rotate(2deg);
-  }
-}
-@keyframes yk-toss {
-  0%,
-  100% {
-    transform: none;
-  }
-  9% {
-    transform: translate(14px, 16px);
-    animation-timing-function: cubic-bezier(0.15, 0.7, 0.4, 1);
-  }
-  46% {
-    transform: translate(6px, -210px);
-    animation-timing-function: cubic-bezier(0.6, 0, 0.85, 0.3);
-  }
-  82% {
-    transform: none;
-  }
-  88% {
-    transform: translate(9px, 11px);
-  }
-}
-@keyframes yk-flip {
-  0%,
   12%,
-  28%,
-  44%,
+  24% {
+    transform: rotate(-17deg) scale(1.18);
+  }
+  36% {
+    transform: rotate(-4deg) scale(1.06);
+  }
   60%,
-  76%,
+  72% {
+    transform: rotate(-15deg) scale(1.16);
+  }
+}
+@keyframes yk-listen-ear-r {
+  0%,
+  100% {
+    transform: rotate(4deg) scale(1.08);
+  }
+  20% {
+    transform: rotate(6deg) scale(1.08);
+  }
+  32%,
+  46% {
+    transform: rotate(18deg) scale(1.2);
+  }
+  60% {
+    transform: rotate(5deg) scale(1.08);
+  }
+}
+@keyframes yk-listen-tail {
+  0%,
   100% {
     transform: none;
   }
   20%,
-  36%,
-  52%,
-  68% {
-    transform: scaleX(0.08);
+  46% {
+    transform: rotate(-13deg);
+  }
+  60% {
+    transform: rotate(-3deg);
+  }
+  74% {
+    transform: rotate(-10deg);
   }
 }
-@keyframes yk-startle {
+@keyframes yk-listen-sound {
+  0%,
+  100% {
+    opacity: 0.1;
+    transform: translate(44px, -16px);
+  }
+  40% {
+    opacity: 1;
+    transform: translate(20px, -7px);
+  }
+}
+/* Reading along: the eyes run along each line and jump back. */
+.yk-typing .yk-listen {
+  --t: 2.8s;
+  --body: none;
+  --head: yk-read-head var(--t) ease-in-out infinite;
+  --gaze: yk-read-gaze var(--t) infinite;
+}
+.yk-typing .yk-listen .yk-extras {
+  opacity: 0;
+}
+@keyframes yk-read-gaze {
+  0%,
+  100% {
+    transform: translate(-14px, 12px);
+  }
+  40% {
+    transform: translate(15px, 13px);
+  }
+  46% {
+    transform: translate(-14px, 17px);
+  }
+  88% {
+    transform: translate(15px, 18px);
+  }
+}
+@keyframes yk-read-head {
+  0%,
+  100% {
+    transform: rotate(3deg) translateY(6px);
+  }
+  40% {
+    transform: rotate(7deg) translateY(8px);
+  }
+  47% {
+    transform: rotate(3deg) translateY(9px);
+  }
+  88% {
+    transform: rotate(7deg) translateY(10px);
+  }
+}
+
+/* Alert: jumps off the ground with wide eyes, lands heavily, then checks left and right. */
+.yk-alert {
+  --t: 4s;
+  --breathe: none;
+  --body: yk-alert-body var(--t) ease-in-out infinite;
+  --head: yk-alert-head var(--t) ease-in-out infinite;
+  --tail: yk-alert-tail var(--t) ease-in-out infinite;
+  --ear-l: yk-alert-ear-l var(--t) ease-in-out infinite;
+  --ear-r: yk-alert-ear-r var(--t) ease-in-out infinite;
+  --gaze: yk-alert-gaze var(--t) ease-in-out infinite;
+  --eyes: yk-alert-eyes var(--t) ease-in-out infinite;
+  --shadow: yk-alert-shadow var(--t) ease-in-out infinite;
+  --blink: yk-alert-blink var(--t) infinite;
+}
+.yk-bang {
+  animation: yk-alert-bang var(--t) ease-in-out infinite;
+}
+@keyframes yk-alert-body {
+  0%,
+  34%,
+  100% {
+    transform: none;
+  }
+  3.5% {
+    transform: scale(1.07, 0.88);
+    animation-timing-function: cubic-bezier(0.1, 0.8, 0.3, 1);
+  }
+  10% {
+    transform: translateY(-66px) scale(0.93, 1.09);
+  }
+  13% {
+    transform: translateY(-62px) scale(0.96, 1.05);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.4);
+  }
+  18% {
+    transform: scale(1.09, 0.86);
+  }
+  24% {
+    transform: scale(0.97, 1.04);
+  }
+  29% {
+    transform: scale(1.012, 0.985);
+  }
+  44%,
+  54% {
+    transform: rotate(-2deg);
+  }
+  64%,
+  76% {
+    transform: rotate(2.4deg);
+  }
+  88% {
+    transform: none;
+  }
+}
+@keyframes yk-alert-shadow {
+  0%,
+  3.5%,
+  18%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+  10%,
+  13% {
+    transform: scale(0.72);
+    opacity: 0.55;
+  }
+}
+@keyframes yk-alert-head {
+  0%,
+  36%,
+  90%,
+  100% {
+    transform: none;
+  }
+  4% {
+    transform: translateY(12px) rotate(3deg);
+  }
+  11% {
+    transform: translateY(-10px) rotate(-7deg);
+  }
+  19% {
+    transform: translateY(14px) rotate(6deg);
+  }
+  26% {
+    transform: translateY(-4px) rotate(-2deg);
+  }
+  43% {
+    transform: rotate(-11deg);
+  }
+  47%,
+  54% {
+    transform: rotate(-9deg);
+  }
+  64% {
+    transform: rotate(10deg);
+  }
+  68%,
+  77% {
+    transform: rotate(8deg);
+  }
+}
+@keyframes yk-alert-gaze {
+  0%,
+  34%,
+  88%,
+  100% {
+    transform: none;
+  }
+  38%,
+  54% {
+    transform: translateX(-26px);
+  }
+  59%,
+  77% {
+    transform: translateX(22px);
+  }
+}
+@keyframes yk-alert-eyes {
+  0%,
+  4%,
+  34%,
+  100% {
+    transform: none;
+  }
+  10%,
+  15% {
+    transform: scale(1.17);
+  }
+  20% {
+    transform: scale(1.05, 0.93);
+  }
+  25% {
+    transform: scale(1.06);
+  }
+}
+@keyframes yk-alert-blink {
+  0%,
+  28%,
+  32%,
+  55%,
+  59%,
+  100% {
+    transform: none;
+  }
+  30%,
+  57% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes yk-alert-ear-l {
+  0%,
+  34%,
+  100% {
+    transform: none;
+  }
+  5% {
+    transform: rotate(-14deg);
+  }
+  12% {
+    transform: rotate(10deg) scale(1.2);
+  }
+  20% {
+    transform: rotate(-20deg);
+  }
+  27% {
+    transform: rotate(8deg) scale(1.08);
+  }
+  50% {
+    transform: rotate(-12deg);
+  }
+}
+@keyframes yk-alert-ear-r {
+  0%,
+  34%,
+  100% {
+    transform: none;
+  }
+  5% {
+    transform: rotate(14deg);
+  }
+  12% {
+    transform: rotate(-9deg) scale(1.2);
+  }
+  20% {
+    transform: rotate(20deg);
+  }
+  27% {
+    transform: rotate(-7deg) scale(1.08);
+  }
+  70% {
+    transform: rotate(13deg);
+  }
+}
+@keyframes yk-alert-tail {
   0%,
   100% {
     transform: none;
   }
-  3% {
-    transform: scale(1.05, 0.92);
+  4% {
+    transform: rotate(-8deg);
   }
-  8% {
-    transform: translateY(-22px) scale(0.97, 1.045);
+  13% {
+    transform: rotate(20deg);
   }
-  14% {
-    transform: scale(1.05, 0.94);
+  21% {
+    transform: rotate(-14deg);
   }
-  19%,
-  90% {
-    transform: none;
-  }
-  21%,
-  25%,
   29% {
-    transform: translateX(-5px);
+    transform: rotate(9deg);
   }
-  23%,
-  27%,
-  31% {
-    transform: translateX(5px);
+  36%,
+  80% {
+    transform: rotate(4deg);
   }
-  33% {
-    transform: none;
+  58% {
+    transform: rotate(9deg);
   }
 }
-@keyframes yk-check {
+@keyframes yk-alert-bang {
   0%,
-  36%,
+  38%,
+  100% {
+    transform: none;
+  }
+  4% {
+    transform: scale(0.2);
+  }
+  11% {
+    transform: translateY(-26px) scale(1.45) rotate(9deg);
+  }
+  18% {
+    transform: scale(0.88) rotate(-7deg);
+  }
+  25% {
+    transform: scale(1.1) rotate(4deg);
+  }
+  31% {
+    transform: rotate(-2deg);
+  }
+}
+
+/* Worried: draws a breath, sinks, sobs and shakes the empty wallet until a moth flies out. */
+.yk-worried {
+  --t: 4s;
+  --breathe: none;
+  --body: yk-worry-body var(--t) ease-in-out infinite;
+  --head: yk-worry-head var(--t) ease-in-out infinite;
+  --tail: yk-worry-tail var(--t) ease-in-out infinite;
+  --ear-l: yk-worry-ear-l var(--t) ease-in-out infinite;
+  --ear-r: yk-worry-ear-r var(--t) ease-in-out infinite;
+  --gaze: yk-worry-gaze var(--t) ease-in-out infinite;
+  --blink: yk-blink 4s infinite;
+}
+.yk-worried .yk-ear-l {
+  rotate: -24deg;
+}
+.yk-worried .yk-ear-r {
+  rotate: 20deg;
+}
+.yk-tear {
+  animation: yk-worry-tear 2s ease-in infinite;
+}
+.yk-wallet {
+  animation: yk-worry-wallet var(--t) ease-in-out infinite;
+}
+.yk-moth {
+  animation: yk-worry-moth var(--t) ease-in-out infinite;
+}
+.yk-moth path:nth-child(-n + 2) {
+  transform-origin: 574px 700px;
+  animation: yk-worry-wings 0.2s ease-in-out infinite alternate;
+}
+@keyframes yk-worry-body {
+  0%,
+  90%,
+  100% {
+    transform: none;
+  }
+  12% {
+    transform: scale(0.982, 1.035);
+  }
+  26% {
+    transform: scale(1.032, 0.94);
+  }
+  32%,
+  42%,
+  52% {
+    transform: scale(1.02, 0.962);
+  }
+  37%,
+  47%,
+  57% {
+    transform: scale(1.034, 0.938);
+  }
+  72% {
+    transform: scale(1.012, 0.98);
+  }
+}
+@keyframes yk-worry-head {
+  0%,
   92%,
   100% {
     transform: none;
   }
-  42%,
-  58% {
-    transform: translateX(-20px);
+  12% {
+    transform: translateY(-7px) rotate(-5deg);
   }
-  66%,
-  84% {
-    transform: translateX(18px);
+  27% {
+    transform: translateY(18px) rotate(9deg);
   }
-}
-@keyframes yk-bang {
-  0% {
-    transform: none;
+  34%,
+  46% {
+    transform: translateY(16px) rotate(4deg);
   }
-  4% {
-    transform: scale(0.3);
+  40%,
+  52% {
+    transform: translateY(18px) rotate(12deg);
   }
-  11% {
-    transform: scale(1.3) rotate(8deg);
-  }
-  17% {
-    transform: scale(0.94) rotate(-6deg);
-  }
-  23%,
-  60%,
-  100% {
-    transform: none;
-  }
-  80% {
-    transform: translateY(-9px);
+  62%,
+  72% {
+    transform: translateY(10px) rotate(6deg);
   }
 }
-@keyframes yk-sob {
+@keyframes yk-worry-gaze {
   0%,
-  60%,
+  14%,
+  94%,
   100% {
     transform: none;
   }
-  12%,
-  36% {
-    transform: scale(1.012, 0.975);
+  27%,
+  54% {
+    transform: translate(8px, 14px);
   }
-  24%,
-  48% {
-    transform: scale(0.995, 1.01);
+  64%,
+  84% {
+    transform: translate(16px, -8px);
   }
 }
-@keyframes yk-tear {
+@keyframes yk-worry-ear-l {
+  0%,
+  92%,
+  100% {
+    transform: none;
+  }
+  12% {
+    transform: rotate(10deg);
+  }
+  28%,
+  40%,
+  52% {
+    transform: rotate(-9deg);
+  }
+  34%,
+  46% {
+    transform: rotate(-4deg);
+  }
+}
+@keyframes yk-worry-ear-r {
+  0%,
+  92%,
+  100% {
+    transform: none;
+  }
+  12% {
+    transform: rotate(-9deg);
+  }
+  28%,
+  40%,
+  52% {
+    transform: rotate(10deg);
+  }
+  34%,
+  46% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes yk-worry-tail {
+  0%,
+  100% {
+    transform: none;
+  }
+  14% {
+    transform: rotate(6deg);
+  }
+  32%,
+  60% {
+    transform: rotate(-11deg);
+  }
+  46% {
+    transform: rotate(-7deg);
+  }
+}
+@keyframes yk-worry-wallet {
+  0%,
+  28%,
+  62%,
+  100% {
+    transform: none;
+  }
+  33%,
+  43%,
+  53% {
+    transform: rotate(-10deg);
+  }
+  38%,
+  48% {
+    transform: rotate(9deg);
+  }
+}
+@keyframes yk-worry-moth {
+  0%,
+  38% {
+    opacity: 0;
+    transform: translate(-150px, 190px) scale(0.3);
+  }
+  43% {
+    opacity: 1;
+    transform: translate(-96px, 176px) scale(0.7) rotate(18deg);
+  }
+  53% {
+    transform: translate(-20px, 90px) scale(1.05) rotate(-14deg);
+  }
+  63% {
+    transform: translate(22px, 40px) scale(1.15) rotate(12deg);
+  }
+  74% {
+    transform: translate(-8px, -20px) scale(1.15) rotate(-12deg);
+  }
+  87% {
+    opacity: 1;
+    transform: translate(30px, -84px) scale(1.1) rotate(14deg);
+  }
+  96%,
+  100% {
+    opacity: 0;
+    transform: translate(48px, -130px) scale(0.9);
+  }
+}
+@keyframes yk-worry-wings {
+  to {
+    transform: scaleX(0.5);
+  }
+}
+@keyframes yk-worry-tear {
   0% {
     opacity: 0;
     transform: scale(0.2);
@@ -877,209 +1971,485 @@
     transform: translateY(190px);
   }
 }
-@keyframes yk-wallet {
+
+/* Asleep: long breaths. The head sinks little by little, jerks back up, and gives in again. */
+.yk-asleep {
+  --t: 6s;
+  --breathe: none;
+  --body: yk-sleep-body var(--t) ease-in-out infinite;
+  --head: yk-sleep-head var(--t) ease-in-out infinite;
+  --tail: yk-sleep-tail var(--t) ease-in-out infinite;
+  --ear-l: yk-sleep-ear-l var(--t) ease-in-out infinite;
+  --ear-r: yk-sleep-ear-r var(--t) ease-in-out infinite;
+}
+.yk-asleep .yk-whisk {
+  animation: none;
+}
+.yk-z {
+  animation: yk-sleep-z 3s linear infinite;
+}
+.yk-asleep .yk-n2 {
+  animation-delay: -1s !important;
+}
+.yk-asleep .yk-n3 {
+  animation-delay: -2s !important;
+}
+@keyframes yk-sleep-body {
   0%,
-  60%,
+  46%,
   100% {
     transform: none;
   }
-  12%,
-  36% {
-    transform: rotate(-5deg);
+  22% {
+    transform: scale(1.018, 1.04);
   }
-  24%,
-  48% {
-    transform: rotate(5deg);
+  66% {
+    transform: scale(1.014, 1.026);
+  }
+  76% {
+    transform: scale(1.012, 0.98);
+  }
+  80% {
+    transform: scale(0.99, 1.024);
+  }
+  88% {
+    transform: scale(1.006, 0.992);
   }
 }
-@keyframes yk-moth {
+@keyframes yk-sleep-head {
+  0%,
+  100% {
+    transform: none;
+  }
+  18% {
+    transform: translateY(2px) rotate(1deg);
+  }
+  34% {
+    transform: translateY(10px) rotate(5deg);
+  }
+  46% {
+    transform: translateY(9px) rotate(4deg);
+  }
+  62% {
+    transform: translateY(20px) rotate(10deg);
+  }
+  76% {
+    transform: translateY(28px) rotate(14deg);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  80% {
+    transform: translateY(-10px) rotate(-6deg);
+  }
+  85% {
+    transform: translateY(3px) rotate(2deg);
+  }
+  90% {
+    transform: none;
+  }
+}
+@keyframes yk-sleep-ear-l {
+  0%,
+  78%,
+  92%,
+  100% {
+    transform: none;
+  }
+  74% {
+    transform: rotate(-9deg);
+  }
+  81% {
+    transform: rotate(9deg) scale(1.08);
+  }
+  86% {
+    transform: rotate(-6deg);
+  }
+}
+@keyframes yk-sleep-ear-r {
+  0%,
+  78%,
+  92%,
+  100% {
+    transform: none;
+  }
+  74% {
+    transform: rotate(9deg);
+  }
+  81% {
+    transform: rotate(-8deg) scale(1.08);
+  }
+  86% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes yk-sleep-tail {
+  0%,
+  100% {
+    transform: none;
+  }
+  36% {
+    transform: rotate(-11deg);
+  }
+  76% {
+    transform: rotate(2deg);
+  }
+  82% {
+    transform: rotate(-9deg);
+  }
+}
+@keyframes yk-sleep-z {
+  0% {
+    opacity: 0;
+    transform: translate(6px, 60px) scale(0.3) rotate(-14deg);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(34px, 30px) scale(0.7) rotate(8deg);
+  }
+  55% {
+    opacity: 1;
+    transform: translate(8px, -4px) scale(0.95) rotate(-8deg);
+  }
+  90%,
+  100% {
+    opacity: 0;
+    transform: translate(36px, -40px) scale(1.1) rotate(8deg);
+  }
+}
+
+/* Talking, in any mood: syllables of different sizes, a pause, and the head stresses the loud ones. */
+.yk-talking .yk .yk-mouth {
+  opacity: 0;
+}
+.yk-talking .yk .yk-say {
+  opacity: 1;
+  animation: yk-say 1.4s ease-in-out infinite;
+}
+.yk-talking .yk .yk-head {
+  animation: yk-talk-head 1.4s ease-in-out infinite;
+}
+.yk-talking .yk .yk-hand {
+  animation: yk-talk-hand 1.4s ease-in-out infinite;
+}
+.yk-talking .yk-think .yk-say {
+  opacity: 0;
+}
+.yk-talking .yk-think .yk-head {
+  animation: var(--head);
+}
+@keyframes yk-say {
+  0%,
+  14%,
+  38%,
+  60%,
+  88%,
+  100% {
+    transform: scale(1, 0.25);
+  }
+  7% {
+    transform: scale(1.05, 0.85);
+  }
+  24% {
+    transform: scale(1.18, 1.3);
+  }
+  31% {
+    transform: scale(0.9, 0.7);
+  }
+  48% {
+    transform: scale(1.12, 1.1);
+  }
+  70% {
+    transform: scale(0.85, 1.2);
+  }
+  78% {
+    transform: scale(1.1, 0.6);
+  }
+}
+@keyframes yk-talk-head {
+  0%,
+  100% {
+    transform: none;
+  }
+  12% {
+    transform: rotate(2deg) translateY(4px);
+  }
+  25% {
+    transform: rotate(-7deg) translateY(-7px);
+  }
+  40% {
+    transform: rotate(1deg) translateY(5px);
+  }
+  52% {
+    transform: rotate(5deg) translateY(-2px);
+  }
+  72% {
+    transform: rotate(-4deg) translateY(-4px);
+  }
+  88% {
+    transform: rotate(1deg) translateY(4px);
+  }
+}
+@keyframes yk-talk-hand {
   0%,
   100% {
     transform: none;
   }
   25% {
-    transform: translate(34px, -60px) rotate(14deg) scaleX(0.6);
-  }
-  40% {
-    transform: translate(60px, -90px) rotate(-6deg);
-  }
-  55% {
-    transform: translate(84px, -130px) rotate(12deg) scaleX(0.6);
-  }
-  78% {
-    transform: translate(40px, -50px) rotate(-10deg);
-  }
-}
-@keyframes yk-wave {
-  0%,
-  62%,
-  100% {
-    transform: none;
-  }
-  10%,
-  30%,
-  50% {
     transform: rotate(-9deg);
   }
-  20%,
-  40% {
-    transform: rotate(10deg);
-  }
-}
-@keyframes yk-swish {
-  0%,
-  62%,
-  100% {
-    opacity: 0.35;
-  }
-  10%,
-  30%,
-  50% {
-    opacity: 1;
-  }
-  20%,
-  40% {
-    opacity: 0.35;
-  }
-}
-@keyframes yk-nuzzle {
-  0%,
-  100% {
-    transform: none;
-  }
-  28% {
-    transform: rotate(-5deg) translateY(8px);
-  }
-  72% {
-    transform: rotate(5deg) translateY(8px);
-  }
-}
-@keyframes yk-beat {
-  0%,
-  45%,
-  100% {
-    transform: none;
-  }
-  12%,
-  32% {
-    transform: scale(1.07);
-  }
-  22% {
-    transform: scale(0.98);
-  }
-}
-@keyframes yk-heart {
-  0% {
-    opacity: 0;
-    transform: translateY(70px) scale(0.3);
-  }
-  30%,
-  60% {
-    opacity: 1;
-  }
-  95% {
-    opacity: 0;
-    transform: translateY(-60px) rotate(10deg) scale(1.1);
-  }
-  96%,
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes yk-rub {
-  0%,
-  50%,
-  100% {
-    transform: none;
-  }
-  12%,
-  36% {
-    transform: rotate(-2.5deg);
-  }
-  24% {
+  45% {
     transform: rotate(2deg);
   }
-}
-@keyframes yk-ponder {
-  0%,
-  100% {
-    transform: none;
-  }
-  15%,
-  45% {
-    transform: translate(22px, -12px);
-  }
-  58%,
-  85% {
-    transform: translate(-26px, -4px);
-  }
-}
-@keyframes yk-ask {
-  0%,
-  100% {
-    transform: none;
-  }
-  30% {
-    transform: translateY(-18px) rotate(10deg);
-  }
-  65% {
-    transform: translateY(6px) rotate(-7deg);
+  72% {
+    transform: rotate(-6deg);
   }
 }
 
-@keyframes yk-lean {
+/* A pet: pushes up into the hand, rolls the head around under it, ears flat, tail quivering. */
+.yk-petted .yk .yk-eyes,
+.yk-petted .yk .yk-extras,
+.yk-petted .yk .yk-tear {
+  opacity: 0;
+  animation: none;
+}
+.yk-petted .yk .yk-pleased,
+.yk-petted .yk .yk-hearts {
+  opacity: 1;
+  animation: none;
+}
+.yk-petted .yk .yk-head,
+.yk-petted .yk-think .yk-forearm {
+  animation: yk-pet-head 1.5s ease-in-out infinite;
+}
+.yk-petted .yk .yk-body {
+  animation: yk-pet-body 1.5s ease-in-out infinite;
+}
+.yk-petted .yk .yk-ear-l {
+  animation:
+    yk-in-ear-l 0.7s ease-out,
+    yk-pet-ear-l 1.5s ease-in-out infinite;
+}
+.yk-petted .yk .yk-ear-r {
+  animation:
+    yk-in-ear-r 0.7s ease-out,
+    yk-pet-ear-r 1.5s ease-in-out infinite;
+}
+/* The entrance stays first in these lists. Without it, it would play again after the pet. */
+.yk-petted .yk .yk-tail {
+  animation:
+    yk-in-tail 0.8s ease-out,
+    yk-pet-tail 1.5s ease-in-out infinite;
+}
+.yk-petted .yk .yk-heart {
+  animation: yk-pet-heart 1.5s ease-out infinite backwards;
+  animation-delay: 0s !important;
+}
+.yk-petted .yk .yk-n2 {
+  animation-delay: 0.14s !important;
+}
+.yk-petted .yk .yk-n3 {
+  animation-delay: 0.28s !important;
+}
+.yk-petted .yk .yk-heart {
+  opacity: 1;
+}
+@keyframes yk-pet-head {
   0%,
   100% {
-    transform: rotate(2deg);
+    transform: none;
   }
-  50% {
-    transform: rotate(4deg) scale(1.01, 0.99);
+  10% {
+    transform: translateY(16px) scale(1.04, 0.92);
+  }
+  24% {
+    transform: translateY(-6px) rotate(-6deg) scale(0.985, 1.03);
+  }
+  42% {
+    transform: translateY(12px) rotate(-10deg) scale(1.025, 0.95);
+  }
+  62% {
+    transform: translateY(12px) rotate(10deg) scale(1.025, 0.95);
+  }
+  80% {
+    transform: translateY(-4px) rotate(4deg);
   }
 }
-@keyframes yk-perk-l {
+@keyframes yk-pet-body {
   0%,
   100% {
-    transform: rotate(-5deg) scale(1.08);
+    transform: none;
   }
-  50% {
-    transform: rotate(-13deg) scale(1.14);
+  10% {
+    transform: scale(1.03, 0.955);
+  }
+  26% {
+    transform: translateY(-8px) scale(0.98, 1.035);
+  }
+  44% {
+    transform: rotate(-1.4deg) scale(1.01, 0.985);
+  }
+  64% {
+    transform: rotate(1.4deg) scale(1.01, 0.985);
   }
 }
-@keyframes yk-perk-r {
+@keyframes yk-pet-ear-l {
   0%,
   100% {
-    transform: rotate(4deg) scale(1.08);
+    transform: none;
   }
-  50% {
-    transform: rotate(13deg) scale(1.16);
+  12%,
+  68% {
+    transform: rotate(-24deg) scale(0.94);
+  }
+  84% {
+    transform: rotate(8deg);
   }
 }
-@keyframes yk-sound {
+@keyframes yk-pet-ear-r {
   0%,
   100% {
-    opacity: 0.12;
-    transform: translate(8px, -3px);
+    transform: none;
   }
-  40% {
+  12%,
+  68% {
+    transform: rotate(22deg) scale(0.94);
+  }
+  84% {
+    transform: rotate(-7deg);
+  }
+}
+@keyframes yk-pet-tail {
+  0%,
+  100% {
+    transform: none;
+  }
+  16% {
+    transform: rotate(12deg);
+  }
+  28%,
+  44%,
+  60% {
+    transform: rotate(8deg);
+  }
+  36%,
+  52%,
+  68% {
+    transform: rotate(14deg);
+  }
+}
+@keyframes yk-pet-heart {
+  0% {
+    opacity: 0;
+    transform: translateY(80px) scale(0.2);
+  }
+  18% {
     opacity: 1;
-    transform: translate(-6px, 2px);
+    transform: translateY(10px) scale(1.3);
+  }
+  30% {
+    transform: translateY(-4px) scale(1);
+  }
+  65% {
+    opacity: 1;
+  }
+  92%,
+  100% {
+    opacity: 0;
+    transform: translateY(-80px) rotate(14deg) scale(1.05);
   }
 }
-@keyframes yk-say {
+
+/* Shared. */
+@keyframes yk-breathe {
   0%,
   100% {
-    transform: scale(1, 0.3);
+    scale: 1 1;
   }
-  50% {
-    transform: scale(1.12, 1.15);
+  45% {
+    scale: 1.008 1.018;
   }
 }
-@keyframes yk-chatter {
-  30% {
-    transform: rotate(-3deg) translateY(-5px);
+@keyframes yk-blink {
+  0%,
+  40%,
+  44%,
+  47%,
+  51%,
+  100% {
+    transform: none;
   }
-  70% {
-    transform: rotate(2.5deg) translateY(3px);
+  42%,
+  49% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes yk-whisk {
+  0%,
+  24%,
+  34%,
+  100% {
+    transform: none;
+  }
+  26%,
+  30% {
+    transform: rotate(6deg);
+  }
+  28%,
+  32% {
+    transform: rotate(-4deg);
+  }
+}
+@keyframes yk-in {
+  0% {
+    transform: translateY(6%) scale(1.16, 0.7);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  32% {
+    transform: translateY(-5%) scale(0.92, 1.1);
+  }
+  58% {
+    transform: scale(1.06, 0.93);
+  }
+  78% {
+    transform: scale(0.985, 1.02);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes yk-in-tail {
+  0% {
+    rotate: 20deg;
+  }
+  35% {
+    rotate: -18deg;
+  }
+  65% {
+    rotate: 8deg;
+  }
+  100% {
+    rotate: 0deg;
+  }
+}
+@keyframes yk-in-ear-l {
+  0% {
+    rotate: -26deg;
+  }
+  38% {
+    rotate: 12deg;
+  }
+  68% {
+    rotate: -6deg;
+  }
+}
+@keyframes yk-in-ear-r {
+  0% {
+    rotate: 26deg;
+  }
+  38% {
+    rotate: -11deg;
+  }
+  68% {
+    rotate: 6deg;
   }
 }
 

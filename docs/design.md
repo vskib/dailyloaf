@@ -164,7 +164,8 @@ Today uses happy (flips a peso), alert (startles and looks around) and worried (
 Empty screens use asleep. On Dashboard, History and Money, Yuki appears with a tip only when there is something to say (`core/guide.ts`). The tour also uses wave, love, think and cool.
 In the chat, Yuki listens (`listen`), reads along while typing, talks when a reply arrives and reacts to what was said (`useReaction.ts`).
 Open eyes follow a finger, and a tap is a pet.
-The parts are drawn as separate groups in `catArt.ts` and animated in `index.css`.
+The parts are drawn as separate groups in `catArt.ts` and animated in `index.css`. Each mood is one short scene on one clock: wind up,
+act, settle, rest. What a paw holds uses the same keyframes and elbow as the arm, so it cannot come loose.
 The artwork is SVG in `src/ui/catArt.ts`, the clothes in `outfits.ts` and the badges in `badgeArt.ts`. An outfit works in every mood.
 The app icon is Luna, Yuki and Sumi peeking over an orange wallet, on cream. It is drawn in `scripts/icon.svg`, and `npm run icons` redraws every size of it.
 The logo inside the app is Yuki alone peeking over the wallet, on near-black. It is drawn in `scripts/logo.svg`.

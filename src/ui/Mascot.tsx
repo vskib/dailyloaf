@@ -18,7 +18,7 @@ const REACH = 4;
 const LOOK_AWAY_MS = 1600;
 const PET_MS = 1500;
 
-/** The chosen cat, in the outfit being worn. Each mood has its own pose and performance (see index.css). The eyes follow a finger or mouse, and
+/** The chosen cat, in the outfit being worn. Each mood has its own pose and performance, and arriving in it is one too (see index.css). The eyes follow a finger or mouse, and
  *  a tap is a pet. Purely decorative, so it is hidden from screen readers.
  *  The drawing is a fixed string from catArt.ts and never contains anything the user typed. */
 export function Mascot({
@@ -89,12 +89,10 @@ export function Mascot({
       aria-hidden
       // Otherwise Motion lets a keyboard stop here, because it can be tapped.
       tabIndex={-1}
-      className={`${className} ${petted ? "yk-petted" : ""} ${talking ? "yk-talking" : ""} ${typing ? "yk-typing" : ""}`}
+      className={`yk-in ${className} ${petted ? "yk-petted" : ""} ${talking ? "yk-talking" : ""} ${typing ? "yk-typing" : ""}`}
       style={
         { originY: 1, WebkitTapHighlightColor: "transparent" } as CSSProperties
       }
-      initial={{ scaleY: 0.8, scaleX: 1.08, y: 18 }}
-      animate={{ scaleY: 1, scaleX: 1, y: 0 }}
       whileTap={{ scaleY: 0.95, scaleX: 1.03 }}
       transition={{ type: "spring", stiffness: 380, damping: 14 }}
       onTap={() => {

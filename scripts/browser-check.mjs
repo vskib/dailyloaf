@@ -4828,18 +4828,20 @@ const scenarios = {
     const now = appDay();
     await load(page, { ...plan, until: now }, [], [money("i", now, 10000)]);
     const frames = [];
-    // The coin's own movement, in the drawing's units. One toss takes 2.2 seconds.
+    // The coin's own movement, in the drawing's units. It goes up and comes down in the first 1.7 of 4 seconds.
     for (let i = 0; i < 8; i++) {
       frames.push(
         await page
           .locator(".yk-happy .yk-coin")
-          .evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).f),
+          .evaluate((e) =>
+            parseFloat(getComputedStyle(e).translate.split(" ")[1] ?? 0),
+          ),
       );
       await page.screenshot({
         path: `${OUT}/15-toss-${i}.png`,
         clip: { x: 0, y: 0, width: 390, height: 300 },
       });
-      await page.waitForTimeout(300);
+      await page.waitForTimeout(500);
     }
     assert.ok(
       Math.max(...frames) - Math.min(...frames) > 50,
