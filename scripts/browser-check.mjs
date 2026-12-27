@@ -2220,8 +2220,29 @@ const scenarios = {
     await tab(page, "Today");
     assert.equal(await card.count(), 0, "the card goes with the last day");
 
-    // Many bills, long names and huge amounts on the smallest phone.
+    // Undo stays within reach after the longest name.
     await page.setViewportSize({ width: 320, height: 640 });
+    await tab(page, "Money");
+    const longest = "W".repeat(
+      await page
+        .getByLabel("Bills to set aside: name")
+        .evaluate((e) => e.maxLength),
+    );
+    await addBill(longest, "10");
+    await page.waitForTimeout(600); // taps right after a save are ignored
+    await bills.getByRole("button", { name: `Remove ${longest}` }).click();
+    const button = page.getByRole("button", { name: "Undo", exact: true });
+    await button.waitFor();
+    await page.getByText(`${longest} added`).waitFor({ state: "detached" });
+    await shot(page, "79-undo-long-name");
+    const { x, width } = await button.boundingBox();
+    assert.ok(x >= 0 && x + width <= 320, `Undo is at ${x} to ${x + width}`);
+    await undo(page);
+    await bills.getByRole("button", { name: `Paid: ${longest}` }).waitFor();
+    await bills.getByRole("button", { name: `Remove ${longest}` }).click();
+    await tab(page, "Today");
+
+    // Many bills, long names and huge amounts on the smallest phone.
     await load(
       page,
       {
@@ -3362,10 +3383,14 @@ const scenarios = {
   /** Forms close when they are pulled down by the top, and only then. The fingers are real touches. */
   async swipe() {
     const server = await serve();
-    const { page, context } = await open(server, "swipe", {
-      date: "2026-01-05T09:00:00",
-    });
-    await load(page, plan, [expense("a", "2026-01-05", 5000)]);
+    // Without a date: the pretend clock changes when touches happened, and the speed of a flick depends on that.
+    const { page, context } = await open(server, "swipe");
+    await load(
+      page,
+      { ...plan, until: appDay(-9) },
+      [expense("a", appDay(), 5000)],
+      [money("i", appDay(), 100000)],
+    );
     const touch = await context.newCDPSession(page);
     /** With `timestamp`, in seconds, it counts as done then, however slow this machine is. */
     const send = (type, y, timestamp) =>
@@ -3384,9 +3409,15 @@ const scenarios = {
     };
     const sheet = page.getByRole("dialog");
     const top = () => sheet.evaluate((e) => e.getBoundingClientRect().top);
+    /** Once it has slid in, or back. */
+    const settled = () =>
+      sheet.evaluate(async (e) => {
+        await new Promise(requestAnimationFrame);
+        await Promise.allSettled(e.getAnimations().map((a) => a.finished));
+      });
     const openForm = async () => {
       await page.getByRole("button", { name: "Add expense" }).click();
-      await page.waitForTimeout(400); // slid in
+      await settled();
       return top();
     };
     const near = (a, b, what) =>
@@ -3399,7 +3430,7 @@ const scenarios = {
     near(await top(), start + 100, "the form follows the finger");
     await shot(page, "78-pulled-form");
     await send("touchEnd");
-    await page.waitForTimeout(400);
+    await settled();
     near(await top(), start, "the form goes back");
     assert.equal(await sheet.getByLabel("Amount in pesos").inputValue(), "45");
 
@@ -3416,7 +3447,7 @@ const scenarios = {
     await page.waitForTimeout(200);
     near(await top(), caught, "a caught form stays under the finger");
     await send("touchEnd");
-    await page.waitForTimeout(400);
+    await settled();
     near(await top(), start, "and goes back when let go");
 
     // Pulling on the keypad does nothing. The buttons at the top still work after a pull.

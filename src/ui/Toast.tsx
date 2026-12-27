@@ -101,7 +101,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 delay={0.12}
                 size={20}
               />
-              {toast.text}
+              {/* A long name wraps, so that Undo stays on the screen. */}
+              <span className="min-w-0 [overflow-wrap:anywhere]">
+                {toast.text}
+              </span>
               {toast.undo && (
                 // An open form turns off taps outside it, so this turns them on again.
                 <button
