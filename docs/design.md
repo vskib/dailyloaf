@@ -46,7 +46,7 @@
   and shows what its own list does not have. Without a connection it shows no list. **Every update needs an entry in
   `src/core/news.ts`**; `npm run check:news` checks it, and an update without one is not published. `news.json` must not be stored for offline use, or nothing would ever look new.
 - Whoever used the app before that sees a "What's new" sheet once. Someone new does not.
-- Money sits in wallets (Cash, GCash, Maya, GoTyme). Moving it never changes the budget; a move's fee is
+- Money sits in wallets (Cash, GCash, Maya, GoTyme, MariBank). Moving it never changes the budget; a move's fee is
   logged as an expense and is removed if the move is undone.
 - On the Money tab each wallet is a card with its logo, name and balance, white in light and black in dark. The Dashboard keeps plain
   rows, because it is for reading.
@@ -56,7 +56,7 @@
   backups (still version 4), and is kept when an imported backup has none.
 - Yuki picks a category in this order: a message that is exactly the name of one of your own, what the same words were logged as before,
   the name of one of your own inside the message, then the built-in words.
-- Settings ends with Credits: what the app is made with, whose the GCash, Maya and GoTyme logos are, that it has no connection to those companies, and the license text of
+- Settings ends with Credits: what the app is made with, whose the GCash, Maya, GoTyme and MariBank logos are, that it has no connection to those companies, and the license text of
   every package inside it. `scripts/licenses.ts` collects the texts while building, and the build stops if one is missing.
 - Money put in a savings goal is held back like bills. Buying the goal logs the expense and removes the
   goal in one transaction. Deleting it returns the money.

@@ -1,6 +1,7 @@
 import { RadioGroup } from "radix-ui";
 import gcash from "../assets/wallets/gcash.png";
 import gotyme from "../assets/wallets/gotyme.png";
+import maribank from "../assets/wallets/maribank.png";
 import maya from "../assets/wallets/maya.png";
 import { WALLETS, type Wallet } from "../core/types";
 import { CashIcon } from "./icons";
@@ -11,6 +12,7 @@ const LOGOS: Partial<Record<Wallet, string>> = {
   GCash: gcash,
   Maya: maya,
   GoTyme: gotyme,
+  MariBank: maribank,
 };
 
 /** Cash has no logo, so it gets an icon on this. Dark enough for white, and the same in light and dark. */
@@ -55,13 +57,13 @@ export function WalletPicker({
       value={value}
       onValueChange={(next) => onChange(next as Wallet)}
       aria-label={label}
-      className="grid grid-cols-4 gap-1.5"
+      className="grid grid-cols-5 gap-1 min-[360px]:gap-1.5"
     >
       {WALLETS.map((wallet) => (
         <RadioGroup.Item
           key={wallet}
           value={wallet}
-          className="flex h-11 items-center justify-center gap-1 rounded-2xl border-2 border-transparent bg-well text-xs font-semibold data-[state=checked]:border-accent data-[state=checked]:bg-tint"
+          className="flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl border-2 border-transparent bg-well text-[11px] leading-tight font-semibold min-[375px]:text-xs data-[state=checked]:border-accent data-[state=checked]:bg-tint"
         >
           <WalletBadge wallet={wallet} small />
           {wallet}

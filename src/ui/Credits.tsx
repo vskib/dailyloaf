@@ -19,6 +19,7 @@ const LOGOS_FROM: [Wallet, string][] = [
   ["GCash", "G-Xchange, Inc."],
   ["Maya", "Maya Philippines, Inc."],
   ["GoTyme", "GoTyme Bank Corporation"],
+  ["MariBank", "MariBank Philippines, Inc."],
 ];
 
 /** A row in Settings that opens who made the parts of the app, and their licenses. */

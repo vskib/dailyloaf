@@ -47,6 +47,7 @@ describe("walletBalances", () => {
       GCash: 0,
       Maya: 0,
       GoTyme: 0,
+      MariBank: 0,
     }));
   it("adds money, takes spending, and moves transfers", () => {
     const d = data({
@@ -62,6 +63,7 @@ describe("walletBalances", () => {
       GCash: 33000,
       Maya: 15000,
       GoTyme: 0,
+      MariBank: 0,
     });
   });
   it("leaves out later days and spending from before the first money", () => {
@@ -105,7 +107,7 @@ it("lastWallet follows the latest expense", () => {
 });
 
 it("validateTransfer needs two wallets and enough money", () => {
-  const balances = { Cash: 0, GCash: 5000, Maya: 0, GoTyme: 0 };
+  const balances = { Cash: 0, GCash: 5000, Maya: 0, GoTyme: 0, MariBank: 0 };
   expect(
     validateTransfer({ amount: "50", from: "GCash", to: "Cash" }, balances),
   ).toEqual({ ok: true, value: { amount: 5000, from: "GCash", to: "Cash" } });

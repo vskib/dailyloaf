@@ -340,12 +340,12 @@ function MoneyDemo() {
       <div className="mt-2">
         <Amount>{["₱0", "₱500", "₱1,000"][gives]!}</Amount>
       </div>
-      <div className="mt-4 flex justify-center gap-4">
+      <div className="mt-4 flex justify-center gap-1.5 min-[375px]:gap-3">
         {WALLETS.map((wallet, i) => (
           <motion.div
             key={wallet}
             {...pop(0.25 + i * 0.1)}
-            className="flex w-14 flex-col items-center gap-1 text-xs font-semibold text-soft"
+            className="flex min-w-10 flex-col items-center gap-1 text-[11px] font-semibold text-soft min-[375px]:text-xs"
           >
             <WalletBadge wallet={wallet} /> {wallet}
           </motion.div>

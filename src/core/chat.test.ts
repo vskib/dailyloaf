@@ -190,6 +190,11 @@ describe("logging", () => {
     ["g-cash", "GCash"],
     ["go tyme", "GoTyme"],
     ["go time", "GoTyme"],
+    ["maribank", "MariBank"],
+    ["mari bank", "MariBank"],
+    ["mary bank", "MariBank"],
+    ["from my seabank", "MariBank"],
+    ["sea bank", "MariBank"],
   ])("hears %s", (said, wallet) =>
     expect(read(`lunch 65 ${said}`)).toEqual({
       kind: "log",

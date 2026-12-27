@@ -162,7 +162,7 @@ const FILLER = new Set(
   ),
 );
 const WALLET_WORDS =
-  /\b(?:(?:from|with|using|via|through|in|on|sa|gamit(?: ang)?) )?(?:my )?(gcash|maya|gotyme|cash)\b/gi;
+  /\b(?:(?:from|with|using|via|through|in|on|sa|gamit(?: ang)?) )?(?:my )?(gcash|maya|gotyme|maribank|cash)\b/gi;
 const AMOUNT =
   /^(₱|php|p)?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?(k)?(?:php|pesos?|p)?$/i;
 

@@ -103,6 +103,8 @@ export const normalize = (input: string): string =>
     .replace(/\bg[ -]cash\b/gi, "gcash")
     .replace(/\bgo[ -]?(?:tyme|time)\b/gi, "gotyme")
     .replace(/\bpay ?maya\b/gi, "maya")
+    // MariBank was SeaBank until 2025.
+    .replace(/\b(?:mar(?:i|ie|y)|sea)[ -]?bank\b/gi, "maribank")
     .replace(new RegExp(`\\b(\\d{1,3}) (${UNITS})\\b(?! ago)`, "gi"), "$1_$2");
 
 const MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");

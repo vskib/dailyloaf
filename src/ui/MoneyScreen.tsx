@@ -238,7 +238,7 @@ function Wallets({
             data-wallet={wallet}
             whileTap={{ scale: 0.97 }}
             onClick={() => onWallet(wallet)}
-            className="flex min-h-28 min-w-0 flex-col justify-between gap-3 rounded-[18px] border border-line bg-white p-3 text-left dark:bg-black"
+            className="flex min-h-28 min-w-0 flex-col justify-between gap-3 rounded-[18px] last:odd:col-span-2 border border-line bg-white p-3 text-left dark:bg-black"
           >
             <span className="flex items-center gap-2 font-semibold">
               <WalletBadge wallet={wallet} small /> {wallet}

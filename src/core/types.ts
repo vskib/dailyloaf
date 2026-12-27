@@ -40,7 +40,7 @@ export interface CustomCategory {
   removed?: true;
 }
 
-export const WALLETS = ["Cash", "GCash", "Maya", "GoTyme"] as const;
+export const WALLETS = ["Cash", "GCash", "Maya", "GoTyme", "MariBank"] as const;
 export type Wallet = (typeof WALLETS)[number];
 
 /** All amounts are integer centavos. All dates are local calendar days, YYYY-MM-DD. */

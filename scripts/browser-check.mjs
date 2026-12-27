@@ -633,6 +633,7 @@ const scenarios = {
       "G-Xchange, Inc.",
       "Maya Philippines, Inc.",
       "GoTyme Bank Corporation",
+      "MariBank Philippines, Inc.",
     ]) {
       const row = credits.locator("li").filter({ hasText: company });
       assert.ok(
@@ -2416,7 +2417,7 @@ const scenarios = {
       1,
     );
 
-    for (const wallet of ["Cash", "GCash", "Maya", "GoTyme"])
+    for (const wallet of ["Cash", "GCash", "Maya", "GoTyme", "MariBank"])
       await page
         .locator(`[data-wallet=${wallet}]`)
         .and(page.getByRole("button", { name: new RegExp(`^${wallet}\\b.*₱`) }))
@@ -2464,6 +2465,30 @@ const scenarios = {
       );
       assert.deepEqual(outside, [], `text leaves its card at ${width}px`);
       assert.ok(await fitsAcross(page), `Money scrolls sideways at ${width}px`);
+    }
+
+    // Every wallet's name fits its button in the forms.
+    for (const width of [320, 360, 390]) {
+      await page.setViewportSize({ width, height: 700 });
+      await page.getByRole("button", { name: "Move money between" }).click();
+      const names = await sheet
+        .getByRole("radiogroup", { name: "From" })
+        .getByRole("radio")
+        .evaluateAll((list) =>
+          list.map((e) => {
+            const text = document.createRange();
+            text.selectNodeContents(e);
+            const { left, right } = text.getBoundingClientRect();
+            const box = e.getBoundingClientRect();
+            return left >= box.left + 1 && right <= box.right - 1
+              ? "fits"
+              : `${e.textContent}: ${right - left} in ${box.width}`;
+          }),
+        );
+      assert.deepEqual(names, Array(5).fill("fits"), `wallets at ${width}px`);
+      await shot(page, `67-wallet-picker-${width}`);
+      await sheet.getByRole("button", { name: "Close" }).click();
+      await sheet.waitFor({ state: "hidden" });
     }
     await context.close();
     await server.stop();
