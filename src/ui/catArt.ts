@@ -40,10 +40,10 @@ const B = "{eye}",
 const TEAR = "#bfe6ff",
   HEART = "#f2545b";
 
-const g = (name: string, content: string) =>
+export const g = (name: string, content: string) =>
   `<g class="${name}">${content}</g>`;
 /** A moving part that turns around x, y. */
-const turn = (name: string, x: number, y: number, content: string) =>
+export const turn = (name: string, x: number, y: number, content: string) =>
   `<g class="${name}" style="transform-origin:${x}px ${y}px">${content}</g>`;
 
 /* Sleeves are the arm drawn again in cloth, inside a clip that stops at the wrist, so the paw stays bare. */
@@ -105,7 +105,7 @@ const legR = (w: Wear, c: Coat) =>
     ? l("M418 705C440 694 468 692 494 698", 9)
     : "") +
   f("M412 808C444 778 468 742 488 698C478 742 470 780 468 836L456 856Z", K);
-const shoeR = (w: Wear) =>
+export const shoeR = (w: Wear) =>
   g(
     "yk-foot",
     fl(
@@ -296,12 +296,12 @@ const WIDE = [
   "M334 376C366 372 388 396 386 428C384 462 362 486 334 486C304 484 284 462 284 434C284 402 306 378 334 376Z",
   "M486 344C508 342 520 362 520 388C518 416 504 436 484 438C462 438 450 418 452 392C454 366 468 346 486 344Z",
 ] as const;
-const half = (id: string, lx = 366, rx = 497) =>
+export const half = (id: string, lx = 366, rx = 497) =>
   eye(id + "a", HALF[0], [330, 418, -14], pupil(lx, 424, 22, 33)) +
   eye(id + "b", HALF[1], [478, 369, -26], pupil(rx, 380, 18, 28)) +
   l("M266 436C308 418 350 406 391 403") +
   l("M440 389C464 373 490 361 515 351");
-const wide = (id: string, size: number) =>
+export const wide = (id: string, size: number) =>
   eye(
     id + "a",
     WIDE[0],
@@ -309,10 +309,10 @@ const wide = (id: string, size: number) =>
     pupil(338, 432, 25 * size, 34 * size),
   ) +
   eye(id + "b", WIDE[1], [486, 391, -8], pupil(488, 392, 19 * size, 29 * size));
-const SMILING =
+export const SMILING =
   l("M284 446C298 398 362 390 386 430", 13, LINE) +
   l("M450 402C458 362 504 352 520 384", 13, LINE);
-const CLOSED =
+export const CLOSED =
   l("M278 424C296 458 360 454 388 418", 13, LINE) +
   l("M446 392C462 414 502 404 517 372", 13, LINE);
 
@@ -321,13 +321,13 @@ const NOSE = f(
   "M416 436C428 428 446 427 454 433C452 444 443 452 435 453C427 449 420 443 416 436Z",
   "{nose}",
 );
-const COOL = l("M436 452C445 459 445 467 438 477", 7, MOUTH);
-const SMILE = l(
+export const COOL = l("M436 452C445 459 445 467 438 477", 7, MOUTH);
+export const SMILE = l(
   "M436 452C438 474 414 486 394 474M436 452C446 468 466 464 474 446",
   7,
   MOUTH,
 );
-const GRIN =
+export const GRIN =
   fl(
     "M388 464C410 474 452 462 480 434C488 466 470 498 438 502C408 504 392 486 388 464Z",
     "#5a1620",
@@ -353,7 +353,7 @@ const SAY = turn(
   ) + f("M418 497C428 484 450 484 458 494C450 508 428 510 418 497Z", "#f0686c"),
 );
 
-const head = (w: Wear, c: Coat, eyes: string, mouth: string) =>
+export const head = (w: Wear, c: Coat, eyes: string, mouth: string) =>
   g(
     "yk-head",
     (w.behindHead ?? "") +
@@ -376,7 +376,7 @@ const head = (w: Wear, c: Coat, eyes: string, mouth: string) =>
   );
 
 /* The front arm bent at the knee, with the paw free. The forearm turns at the elbow. */
-const PAW =
+export const PAW =
   "M-36-26C-56 6-56 50-35 66C-23 74-9 72-2 64C6 75 23 74 32 63C50 50 54 8 36-26Z";
 const paw = (x: number, y: number, angle: number) =>
   at(x, y, angle, 1, fl(PAW, BODY) + l("M-15 35L-13 61M12 35L14 61", 9, TOES));
@@ -428,7 +428,7 @@ const heart = (x: number, y: number, size: number, n: number) =>
   );
 const HEART_SHAPE =
   "M0 48C-66 6-56-44-24-44C-8-44 0-30 0-22C0-30 8-44 24-44C56-44 66 6 0 48Z";
-const HEARTS =
+export const HEARTS =
   heart(70, 210, 0.8, 1) + heart(664, 200, 1, 2) + heart(706, 400, 0.65, 3);
 
 const wallet = turn(
@@ -514,7 +514,7 @@ type Pose = {
   held?: string;
   extras?: string;
 };
-const POSES: Record<Mood, (id: string, w: Wear) => Pose> = {
+export const POSES: Record<Mood, (id: string, w: Wear) => Pose> = {
   cool: (id) => ({ eyes: half(id), mouth: COOL }),
   asleep: () => ({
     eyes: CLOSED,
@@ -619,6 +619,7 @@ export const catArt = (
   } = POSES[mood](id, w);
   const body =
     (w.behind ?? "") +
+    (w.wings?.join("") ?? "") +
     tail(w) +
     armL(w, c, id) +
     torso(w) +

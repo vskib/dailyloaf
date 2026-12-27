@@ -342,10 +342,12 @@ export function UtangForm({
     event.preventDefault();
     const fields = validatePayment({ amount, date, wallet }, utang, today);
     if (!fields.ok) return setErrors(fields.errors);
+    const settles = fields.value.amount === left;
     void once(
       () => payUtang(utang.id, fields.value),
-      fields.value.amount === left ? "Settled" : "Payment added",
+      settles ? "Settled" : "Payment added",
       onSaved,
+      settles ? "cheer" : "good",
     );
   };
   const changeAmount = (value: string) => {

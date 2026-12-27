@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./wallet.css";
+@import "./ui/poses.css";
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
@@ -362,7 +363,8 @@
 .yk .yk-say {
   opacity: 0;
 }
-[data-theme="dark"] .yk-on-card .yk-extras .yk-z path,
+/* The cat only sleeps on the empty pages, straight on the page color, so the Z's follow the theme everywhere. */
+[data-theme="dark"] .yk-z path,
 [data-theme="dark"] .yk-on-card .yk-extras > * > path:not([fill^="#"]) {
   stroke: var(--c-ink);
 }

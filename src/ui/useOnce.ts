@@ -1,15 +1,20 @@
 import { useCallback, useRef } from "react";
-import { useSave } from "./Toast";
+import { useSave, type Tone } from "./Toast";
 
 /** Runs one save at a time and ignores taps meanwhile, so a double tap can never save twice. */
 export function useOnce() {
   const save = useSave();
   const busy = useRef(false);
   return useCallback(
-    async (work: () => Promise<unknown>, done?: string, then?: () => void) => {
+    async (
+      work: () => Promise<unknown>,
+      done?: string,
+      then?: () => void,
+      tone?: Tone,
+    ) => {
       if (busy.current) return;
       busy.current = true;
-      const saved = await save(work, done);
+      const saved = await save(work, done, tone);
       if (saved && then)
         then(); // the form is closing, so it stays locked
       else

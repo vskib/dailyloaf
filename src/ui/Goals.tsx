@@ -178,10 +178,19 @@ export function GoalForm({
       return setError(`You have ${formatMoney(free)} left to put in.`);
     if (direction === -1 && typed.value > goal.saved)
       return setError(`This goal only has ${formatMoney(goal.saved)}.`);
+    const reaches =
+      direction === 1 &&
+      goal.saved < goal.target &&
+      goal.saved + typed.value >= goal.target;
     void once(
       () => changeGoal(goal.id, direction * typed.value),
-      direction === 1 ? `Saved for ${goal.name}` : "Back in your budget",
+      reaches
+        ? `You reached ${goal.name}!`
+        : direction === 1
+          ? `Saved for ${goal.name}`
+          : "Back in your budget",
       onClose,
+      reaches ? "cheer" : "good",
     );
   };
   const edit = (value: string) => {

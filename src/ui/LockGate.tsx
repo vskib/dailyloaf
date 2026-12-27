@@ -96,7 +96,7 @@ function LockScreen({ onUnlock }: { onUnlock: () => void }) {
     <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center px-5 pt-[calc(env(safe-area-inset-top)+16px)] pb-[calc(env(safe-area-inset-bottom)+16px)] text-center">
       <OutfitContext value={outfit}>
         <Mascot
-          mood="alert"
+          pose="lie"
           className="w-28 [&_svg]:block [&_svg]:overflow-visible"
         />
       </OutfitContext>

@@ -8,9 +8,12 @@ import {
   type ReactNode,
 } from "react";
 import { AlertIcon, DoneIcon } from "./icons";
+import { Mascot } from "./Mascot";
+import { lastWorn, OutfitContext } from "./outfit";
 import { PopIcon } from "./PopIcon";
 
-type Tone = "good" | "bad";
+/** For a "cheer" the cat leaps on top of the message. */
+export type Tone = "good" | "bad" | "cheer";
 type Undo = () => Promise<unknown>;
 type Show = (text: string, tone?: Tone, undo?: Undo) => void;
 const NOT_SAVED =
@@ -24,13 +27,17 @@ export const useToast = () => useContext(ToastContext);
 export function useSave() {
   const toast = useToast();
   return useCallback(
-    async (work: () => Promise<unknown>, done?: string) => {
+    async (
+      work: () => Promise<unknown>,
+      done?: string,
+      tone: Tone = "good",
+    ) => {
       try {
         const undo = await work();
         if (done)
           toast(
             done,
-            "good",
+            tone,
             typeof undo === "function" ? (undo as Undo) : undefined,
           );
         return true;
@@ -72,7 +79,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     if (!toast) return;
     const timer = setTimeout(
       () => setToast(null),
-      toast.tone === "bad" || toast.undo ? 6000 : 2600,
+      // Two leaps take 5.6 seconds.
+      toast.tone !== "good" || toast.undo ? 6000 : 2600,
     );
     return () => clearTimeout(timer);
   }, [toast]);
@@ -96,8 +104,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               transition={{ type: "spring", stiffness: 480, damping: 26 }}
               className="absolute flex max-w-[calc(100%-2rem)] items-center gap-2.5 rounded-2xl bg-ink px-4 py-3 font-semibold text-page shadow-soft"
             >
+              {toast.tone === "cheer" && (
+                // Outside the app's own outfit, like the lock screen.
+                <OutfitContext value={lastWorn()}>
+                  <Mascot
+                    pose="cheer"
+                    className="absolute bottom-full left-1/2 -mb-1.5 -ml-14 w-28 [&_svg]:block [&_svg]:overflow-visible"
+                  />
+                </OutfitContext>
+              )}
               <PopIcon
-                icon={toast.tone === "good" ? DoneIcon : AlertIcon}
+                icon={toast.tone === "bad" ? AlertIcon : DoneIcon}
                 delay={0.12}
                 size={20}
               />

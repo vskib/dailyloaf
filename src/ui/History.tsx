@@ -159,7 +159,7 @@ export function History({
       )}
       {expenses.length === 0 && (
         <div className="mt-10 text-center">
-          <Mascot mood="asleep" className="mx-auto w-40" />
+          <Mascot pose="sleep" className="mx-auto w-40" />
           <p className="mt-4 text-lg font-semibold">No expenses yet</p>
           <p className="text-soft">
             Tap the plus button to log your first one.

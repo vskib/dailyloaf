@@ -12,37 +12,46 @@ import type { Cat } from "../core/cats";
 import { useCat } from "./cat";
 import { catArt, type Mood } from "./catArt";
 import { OutfitContext } from "./outfit";
+import { poseArt, type Pose } from "./poses";
 
 /** How far the pupils can move, in the drawing's units. */
 const REACH = 4;
 const LOOK_AWAY_MS = 1600;
 const PET_MS = 1500;
 
-/** The chosen cat, in the outfit being worn. Each mood has its own pose and performance, and arriving in it is one too (see index.css). The eyes follow a finger or mouse, and
- *  a tap is a pet. Purely decorative, so it is hidden from screen readers.
+/** The chosen cat, in the outfit being worn. It sits, or takes another position. Each mood and position has its own performance, and arriving
+ *  in it is one too (see index.css and poses.css). The eyes follow a finger or mouse, and a tap is a pet. Purely decorative, so it is hidden from screen readers.
  *  The drawing is a fixed string from catArt.ts and never contains anything the user typed. */
 export function Mascot({
   mood,
+  pose,
   cat,
   talking = false,
   typing = false,
   className = "",
 }: {
-  mood: Mood;
   /** One cat in particular, instead of the chosen one. */
   cat?: Cat;
   talking?: boolean;
   /** Reads along with what is being typed below, instead of listening. */
   typing?: boolean;
   className?: string;
-}) {
+} & (
+  | { mood: Mood; pose?: undefined }
+  /** Not sitting. A mood gives it that face instead of the position's own. */
+  | { mood?: Mood; pose: Pose }
+)) {
   const outfit = useContext(OutfitContext);
   const chosen = useCat().cat;
   const shown = cat ?? chosen;
   const id = useId().replace(/\W/g, "");
   const html = useMemo(
-    () => ({ __html: catArt(mood, outfit, `yk${id}`, shown) }),
-    [mood, outfit, id, shown],
+    () => ({
+      __html: pose
+        ? poseArt(pose, outfit, `yk${id}`, shown, mood)
+        : catArt(mood, outfit, `yk${id}`, shown),
+    }),
+    [mood, pose, outfit, id, shown],
   );
   const box = useRef<HTMLDivElement>(null);
   // Counts pets, so petting again restarts the hearts.
@@ -50,7 +59,7 @@ export function Mascot({
   const [petted, setPetted] = useState(false);
 
   useEffect(() => {
-    if (mood === "asleep") return;
+    if (pose === "sleep") return;
     let timer: ReturnType<typeof setTimeout>;
     const look = (x: number, y: number) => {
       box.current?.style.setProperty("--look-x", x.toFixed(2));
@@ -74,7 +83,7 @@ export function Mascot({
       window.removeEventListener("pointermove", follow);
       window.removeEventListener("pointerdown", follow);
     };
-  }, [mood]);
+  }, [mood, pose]);
 
   useEffect(() => {
     if (pets === 0) return;
@@ -84,7 +93,7 @@ export function Mascot({
 
   return (
     <motion.div
-      key={mood}
+      key={`${pose} ${mood}`}
       ref={box}
       aria-hidden
       // Otherwise Motion lets a keyboard stop here, because it can be tapped.

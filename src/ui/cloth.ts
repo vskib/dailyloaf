@@ -14,6 +14,8 @@ export interface Wear {
   hat?: string;
   /** A cape, behind the whole cat. */
   behind?: string;
+  /** The left and the right one, behind the whole cat. */
+  wings?: readonly [left: string, right: string];
   behindHead?: string;
   overFace?: string;
   neck?: string;

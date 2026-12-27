@@ -25,6 +25,7 @@ import {
   type Icon,
 } from "./icons";
 import { Mascot } from "./Mascot";
+import { onFeet } from "./poses";
 import { PopIcon } from "./PopIcon";
 import { useBack } from "./useBack";
 import { cardStyle, WalletBadge } from "./wallets";
@@ -185,7 +186,7 @@ function Pages({ onClose, onStart }: Omit<Props, "open">) {
           className="relative"
         >
           <Mascot
-            mood={mood}
+            {...onFeet(mood)}
             className={`[&_svg]:block [&_svg]:overflow-visible mb-1 w-40`}
           />
         </motion.div>

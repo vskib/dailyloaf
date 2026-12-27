@@ -3,6 +3,7 @@ import { BADGES, EVERYDAY } from "../core/badges";
 import { CATS } from "../core/cats";
 import { badgeArt } from "./badgeArt";
 import { catArt, type Mood } from "./catArt";
+import { poseArt, type Pose } from "./poses";
 
 const MOODS: Mood[] = [
   "asleep",
@@ -14,6 +15,15 @@ const MOODS: Mood[] = [
   "think",
   "cool",
   "listen",
+];
+const POSES: Pose[] = [
+  "stand",
+  "wave",
+  "cheer",
+  "walk",
+  "stretch",
+  "lie",
+  "sleep",
 ];
 const OUTFITS = [...EVERYDAY, ...BADGES].map((o) => o.outfit);
 const matches = (text: string, pattern: RegExp) =>
@@ -42,6 +52,24 @@ describe.each(CATS)("$name", ({ id: cat }) => {
       expect(new Set(drawings).size).toBe(OUTFITS.length);
     }
   });
+
+  it("can be drawn in every outfit and position", () => {
+    for (const pose of POSES) {
+      const drawings = OUTFITS.map((outfit) =>
+        poseArt(pose, outfit, "one", cat),
+      );
+      drawings.forEach((drawing) => expectSound(drawing, "one"));
+      expect(new Set(drawings).size).toBe(OUTFITS.length);
+    }
+  });
+
+  it("can stand with the face of every mood", () => {
+    const faces = MOODS.map((mood) =>
+      poseArt("stand", "cap", "one", cat, mood),
+    );
+    faces.forEach((drawing) => expectSound(drawing, "one"));
+    expect(faces.every((f) => f.includes("yk-mouth"))).toBe(true);
+  });
 });
 
 describe("the coats", () => {
@@ -49,6 +77,13 @@ describe("the coats", () => {
     for (const mood of MOODS)
       expect(
         new Set(CATS.map(({ id }) => catArt(mood, "cap", "one", id))).size,
+      ).toBe(CATS.length);
+  });
+
+  it("tell the cats apart in every position", () => {
+    for (const pose of POSES)
+      expect(
+        new Set(CATS.map(({ id }) => poseArt(pose, "cap", "one", id))).size,
       ).toBe(CATS.length);
   });
 

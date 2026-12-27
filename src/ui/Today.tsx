@@ -30,6 +30,7 @@ import { Section } from "./Section";
 import { SpendingCards } from "./SpendingCards";
 import { NewBadge } from "./StreakBadges";
 import { useOnce } from "./useOnce";
+import { useScene, WALK } from "./useScene";
 import { useClock } from "./useToday";
 
 interface Props {
@@ -75,6 +76,7 @@ export function Today({
   const todays = expenses.filter((e) => e.date === today);
   const message = catSays(budget);
   const worried = message.mood === "worried";
+  const { pose, walking, away } = useScene(newBadge?.days, worried);
   const noMoney = budget.status === "no-money";
   return (
     <>
@@ -95,15 +97,31 @@ export function Today({
 
       <section
         aria-label="Budget status"
-        className="relative mt-1 flex min-h-40 items-end"
+        className={`relative mt-1 flex min-h-40 items-end ${walking ? "overflow-x-clip" : ""}`}
       >
         <div
           className={`absolute inset-x-0 bottom-0 h-28 transition-colors duration-500 ${worried ? "bg-[#bf2237]" : "bg-collar"}`}
         />
-        <Mascot
-          mood={message.mood}
-          className={`relative shrink-0 [&_svg]:block [&_svg]:overflow-visible ml-1.5 mb-1 w-36`}
-        />
+        {/* The cat walks into its place, so the bubble never moves. */}
+        <motion.div
+          // A new one at the end, so a walk that is cut short does not slide on.
+          key={walking ? "walking" : "here"}
+          className="relative mb-1 ml-1.5 w-36 shrink-0"
+          initial={false}
+          animate={{ x: away ? WALK.from : 0 }}
+          transition={
+            walking && !away
+              ? { duration: WALK.seconds, ease: "linear" }
+              : { duration: 0 }
+          }
+        >
+          <Mascot
+            {...(pose
+              ? { pose, mood: worried ? message.mood : undefined }
+              : { mood: message.mood })}
+            className="[&_svg]:block [&_svg]:overflow-visible"
+          />
+        </motion.div>
         <motion.div
           key={message.text}
           initial={{ scale: 0.85, opacity: 0 }}

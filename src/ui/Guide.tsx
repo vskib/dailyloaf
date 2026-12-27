@@ -2,8 +2,9 @@ import { motion } from "motion/react";
 import type { Tip } from "../core/guide";
 import { useCat } from "./cat";
 import { Mascot } from "./Mascot";
+import { onFeet } from "./poses";
 
-/** The cat lounges on the edge of the first card, with a tip about the page. */
+/** The cat stands on the edge of the first card, with a tip about the page. */
 export function Guide({ tip }: { tip: Tip }) {
   const { name } = useCat();
   return (
@@ -12,7 +13,7 @@ export function Guide({ tip }: { tip: Tip }) {
       className="relative z-1 -mt-1 !mb-[-10px] flex items-center pl-1"
     >
       <Mascot
-        mood={tip.mood}
+        {...onFeet(tip.mood)}
         className="yk-on-card w-28 shrink-0 max-[350px]:w-24 [&_svg]:block [&_svg]:overflow-visible"
       />
       <motion.div

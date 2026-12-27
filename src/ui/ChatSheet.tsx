@@ -583,7 +583,7 @@ export function ChatForm({
         className={`flex shrink-0 items-center gap-3 bg-well px-3 ${keyboard ? "mt-1 rounded-2xl py-1" : "mt-3 rounded-[22px] py-2"}`}
       >
         <Mascot
-          mood={mood}
+          {...(mood === "wave" ? { pose: mood } : { mood })}
           talking={!listening && reaction?.talking}
           typing={typing}
           className={`yk-on-card shrink-0 transition-[width] duration-200 [&_svg]:block [&_svg]:overflow-visible ${size}`}

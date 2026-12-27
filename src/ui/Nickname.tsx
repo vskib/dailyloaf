@@ -63,7 +63,7 @@ export function NicknameScreen() {
           className="relative"
         >
           <Mascot
-            mood="wave"
+            pose="wave"
             className="mb-1 w-40 [&_svg]:block [&_svg]:overflow-visible"
           />
         </motion.div>

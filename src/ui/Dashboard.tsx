@@ -114,7 +114,7 @@ export function Dashboard({ data, today, onWallet }: Props) {
         </div>
         {report.total === 0 ? (
           <div className="py-6 text-center">
-            {!tip && <Mascot mood="asleep" className="mx-auto mb-4 w-40" />}
+            {!tip && <Mascot pose="sleep" className="mx-auto mb-4 w-40" />}
             <p className="text-lg font-semibold">
               No spending in the last {length} days
             </p>

@@ -162,14 +162,16 @@ blindness. The user's own share one green between Personal and Other. Others tou
 between parts, the three biggest have an icon and a share, and
 the Dashboard has them all by name. The page is almost white, so cards have a hairline and a faint shadow. Yuki,
 the outfits and the badges keep their colors.
-Yuki has nine moods and always lounges the same way; the face, the front arm, the props and the motion change.
+Sitting, Yuki has nine moods: the face, the front arm, the props and the motion change. Yuki also has seven other positions: stand, wave,
+cheer, walk, stretch, lie and sleep (`src/ui/poses.ts`, moved by `poses.css`). On Today `src/core/scene.ts` decides which one comes first.
+A goal that is reached and an utang that is settled bring a cheering cat along with their message.
 Today uses happy (flips a peso), alert (startles and looks around) and worried (an empty wallet with a moth).
-Empty screens use asleep. On Dashboard, History and Money, Yuki appears with a tip only when there is something to say (`core/guide.ts`). The tour also uses wave, love, think and cool.
+Empty screens use the sleep position. On Dashboard, History and Money, Yuki appears with a tip only when there is something to say (`core/guide.ts`). The tour also uses wave, love, think and cool.
 In the chat, Yuki listens (`listen`), reads along while typing, talks when a reply arrives and reacts to what was said (`useReaction.ts`).
 Open eyes follow a finger, and a tap is a pet.
 The parts are drawn as separate groups in `catArt.ts` and animated in `index.css`. Each mood is one short scene on one clock: wind up,
 act, settle, rest. What a paw holds uses the same keyframes and elbow as the arm, so it cannot come loose.
-The artwork is SVG in `src/ui/catArt.ts`, the clothes in `everydayOutfits.ts` and `rareOutfits.ts` and the badges in `badgeArt.ts`. An outfit works in every mood.
+The artwork is SVG in `src/ui/catArt.ts`, the clothes in `everydayOutfits.ts` and `rareOutfits.ts` and the badges in `badgeArt.ts`. An outfit works in every mood and position. What it needs to fit a cat that is not sitting is in `poseWear.ts`.
 The app icon is Luna, Yuki and Sumi peeking over an orange wallet, on cream. It is drawn in `scripts/icon.svg`, and `npm run icons` redraws every size of it.
 The logo inside the app is Yuki alone peeking over the wallet, on near-black. It is drawn in `scripts/logo.svg`.
 While the app opens, that logo comes to life, with the chosen cat in it (`openingCoats` in `openingArt.ts`): the wallet lands, two paws grab it and Yuki pops up. It takes about 2.9 seconds, plays only when

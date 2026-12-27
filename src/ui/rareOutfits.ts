@@ -148,9 +148,10 @@ export const RARE_WEAR: Record<Rare, Wear> = {
     cuff: GOLD,
     shoe: "#ffe08a",
     trim: "#fff",
-    behind:
-      `<g class="yk-wing-l" style="transform-origin:290px 600px">${at(262, 640, 8, 1.06, wing("#fff", "#b9d6e6", 11))}</g>` +
+    wings: [
+      `<g class="yk-wing-l" style="transform-origin:290px 600px">${at(262, 640, 8, 1.06, wing("#fff", "#b9d6e6", 11))}</g>`,
       `<g class="yk-wing-r" style="transform-origin:500px 600px">${at(520, 640, -6, "-0.98 0.98", wing("#fff", "#b9d6e6", 11))}</g>`,
+    ],
     hat:
       fl(
         "M462 200C452 126 388 84 312 90C240 96 186 142 170 214C192 196 212 192 228 198C222 212 222 226 230 242C256 218 290 204 330 200Z",
@@ -216,9 +217,10 @@ export const RARE_WEAR: Record<Rare, Wear> = {
     ]
       .map(([x, y, a]) => at(x!, y!, a!, 1, fl("M-30 6L0-42L30 6Z", GOLD, 9)))
       .join(""),
-    behind:
-      `<g class="yk-wing-l" style="transform-origin:290px 600px">${fl("M300 560C250 470 180 420 60 392C84 430 88 460 78 492C110 490 132 506 142 534C172 530 196 546 206 578C236 578 262 600 280 640Z", "#ffb52e") + l("M78 492C150 500 230 540 290 590M142 534C190 548 240 572 286 606M60 392C150 430 240 490 296 570", 8, "#b9650a")}</g>` +
+    wings: [
+      `<g class="yk-wing-l" style="transform-origin:290px 600px">${fl("M300 560C250 470 180 420 60 392C84 430 88 460 78 492C110 490 132 506 142 534C172 530 196 546 206 578C236 578 262 600 280 640Z", "#ffb52e") + l("M78 492C150 500 230 540 290 590M142 534C190 548 240 572 286 606M60 392C150 430 240 490 296 570", 8, "#b9650a")}</g>`,
       `<g class="yk-wing-r" style="transform-origin:500px 600px">${fl("M490 570C540 480 620 430 742 404C720 440 716 470 726 500C696 500 676 516 668 544C640 542 618 558 610 590C580 592 556 612 540 650Z", "#ffb52e") + l("M726 500C650 510 570 550 510 600M668 544C616 558 566 584 520 614M742 404C650 440 556 500 500 580", 8, "#b9650a")}</g>`,
+    ],
     behindHead: hoodBack(JADE2),
     hat:
       [

@@ -127,6 +127,7 @@ async function open(
     firstOpen = false,
     watchOpening = false,
     nickname = "Kai",
+    stretches = false,
     ...options
   } = {},
 ) {
@@ -144,6 +145,12 @@ async function open(
       localStorage.setItem("yuki-news-seen", "1");
     }); // they would cover the app
   if (!date) await context.addInitScript(moveClock, TO_NOON);
+  // Most of the dated checks start in the morning, when the cat would stretch first.
+  if (date && !stretches)
+    await context.addInitScript(
+      (day) => localStorage.setItem("yuki-stretched", day),
+      date.slice(0, 10),
+    );
   if (init) await context.addInitScript(init);
   const page = await context.newPage();
   pages[name] = page;
@@ -304,6 +311,9 @@ const coatOf = (page, place) =>
       style(".muzzle").display,
     ];
   });
+/** The cat walks in when the app opens. This waits until it sits. */
+const seated = (page) =>
+  page.locator('[aria-label="Budget status"] .yk:not(.pose)').waitFor();
 const bubbleShown = async (page) => {
   const opacity = () =>
     page.evaluate(
@@ -696,6 +706,7 @@ async function outfitsMove(third) {
     await closeSettings(page);
     await bubbleShown(page);
     await page.waitForTimeout(500); // the cat springs into place
+    await seated(page);
     const gaps = [];
     for (let i = 0; i < 12; i++) {
       gaps.push(
@@ -734,6 +745,10 @@ async function outfitsMove(third) {
   await context.close();
   await server.stop();
 }
+
+/** A position of the cat on Today, and whether it has any there. */
+const onToday = (pose) => `[aria-label="Budget status"] .${pose}`;
+const posing = (page) => page.locator(onToday("pose")).count();
 
 const scenarios = {
   async firstOpen() {
@@ -1317,12 +1332,26 @@ const scenarios = {
         .getByRole("group", { name: "Appearance" })
         .getByRole("button", { name, exact: true });
     await looks(DARK, "dark", "follows a dark phone at first");
+    // The cat sleeps on the empty pages, straight on the page color.
+    const sleeping = async (stroke, when) => {
+      for (const name of ["Dashboard", "History"]) {
+        await tab(page, name);
+        const strokes = await page
+          .locator("main .p-sleep .yk-z path")
+          .evaluateAll((all) => all.map((e) => getComputedStyle(e).stroke));
+        assert.deepEqual(strokes, Array(3).fill(stroke), `${name}, ${when}`);
+      }
+    };
+    await sleeping("rgb(242, 242, 242)", "light Z's on a dark page");
+    await shot(page, "41-asleep-dark");
     await settings(page, "Appearance");
     assert.equal(await choice("System").getAttribute("aria-pressed"), "true");
     await choice("Light").click();
     await looks(LIGHT, "light", "light on a dark phone");
     assert.ok(await fitsAcross(page), "Settings scrolls sideways at 320px");
     await shot(page, "40-theme-light");
+    await closeSettings(page);
+    await sleeping("rgb(28, 26, 30)", "dark Z's on a light page");
 
     // With the app's own code held back, only what runs before the first paint can set the theme.
     await page.route("**/assets/*.js", (route) => route.abort());
@@ -1488,7 +1517,7 @@ const scenarios = {
     await reopen(page);
     await page.getByText("Yuki is keeping this locked").waitFor();
     assert.ok(
-      (await page.locator(".yk-alert").innerHTML()).includes("#96283f"),
+      (await page.locator(".p-lie").innerHTML()).includes("#96283f"),
       "the lock screen shows the outfit",
     );
     await shot(page, "44-badge-lock");
@@ -1608,7 +1637,8 @@ const scenarios = {
   /** Yuki, Luna or Sumi: chosen in Settings, and then the same cat with the same name everywhere. */
   async mascots() {
     const server = await serve();
-    const EYES = { Yuki: "#3aa6ff", Luna: "#5fcf6a", Sumi: "#c98a4b" };
+    // Inside the ears, because the eyes are not always open.
+    const EARS = { Yuki: "#a7aeba", Luna: "#6b6775", Sumi: "#dba3a6" };
     const { page, context } = await open(server, "mascots", {
       date: "2026-01-11T09:00:00",
       width: 320,
@@ -1629,7 +1659,7 @@ const scenarios = {
       for (const drawing of await cat.evaluateAll((l) =>
         l.map((e) => e.innerHTML),
       ))
-        for (const [who, color] of Object.entries(EYES))
+        for (const [who, color] of Object.entries(EARS))
           assert.equal(
             drawing.includes(`fill="${color}"`),
             who === name,
@@ -1680,7 +1710,7 @@ const scenarios = {
     const badge = await page
       .getByRole("button", { name: /wear the Pirate outfit/ })
       .innerHTML();
-    assert.ok(badge.includes(EYES.Luna), "Luna is on the badge");
+    assert.ok(badge.includes(EARS.Luna), "Luna is on the badge");
     await closeSettings(page);
 
     const everywhere = async () => {
@@ -1745,7 +1775,7 @@ const scenarios = {
     });
     await fresh.page.getByText("Hi, I'm Sumi!").waitFor();
     assert.ok(
-      (await fresh.page.locator("main .yk").innerHTML()).includes(EYES.Sumi),
+      (await fresh.page.locator("main .yk").innerHTML()).includes(EARS.Sumi),
       "Sumi asks for the nickname",
     );
     await fresh.context.close();
@@ -2056,7 +2086,7 @@ const scenarios = {
       await page.keyboard.press("Enter");
     };
     const yuki = (look) => chat.locator(look).first().waitFor();
-    await yuki(".yk-talking .yk-wave");
+    await yuki(".yk-talking .p-wave");
     await page.waitForFunction(
       () => document.activeElement?.id === "tell-yuki",
     );
@@ -2095,7 +2125,7 @@ const scenarios = {
     await log.getByRole("button", { name: /^Shoes/ }).click();
     await chat.getByRole("button", { name: "Delete expense" }).click();
     assert.equal(
-      await chat.locator(".yk-wave").count(),
+      await chat.locator(".p-wave").count(),
       0,
       "Yuki only waves when the chat is opened",
     );
@@ -2469,7 +2499,7 @@ const scenarios = {
     await log.getByRole("button", { name: "Will my money last?" }).click();
     await log.getByText(/until Jan|runs out around/).waitFor();
     await say("hi");
-    await chat.locator(".yk-wave").first().waitFor();
+    await chat.locator(".p-wave").first().waitFor();
     await log.getByText("Hi, Kai! What did you buy today?").waitFor();
     // It remembers after the chat was closed.
     await chat.getByRole("button", { name: "Close" }).click();
@@ -2550,7 +2580,7 @@ const scenarios = {
         });
         const tip = page.getByLabel("Yuki's tip");
         await tab(page, "Dashboard");
-        await page.locator(".yk-asleep").waitFor();
+        await page.locator("main .p-sleep").waitFor();
         assert.equal(await tip.count(), 0, "no tip without records");
 
         await load(page, plan, []);
@@ -4731,12 +4761,196 @@ const scenarios = {
     await server.stop();
   },
 
+  /** The cat's positions on Today: one short scene at a time, and never again for the same reason. */
+  async scenes() {
+    const server = await serve();
+    const evening = { ...plan, until: "2026-01-20" };
+
+    // The first opening of a morning: a stretch in place of the walk, and only once.
+    const morning = await open(server, "scenes", {
+      date: "2026-01-06T07:30:00",
+      stretches: true,
+    });
+    {
+      const { page, context } = morning;
+      await page.locator(onToday("p-stretch")).waitFor();
+      await page.waitForTimeout(1500);
+      await page.screenshot({ path: `${OUT}/110-stretch.png` });
+      await seated(page);
+      await reopen(page);
+      await page.locator(onToday("p-walk")).waitFor();
+      const place = () =>
+        page
+          .locator('[aria-label="Budget status"] .yk')
+          .evaluate((e) => e.getBoundingClientRect().left);
+      const bubble = () =>
+        page
+          .locator('[aria-label="Budget status"] [role=status]')
+          .evaluate((e) => e.parentElement.offsetLeft);
+      const [from, side] = [await place(), await bubble()];
+      assert.ok(from < 0, `the walk starts off the screen, at ${from}`);
+      await page.waitForTimeout(1100);
+      await page.screenshot({ path: `${OUT}/111-walk.png` });
+      assert.ok((await place()) > from + 30, "the cat gets closer");
+      assert.equal(await bubble(), side, "the bubble stays in its place");
+      assert.ok(await fitsAcross(page), "the walk makes the page scroll");
+      await seated(page);
+      assert.ok((await place()) >= 0, "the cat arrives");
+      await tab(page, "Money");
+      await tab(page, "Today");
+      await page.waitForTimeout(300);
+      assert.equal(await posing(page), 0, "a tab change is not an opening");
+
+      // Left open until the next morning, and looked at again.
+      await page.clock.setSystemTime(new Date("2026-01-07T07:00:00+08:00"));
+      await page.evaluate(() =>
+        document.dispatchEvent(new Event("visibilitychange")),
+      );
+      await page.locator(onToday("p-stretch")).waitFor();
+      await seated(page);
+
+      // Late, after walking in. Over the budget it sits, because that matters more.
+      await page.clock.setSystemTime(new Date("2026-01-07T21:30:00+08:00"));
+      await page.evaluate(() =>
+        document.dispatchEvent(new Event("visibilitychange")),
+      );
+      await load(page, evening, []);
+      await page.locator(onToday("p-lie")).waitFor();
+      await page.waitForTimeout(700);
+      await page.screenshot({ path: `${OUT}/112-late.png` });
+      await load(page, evening, [expense("x", "2026-01-07", 90000)]);
+      await page.locator(onToday("yk-worried")).waitFor();
+      await context.close();
+    }
+
+    await server.stop();
+  },
+
+  /** A new badge, a reached goal and a settled utang are cheered for once, in what the cat wears. */
+  async cheers() {
+    const server = await serve();
+    {
+      const { page, context } = await open(server, "cheers", {
+        date: "2026-01-11T09:00:00",
+        width: 320,
+        height: 640,
+        colorScheme: "dark",
+        init: () => {
+          localStorage.setItem("yuki-outfit", '{"outfit":"chef"}');
+          localStorage.setItem("yuki-wearing", "chef");
+        },
+      });
+      const APRON = "#e8453c";
+      const week = Array.from({ length: 7 }, (_, i) =>
+        expense(`w${i}`, `2026-01-${String(5 + i).padStart(2, "0")}`, 1000),
+      );
+      await load(page, plan, week);
+      await page.locator(onToday("p-cheer")).waitFor();
+      assert.ok(
+        (await page
+          .locator(onToday("p-cheer"))
+          .evaluate((e) => e.getBoundingClientRect().left)) >= 0,
+        "the cat cheers in its place, even when that cuts the walk short",
+      );
+      await page.waitForTimeout(600);
+      await page.screenshot({ path: `${OUT}/113-badge-cheer.png` });
+      await seated(page);
+      await tab(page, "Money");
+      await tab(page, "Today");
+      await page.waitForTimeout(300);
+      assert.equal(await posing(page), 0, "one cheer for a badge");
+
+      // A goal that is reached, and an utang that is settled. Not for a part of either.
+      await load(
+        page,
+        {
+          ...plan,
+          goals: [{ id: "g", name: "Shoes", target: 5000, saved: 0 }],
+          utang: [
+            {
+              id: "u",
+              kind: "borrowed",
+              name: "Ana",
+              amount: 3000,
+              date: "2026-01-06",
+              wallet: null,
+              createdAt: 1,
+              payments: [],
+            },
+          ],
+        },
+        [],
+      );
+      await tab(page, "Money");
+      const cheering = page.locator('[aria-live="polite"] .p-cheer');
+      const put = async (digits) => {
+        await page.getByRole("button", { name: /^Shoes/ }).click();
+        await type(page, digits);
+        await page.getByRole("button", { name: "Put in" }).click();
+      };
+      await put("20");
+      await page.getByText("Saved for Shoes").waitFor();
+      assert.equal(await cheering.count(), 0, "not reached yet");
+      await put("30");
+      await page.getByText("You reached Shoes!").waitFor();
+      assert.ok((await cheering.innerHTML()).includes(APRON), "still a chef");
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: `${OUT}/114-goal-cheer.png` });
+      await page.getByText("You reached Shoes!").waitFor({ state: "detached" });
+      const pay = async () => {
+        await page.getByRole("button", { name: /You owe Ana/ }).click();
+        const sheet = page.getByRole("dialog");
+        await sheet
+          .getByRole("button", { name: "Pay back", exact: true })
+          .click();
+      };
+      await pay();
+      await page.getByText("Settled", { exact: true }).first().waitFor();
+      await cheering.waitFor();
+      await shot(page, "115-utang-cheer");
+      await context.close();
+    }
+
+    await server.stop();
+  },
+
+  /** With less motion the cat is simply there. */
+  async calmCat() {
+    const server = await serve();
+    {
+      const { page, context } = await open(server, "calmCat", {
+        date: "2026-01-06T07:30:00",
+        stretches: true,
+        reducedMotion: "reduce",
+        firstOpen: true,
+        init: () => {
+          localStorage.setItem("yuki-tour-seen", "1");
+          localStorage.setItem("yuki-news-seen", "1");
+          window.poses = [];
+          new MutationObserver(() => {
+            const pose = document.querySelector(
+              '[aria-label="Budget status"] .pose',
+            );
+            if (pose) window.poses.push(pose.getAttribute("class"));
+          }).observe(document, { subtree: true, childList: true });
+        },
+      });
+      await giveNickname(page, "Kai");
+      await seated(page);
+      await page.waitForTimeout(500);
+      assert.deepEqual(await page.evaluate(() => window.poses), []);
+      await context.close();
+    }
+    await server.stop();
+  },
+
   async smallCat() {
     const server = await serve();
     const { page, context } = await open(server, "smallCat", {
       width: 320,
       height: 640,
     });
+    await seated(page);
     const gaps = [];
     for (let i = 0; i < 12; i++) {
       gaps.push(
@@ -4948,6 +5162,7 @@ const scenarios = {
     const { page, context } = await open(server, "animation");
     const now = appDay();
     await load(page, { ...plan, until: now }, [], [money("i", now, 10000)]);
+    await seated(page);
     const frames = [];
     // The coin's own movement, in the drawing's units. It goes up and comes down in the first 1.7 of 4 seconds.
     for (let i = 0; i < 8; i++) {
