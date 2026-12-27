@@ -97,6 +97,8 @@ of ₱2,000.00. Spent: lunch ₱65.00 (Dec 10), jeep ₱26.00 (Dec 20), Jollibee
 | how much did I get this month? / magkano natanggap ko                  | You got ₱10,000.00 this month. (borrowed money is not counted)                   |
 | how can I save money? / paano makatipid                                | Most of your money this month went to Food, ₱250.00. Start there.                |
 
+- **Until a day of their own** ("until January 20", "this month") there is no yes or no, because that day may be after the last one. It says until
+  when the money lasts.
 - **Will my money last** uses the same math as the Dashboard's warning, so the two never disagree. When it does not last: "Not at this pace. At about
   ₱900.00 a day it runs out around Jan 4. Keep to about ₱551.71 a day and you'll reach Jan 10." With uneven days, "each day's limit" replaces the
   amount. Without money, without a last day, or when overspent, it says what "how much is left?" says, with the same buttons. With nothing logged
@@ -134,7 +136,7 @@ of ₱2,000.00. Spent: lunch ₱65.00 (Dec 10), jeep ₱26.00 (Dec 20), Jollibee
 
 **Which expense.** "It" and "that" mean what the chat last logged or changed. That ends once something else is
 talked about (utang, money received, a bill, "can I buy", a message it could not use), and then it asks. Questions and small talk do not end it, but
-"no, yesterday" right after a question changes the question. If that was several, or there is none, it asks. A name is looked for:
+"no, yesterday" right after a question changes the question, and "make it yesterday" asks which one. If that was several, or there is none, it asks. A name is looked for:
 
 1. on the day that was said, if one was;
 2. otherwise among today's;

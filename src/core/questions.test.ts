@@ -39,6 +39,8 @@ it.each([
     { topic: "total", about: { category: "Boarding" } },
   ],
   ["what did i spend the most on?", { topic: "most" }],
+  ["what am i spending the most money on?", { topic: "most" }],
+  ["what is my most expensive spending?", { topic: "biggest" }],
   ["saan ako pinakagumastos", { topic: "most" }],
   ["what was my biggest expense?", { topic: "biggest" }],
   ["pinakamalaking gastos ko", { topic: "biggest" }],
@@ -81,6 +83,8 @@ it.each([
   "will my money last until payday?",
   "is my money enough for 3 months?",
   "will my money last next month?",
+  "will my money last this week?",
+  "is my allowance enough for this month?",
 ])("a day of their own: %s", (text) =>
   expect(ask(text)).toEqual({ topic: "last", dated: true }),
 );
@@ -102,13 +106,6 @@ it.each([
 ])("not answered as another question: %s", (text) =>
   expect(ask(text)).toBeNull(),
 );
-it("the week or month it already is", () => {
-  for (const text of [
-    "will my money last this week?",
-    "is my allowance enough for this month?",
-  ])
-    expect(ask(text), text).toEqual({ topic: "last" });
-});
 it("a goal without its name is any of them", () => {
   for (const text of ["how far is my goal?", "how are my savings goals?"])
     expect(ask(text), text).toEqual({ topic: "goals" });

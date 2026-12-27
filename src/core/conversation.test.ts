@@ -275,6 +275,16 @@ describe("“it” is only what was just logged or changed", () => {
         },
       }),
   );
+  it.each(["make it yesterday", "make it food", "make it gcash"])(
+    "after a question, %s could be about the question",
+    (text) =>
+      expect(
+        talk("jeep 26", "how much did i spend today?", text),
+      ).toMatchObject({
+        kind: "unclear",
+        text: expect.stringMatching(/^Which one/),
+      }),
+  );
   it("another thing of the question", () =>
     expect(
       talk("jeep 26", "how much did i spend on transport?", "i mean food"),
@@ -313,16 +323,23 @@ describe("a day said with what something was", () => {
       expenses: [{ amount: 7000, date: "2026-12-26" }],
     }),
   );
-  it.each(["jollibee yesterday was 99", "jollibee was 99 yesterday"])(
-    "%s changes the one on that day",
-    (text) =>
-      expect(talk(text)).toEqual({
-        kind: "change",
-        id: "jollibee",
-        edit: { amount: 9900 },
-      }),
+  it.each([
+    "jollibee yesterday was 99",
+    "jollibee was 99 yesterday",
+    "change jollibee yesterday 99",
+  ])("%s changes the one on that day", (text) =>
+    expect(talk(text)).toEqual({
+      kind: "change",
+      id: "jollibee",
+      edit: { amount: 9900 },
+    }),
   );
 });
+it("change oil yesterday 350 is still an expense", () =>
+  expect(talk("change oil yesterday 350")).toMatchObject({
+    kind: "log",
+    expenses: [{ note: "Change oil", amount: 35000, date: "2026-12-26" }],
+  }));
 it("“delete please” is about the last one, and not today's others", () => {
   for (const text of [
     "delete please",

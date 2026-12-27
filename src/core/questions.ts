@@ -76,7 +76,7 @@ const PRICE_OF = /^(?:how much is my|magkano (?:ang|yung))\b/;
 const RECEIVED =
   /\b(?:get|got|received?|earn(?:ed)?|natanggap|nakuha|kinita)\b/;
 const MOST =
-  /\bspen[dt]\b.*\bmost\b|\bmost\b.*\bspen[dt]\b|\bpinaka(?:gumastos|gastos|nagastos|ginastos|magastos)\b|\b(?:biggest|top) (?:category|spending)\b|\bwhere\b.*\bmoney\b.*\bgo(?:es|ing)?\b|\bsaan\b.*\bnapupunta\b/;
+  /\bspen(?:[dt]|ding)\b.*\bmost\b|\bmost\b.*\bspen[dt]\b|\bpinaka(?:gumastos|gastos|nagastos|ginastos|magastos)\b|\b(?:biggest|top) (?:category|spending)\b|\bwhere\b.*\bmoney\b.*\bgo(?:es|ing)?\b|\bsaan\b.*\bnapupunta\b/;
 const NOT_A_CATEGORY =
   /\b(?:when|kailan|who|whom|sino|kanino)\b|\b(?:what|which|anong) (?:day|araw|time|week|linggo|month|buwan)\b/;
 const MOST_WORDS = new Set(
@@ -183,10 +183,7 @@ export function readQuestion(
       return {
         topic: "last",
         ...(RUNS_OUT.test(low) && { flipped: true }),
-        ...(((period && !/^this (?:week|month)$/.test(period.label)) ||
-          coming ||
-          UNTIL.test(low) ||
-          SOME_DAYS.test(low)) && {
+        ...((period || coming || UNTIL.test(low) || SOME_DAYS.test(low)) && {
           dated: true,
         }),
       };

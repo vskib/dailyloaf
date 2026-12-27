@@ -123,7 +123,7 @@ describe("will my money last", () => {
   });
   it("until a day of their own, there is no yes or no either", () => {
     expect(say({ topic: "last", dated: true })).toBe(
-      "I can only look as far as Jan 10, your last day. At about ₱26.43 a day, like this past week, your money lasts until then.",
+      "At about ₱26.43 a day, like this past week, your money lasts until Jan 10, your last day.",
     );
     expect(say({ topic: "last", dated: true }, fast)).toMatch(
       /^At about ₱909\.29 a day it runs out around Dec 28\./,

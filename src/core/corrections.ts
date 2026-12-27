@@ -227,7 +227,11 @@ export function readCorrection(
       data,
       today,
     );
-    if (value) return actOnIt(value);
+    // After a question "make it yesterday" could be about the question. A price could not.
+    if (value)
+      return asking && !making[1] && value.edit.amount === undefined
+        ? act([], value.edit)
+        : actOnIt(value);
     // "Change that to something" can only be a change. "It was fun" is not one.
     if (making[1]) return unclear(HOW_TO_CHANGE);
   }
@@ -306,11 +310,10 @@ export function readCorrection(
     return isIt(which) ? act(it, edit) : find(which, edit);
   }
   if (/\s(?:to|into)\s/.test(changing)) return unclear(HOW_TO_CHANGE);
-  // Without "to" it can be something bought, like "change oil 350". Only the whole name of one from today makes it a change.
-  const { amounts, name, wallets } = readPart(
-    changing.replace(/^(?:ang|yung|that|this)\s+/, ""),
-  );
-  const same = named(name);
+  // Without "to" it can be something bought, like "change oil 350". Only the whole name of one from today, or from the
+  // day that was said, makes it a change.
+  const { amounts, name, wallets, day, coming } = target(changing);
+  const same = coming ? [] : named(name, day ?? today);
   if (same.length === 0 || amounts.length > 1) return null;
   const rest = readValue(
     [amounts[0] !== undefined && `${amounts[0] / 100}`, wallets[0]]

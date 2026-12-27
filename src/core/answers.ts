@@ -158,10 +158,10 @@ function lastReply(
     return {
       text: `${flipped || dated ? "" : "Not at this pace. "}A${pace} it runs out around ${shortDay(addDays(until, -short))}. ${keepTo(budget)}`,
     };
-  // Their day may be after the last one, which nothing is planned for.
+  // Their day may be after the last one, which nothing is planned for, so there is no yes.
   if (dated)
     return {
-      text: `I can only look as far as ${shortDay(until)}, your last day. A${pace}, like this past week, your money lasts until then.`,
+      text: `A${pace}, like this past week, your money lasts until ${shortDay(until)}, your last day.`,
     };
   return {
     text: `${flipped ? "" : "Yes. "}A${pace}, like this past week, ${flipped ? "your money" : "it"} lasts until ${shortDay(until)}.`,
