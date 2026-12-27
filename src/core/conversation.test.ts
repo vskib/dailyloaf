@@ -405,6 +405,60 @@ describe("whether the money is enough for something", () => {
   });
 });
 
+describe("the name without the words around it", () => {
+  it.each([
+    ["lunch was 70 yesterday", "Lunch", "2026-12-26"],
+    ["yesterday's lunch was 70", "Lunch", "2026-12-26"],
+    ["yesterday’s dinner 70", "Dinner", "2026-12-26"],
+    ["friday's dinner 70", "Dinner", "2026-12-25"],
+    ["today's special 70", "Today's special", today],
+    ["i mean dinner 70", "Dinner", today],
+    ["no, dinner 70", "Dinner", today],
+    ["set lunch 70", "Set lunch", today],
+    ["who's burger 70", "Who's burger", today],
+  ])("%s", (text, note, date) =>
+    expect(talk("how much did i spend today?", text)).toMatchObject({
+      kind: "log",
+      expenses: [{ note, amount: 7000, date }],
+    }),
+  );
+});
+it("“why not coffee 45” only asks", () => {
+  expect(talk("why not coffee 45")).toMatchObject({
+    kind: "ask",
+    expense: { note: "Coffee", amount: 4500 },
+  });
+  expect(talk("why not?")).toEqual({ kind: "lost" });
+});
+it("asked nicely, or as a question", () => {
+  for (const text of [
+    "can you delete lunch",
+    "can you please delete lunch?",
+    "i want to delete lunch",
+    "pwede mo bang burahin ang lunch",
+    "delete today's lunch",
+  ])
+    expect(talk(text), text).toEqual({ kind: "delete", ids: ["lunch"] });
+  expect(talk("can you change lunch to 70?")).toMatchObject({
+    kind: "change",
+    edit: { amount: 7000 },
+  });
+  expect(talk("jeep 26", "could you make it 30?")).toMatchObject({
+    kind: "change",
+    id: "n1",
+    edit: { amount: 3000 },
+  });
+  expect(talk("jeep 26", "can you undo that")).toEqual({ kind: "undo" });
+  expect(talk("i want to delete pizza")).toMatchObject({ kind: "unclear" });
+  // Still something to buy.
+  for (const text of [
+    "can i change oil 350?",
+    "can i remove wisdom tooth 5000?",
+    "i want to fix my phone 500",
+  ])
+    expect(talk(text), text).toMatchObject({ kind: "ask" });
+});
+
 describe("what a follow-up is about", () => {
   const context = (over: Partial<ChatContext>): ChatContext => ({
     day: today,

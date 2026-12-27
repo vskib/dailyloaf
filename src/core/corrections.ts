@@ -32,6 +32,9 @@ export const NO =
   /^(?:(?:no|nope|hindi|sorry|oops|mali|actually|ay|wait|i mean|please|pls)\b[,.!]*\s*)+/;
 const OOPS =
   /^(?:oops|mali|wrong|(?:it|that)(?:'s| is| was) wrong)(?:[,!.]* (?:wrong|mali|yun|yan|po|ako))*$/;
+/** "Can you delete lunch?" is "delete lunch". After "can I" or "I want to" it can also be something to buy. */
+const ASKED =
+  /^(?:((?:can|could|will|would) (?:you|u)|pwede mo(?: ba(?:ng)?)?|paki)|(?:can|could|may) i|i (?:want|need|would like) to|i'd like to|i wanna|gusto ko(?:ng)?)(?: please)? (?=(?:delete|remove|cancel|erase|change|edit|update|correct|fix|undo|burahin|tanggalin|alisin|palitan|baguhin|itama|ibalik|make (?:it|that|this))\b)/;
 const WRONG = /^(?:oops|mali)\b/;
 const UNDO =
   /^(?:undo|ibalik)(?: (?:mo|that|it|yun|yan|the last one|last one|please|po))*$|^put (?:it|that) back$/;
@@ -186,7 +189,7 @@ export function readCorrection(
   const target = (words: string): Target => {
     const day = takeDate(words, today);
     const part = readPart(
-      day.text.replace(/^(?:'s|ang|yung|that|this)\s+/, ""),
+      day.text.replace(/^(?:ang|yung|that|this|today's)\s+/, ""),
     );
     return {
       ...part,
@@ -201,6 +204,16 @@ export function readCorrection(
   // "Cancel" alone may only mean "never mind".
   if (OOPS.test(low) || low === "cancel") return { kind: "oops", ids: ids(it) };
   const said = low.replace(NO, "");
+  const asked = ASKED.exec(said);
+  if (asked) {
+    const rest = said.slice(asked[0].length);
+    const meant = readCorrection(rest, data, today, touched, asking);
+    return !asked[1] &&
+      meant?.kind === "unclear" &&
+      readPart(rest).amounts.length > 0
+      ? null
+      : meant;
+  }
   if (UNDO.test(said)) return { kind: "undo" };
   if (/^undo\b/.test(said))
     return unclear(
@@ -310,6 +323,8 @@ export function readCorrection(
     return isIt(which) ? act(it, edit) : find(which, edit);
   }
   if (/\s(?:to|into)\s/.test(changing)) return unclear(HOW_TO_CHANGE);
+  // A set lunch is something to eat.
+  if (/^set\b/.test(said)) return null;
   // Without "to" it can be something bought, like "change oil 350". Only the whole name of one from today, or from the
   // day that was said, makes it a change.
   const { amounts, name, wallets, day, coming } = target(changing);

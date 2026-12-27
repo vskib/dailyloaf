@@ -67,11 +67,11 @@ const said = (words: string) => new RegExp(`\\b${LEAD}(?:${words})\\b`, "i");
 const COMING = said(
   "next (?:week|month|year)|(?:sa )?susunod na (?:linggo|buwan|taon)",
 );
-const LAST_WEEK = said(`${LAST} (?:week|linggo)`);
+const LAST_WEEK = said(`${LAST} (?:week|linggo)|(?:an?|one|1) week ago`);
 const THIS_WEEK = said(
   `${THIS} (?:week|linggo)|linggong ito|week|(?<!(?:noong|nung) )linggo`,
 );
-const LAST_MONTH = said(`${LAST} (?:month|buwan)`);
+const LAST_MONTH = said(`${LAST} (?:month|buwan)|(?:an?|one|1) month ago`);
 const THIS_MONTH = said(`${THIS} (?:month|buwan)|buwang ito`);
 const LAST_YEAR = said(`${LAST} (?:year|taon)`);
 const THIS_YEAR = said(`${THIS} (?:year|taon)|taong ito`);

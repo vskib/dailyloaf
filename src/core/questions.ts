@@ -97,7 +97,7 @@ const TOTAL = new RegExp(
 const SPENT_SO_FAR = /^(?:i )?spent\b/;
 /** Ways to say which days or expenses that are not understood, so the rest should not be answered as if they were not there. */
 const BEYOND =
-  /\b(?:since|until|till|between|before|after|from|galing|except|without|weekends?|mornings?|afternoons?|evenings?|nights?|income|wallets?|times)\b/;
+  /\b(?:other day|ago|recently|lately|too (?:much|many|high|big|low|little)|least|smallest|lowest|cheapest|pinakamaliit|pinakamababa|pinakamura|since|until|till|between|before|after|from|galing|except|without|weekends?|mornings?|afternoons?|evenings?|nights?|income|wallets?|times)\b/;
 
 /** Words of the question itself. What is left after them is the thing it is about. */
 const PLAIN_WORDS = new Set(
@@ -157,7 +157,7 @@ const hasAmount = (text: string) =>
 
 /** Opens the way a question does, in English or Tagalog, with or without "?". "Will 200" can be a person's name. */
 export const opensAsQuestion = (text: string): boolean =>
-  /^(?:how|what|when|where|who|why|which|magkano|gaano|ilan|kailan|anong|saan|sino|bakit|pa?ano)\b|^ano (?:ang|yung|ba|mga|pa|na|ko|ako)\b|^(?:will|is|are|was|were|does) (?:my|i|it|the|there)\b|^(?:am|did|do|have|has) (?:i|we)\b/i.test(
+  /^(?:how|what|when|where|who(?!['’]s \S)|why(?! not \S)|which|magkano|gaano|ilan|kailan|anong|saan|sino|bakit|pa?ano)\b|^ano (?:ang|yung|ba|mga|pa|na|ko|ako)\b|^(?:will|is|are|was|were|does) (?:my|i|it|the|there)\b|^(?:am|did|do|have|has) (?:i|we)\b/i.test(
     text.trim(),
   );
 

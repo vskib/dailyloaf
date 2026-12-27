@@ -219,7 +219,8 @@ export function ChatForm({
               held: undefined,
               payback: undefined,
               undo: undefined,
-              which: undefined,
+              // Still the newest one, so that an older list does not open again.
+              which: m.which && { ...m.which, ids: [] },
             }
           : m,
       ),
@@ -673,7 +674,17 @@ export function ChatForm({
               {/* Logging can be taken back by saying so. A button under every one would be in the way. */}
               {undo && undo.some((c) => c.before) && (
                 <Action
-                  onClick={() => void run("Undo", () => putBack(m.id, undo))}
+                  onClick={() =>
+                    void run("Undo", async () => ({
+                      ...(await putBack(m.id, undo)),
+                      context: nextContext(
+                        context,
+                        { kind: "undo" },
+                        today,
+                        undo.map((c) => (c.before ?? c.after)!.id),
+                      ),
+                    }))
+                  }
                 >
                   Undo
                 </Action>

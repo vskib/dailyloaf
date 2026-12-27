@@ -119,7 +119,10 @@ const LEFT =
 const SPENT = /\b(?:spen[dt]|spending|\w*gastos|\w*gumastos)\b/;
 const MAY = /\b(?:can|could|may|pwede|puwede|left)\b/;
 /** Only ever asks, even without "?", because voice typing leaves it out. */
-const WHAT_ABOUT = /^(?:(?:and|eh|ok(?:ay)?)\s+)?(?:what|how) about\s+/i;
+const WHAT_ABOUT =
+  /^(?:(?:and|eh|ok(?:ay)?)\s+)?(?:(?:what|how) about|why not)\s+/i;
+/** Said before what was really meant. "No food 50" has no comma, so it can be a name. */
+const I_MEAN = /^(?:(?:i mean|actually|(?:no|sorry|wait)(?=[,.!]))[,.!]*\s+)+/i;
 const INCOME =
   /\b(?:received?|gave me|allowance|baon|salary|sweldo|sahod|refund(?:ed)?|natanggap|nakatanggap|binigyan ako|bigay (?:ni|ng|galing)|padala (?:ni|galing))\b|\bgot\b.*\bfrom\b|^(?:i )?got (?:₱|php|p)? ?[\d.,]+k?(?: ?(?:php|pesos?|p))?$/;
 const MOVE =
@@ -411,7 +414,13 @@ export function readMessage(
   if (question === "two") return unclear("Ask me about one thing at a time.");
   return question
     ? { kind: "question", question }
-    : readMoney(input, text, data, today, cat);
+    : readMoney(
+        input.replace(I_MEAN, ""),
+        text.replace(I_MEAN, ""),
+        data,
+        today,
+        cat,
+      );
 }
 
 /** "Is my money enough for shoes?" is the same as "can I buy shoes?". */

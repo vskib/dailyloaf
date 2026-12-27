@@ -120,10 +120,10 @@ const WEEKDAYS = [
   "saturday|sabado",
 ];
 const WEEKDAY = new RegExp(
-  `\\b(?:(last|noong|nung|this|ngayong) )?(${WEEKDAYS.join("|")})\\b`,
+  `\\b(?:(last|noong|nung|this|ngayong) )?(${WEEKDAYS.join("|")})\\b(?:['’]s\\b)?`,
   "i",
 );
-const YESTERDAY = /\b(?:yesterday|last night|kahapon|kagabi)\b/i;
+const YESTERDAY = /\b(?:yesterday|last night|kahapon|kagabi)\b(?:['’]s\b)?/i;
 const DAYS_AGO = /\b(\d{1,2}) days? ago\b/i;
 const TOMORROW = /\b(?:tomorrow|bukas)\b/i;
 /** A month and day further back than this is taken to mean a day still to come. */

@@ -58,7 +58,7 @@ const EACH = /\b(?:each|per piece|isa|bawat isa)[.!]*$/i;
 
 /** Words around the thing itself. Removed only from the two ends, so "gift for Ana" stays whole. */
 export const FILLER = new Set(
-  "can could should may i we you buy buying bought get got afford still pa spend spent pay paid want planning to log add for on at from with using via a an the my some of ba bang bumili bili bilhin binili nagbayad binayaran kumain uminom nag ng sa ni ako ko po kong this each isa kanina ngayong din rin then pwede kaya kasya gusto na lang today also now ngayon php peso pesos is it please and".split(
+  "can could should may i we you buy buying bought get got afford still pa spend spent pay paid want planning to log add for on at from with using via a an the my some of ba bang bumili bili bilhin binili nagbayad binayaran kumain uminom nag ng sa ni ako ko po kong this each isa kanina was ngayong din rin then pwede kaya kasya gusto na lang today also now ngayon php peso pesos is it please and".split(
     " ",
   ),
 );

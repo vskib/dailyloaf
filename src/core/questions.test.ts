@@ -39,6 +39,18 @@ it.each([
     { topic: "total", about: { category: "Boarding" } },
   ],
   ["what did i spend the most on?", { topic: "most" }],
+  ["how much did i spend a month ago?", { topic: "total", period: NOV }],
+  [
+    "how much did i spend a week ago?",
+    {
+      topic: "total",
+      period: {
+        from: "2026-12-14",
+        to: "2026-12-20",
+        label: "last week (Dec 14 to 20)",
+      },
+    },
+  ],
   ["what am i spending the most money on?", { topic: "most" }],
   ["what is my most expensive spending?", { topic: "biggest" }],
   ["saan ako pinakagumastos", { topic: "most" }],
@@ -104,6 +116,16 @@ it.each([
   "how much more for my laptop goal?",
   "how much more for my goal for a laptop?",
 ])("not answered as another question: %s", (text) =>
+  expect(ask(text)).toBeNull(),
+);
+it.each([
+  "how much did i spend the other day?",
+  "how much did i spend 2 weeks ago?",
+  "how much did i spend recently?",
+  "my expenses are too high",
+  "what did i spend the least on?",
+  "what was my smallest expense?",
+])("not taken for the name of something: %s", (text) =>
   expect(ask(text)).toBeNull(),
 );
 it("a goal without its name is any of them", () => {
