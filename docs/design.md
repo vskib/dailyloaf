@@ -64,6 +64,7 @@
 - A form closes when it is pulled down by its top (`useSwipeDown.ts`), and can be caught while it moves. Only the top pulls, so scrolling
   and the keypad are left alone. An Android phone's back closes what is open, one thing at a time, through the browser's `CloseWatcher`
   (`useBack.ts`). It was chosen over history entries, which get out of step when one form opens another. iPhones have no such button.
+- Titles that need two lines are split evenly (`text-wrap: balance` on every heading).
 - Amounts under one another use digits of one width, so they line up. Large single amounts keep the normal digits, which look better.
 - Money put in a savings goal is held back like bills. Buying the goal logs the expense and removes the
   goal in one transaction. Deleting it returns the money.

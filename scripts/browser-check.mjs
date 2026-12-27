@@ -446,7 +446,28 @@ const scenarios = {
     const tour = page.getByRole("dialog", { name: "Let me show you around" });
     await tour.waitFor();
     await shot(page, "25-tour");
-    await tour.getByRole("button", { name: "Skip" }).click();
+    // On a small phone this title takes two lines, and neither is much shorter than the other.
+    await page.setViewportSize({ width: 320, height: 640 });
+    await tour.getByRole("button", { name: "Show me" }).click();
+    const step = page.getByRole("dialog", {
+      name: "Add money when you get it",
+    });
+    await step.waitFor();
+    await shot(page, "80-tour-title");
+    const lines = await step
+      .getByRole("heading", { name: "Add money when you get it" })
+      .evaluate((e) => {
+        const text = document.createRange();
+        text.selectNodeContents(e);
+        return [...text.getClientRects()].map((r) => Math.round(r.width));
+      });
+    assert.equal(lines.length, 2, `the title's lines: ${lines}`);
+    assert.ok(
+      Math.min(...lines) > Math.max(...lines) * 0.6,
+      `the title's lines are uneven: ${lines}`,
+    );
+    await page.setViewportSize({ width: 390, height: 844 });
+    await step.getByRole("button", { name: "Skip" }).click();
     await page.getByText("Good morning, Kai!", { exact: true }).waitFor();
     await reopen(page);
     await page.getByText("Good morning, Kai!", { exact: true }).waitFor();
@@ -3434,10 +3455,10 @@ const scenarios = {
     near(await top(), start, "the form goes back");
     assert.equal(await sheet.getByLabel("Amount in pesos").inputValue(), "45");
 
-    // It can be caught on its way back, here in slow motion.
+    // It can be caught on its way back, here almost frozen so that a slow machine still touches it in time.
     await pull(start + 30, start + 180);
     await touch.send("Animation.enable");
-    await touch.send("Animation.setPlaybackRate", { playbackRate: 0.05 });
+    await touch.send("Animation.setPlaybackRate", { playbackRate: 0.001 });
     await send("touchEnd");
     await page.waitForTimeout(100);
     await send("touchStart", (await top()) + 30);
