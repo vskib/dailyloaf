@@ -17,6 +17,21 @@ export const NEWS: News[] = [
     ],
   },
   {
+    id: "2026-12-27-tour",
+    lines: [
+      "The tour now shows more of what the app can do",
+      "See it again in Settings, under About",
+    ],
+  },
+  {
+    id: "2026-12-27-wallet",
+    lines: [
+      "Tap your wallet to add money",
+      "Your cards pop up, so just pick one",
+      "Wrong balance? Pick a card, then Fix balance",
+    ],
+  },
+  {
     id: "2026-12-27-chat-fixes",
     lines: [
       "The chat no longer changes the wrong expense",

@@ -22,10 +22,19 @@ interface Props {
 }
 
 const submitButton =
-  "mt-3 h-14 w-full rounded-full bg-collar font-display text-lg font-bold text-collar-ink";
+  "mt-3 h-14 w-full shrink-0 rounded-full bg-collar font-display text-lg font-bold text-collar-ink";
 
 /** Tells the app what a wallet really holds. The difference becomes money or spending. */
-export function BalanceForm({
+export function BalanceForm(props: Props & { wallet: Wallet }) {
+  return (
+    <>
+      <SheetHeader title={`How much is in ${props.wallet}?`} />
+      <BalanceBody {...props} />
+    </>
+  );
+}
+
+export function BalanceBody({
   wallet,
   data,
   today,
@@ -58,11 +67,10 @@ export function BalanceForm({
     );
   };
   return (
-    <form onSubmit={submit} noValidate>
-      <SheetHeader title={`How much is in ${wallet}?`} />
+    <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
       <AmountInput value={amount} onChange={edit} error={error} />
       <p
-        className="mt-2 min-h-12 text-center text-sm text-soft"
+        className="mt-2 min-h-12 shrink overflow-y-auto text-center text-sm text-soft"
         aria-live="polite"
       >
         {change > 0 &&

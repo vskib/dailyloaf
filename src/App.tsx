@@ -46,6 +46,7 @@ import { TopBar } from "./ui/TopBar";
 import { Tour } from "./ui/Tour";
 import { markTourSeen, tourSeen } from "./ui/tourSeen";
 import { NewUtangForm, UtangForm } from "./ui/Utang";
+import { OpenWallet } from "./ui/OpenWallet";
 import { BalanceForm, TransferForm } from "./ui/WalletSheets";
 import { useToday } from "./ui/useToday";
 import { WhatsNew } from "./ui/WhatsNew";
@@ -59,7 +60,7 @@ type Form =
       fromChat?: boolean;
     }
   | { kind: "chat"; opened?: boolean }
-  | { kind: "income"; income?: Income; waiting?: Reserve }
+  | { kind: "income"; income: Income }
   | { kind: "wallet"; wallet: WalletName }
   | { kind: "transfer" }
   | { kind: "days" }
@@ -86,6 +87,8 @@ export function App() {
   // The form outlives `open` so it can stay visible while the sheet slides away.
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<Form>({ kind: "expense" });
+  /** Every way to add money opens the wallet. */
+  const [wallet, setWallet] = useState<{ waiting?: Reserve } | null>(null);
   const [settings, setSettings] = useState(false);
   const [atBadges, setAtBadges] = useState(false);
   const [chat, setChat] = useState<ChatMessage[]>([]);
@@ -136,7 +139,11 @@ export function App() {
     setOpen(true);
   };
   const edit = (expense: Expense) => show({ kind: "expense", expense });
-  const addMoney = () => show({ kind: "income" });
+  const openWallet = (waiting?: Reserve) => {
+    setOpen(false);
+    setWallet({ waiting });
+  };
+  const addMoney = () => openWallet();
   const pay = (bill: Reserve) => show({ kind: "expense", bill });
   const seeSection = (section: MoneySection) => {
     go("money");
@@ -237,8 +244,8 @@ export function App() {
                 today={today}
                 onAddMoney={addMoney}
                 onEditMoney={(income) => show({ kind: "income", income })}
-                onArrived={(waiting) => show({ kind: "income", waiting })}
-                onWallet={(wallet) => show({ kind: "wallet", wallet })}
+                onArrived={openWallet}
+                walletOut={wallet !== null}
                 onTransfer={() => show({ kind: "transfer" })}
                 onGoal={(goal?: Goal) => show({ kind: "goal", id: goal?.id })}
                 onPay={pay}
@@ -307,7 +314,6 @@ export function App() {
             {form.kind === "income" && (
               <IncomeForm
                 income={form.income}
-                waiting={form.waiting}
                 data={data}
                 today={today}
                 onClose={close}
@@ -351,6 +357,14 @@ export function App() {
               <TransferForm data={data} today={today} onClose={close} />
             )}
           </Sheet>
+          {wallet && (
+            <OpenWallet
+              waiting={wallet.waiting}
+              data={data}
+              today={today}
+              onClosed={() => setWallet(null)}
+            />
+          )}
           <Settings
             open={settings}
             atBadges={atBadges}

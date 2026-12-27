@@ -1,0 +1,385 @@
+/* The wallet from the logo, closed on the Money tab (ClosedWallet.tsx) and open over the page (OpenWallet.tsx). It is the same in light and
+   dark, like the logo. Everything is placed from the top edge of the pocket, and --i counts the cards from the back. */
+.wallet {
+  --edge: #1c1a1e;
+  --width: min(320px, 100vw - 72px);
+  --glide: cubic-bezier(0.32, 0.72, 0, 1);
+}
+.wallet-parts {
+  position: absolute;
+  top: 0;
+  left: calc(50% - var(--width) / 2);
+  width: var(--width);
+}
+.wallet-parts > * {
+  position: absolute;
+  display: block;
+}
+.wallet-behind {
+  top: -16px;
+  right: 0;
+  left: 0;
+  height: 120px;
+  border: 5px solid var(--edge);
+  border-radius: 28px 28px 0 0;
+  background: #c55c06;
+}
+.wallet-pocket {
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 172px;
+  border: 5px solid var(--edge);
+  border-radius: 26px;
+  background: #f47a14;
+  transform-origin: 50% 100%;
+}
+/* The stitching. */
+.wallet-pocket::before {
+  content: "";
+  position: absolute;
+  inset: 11px 18px auto;
+  height: 3px;
+  border-radius: 9px;
+  background: #ffb273;
+}
+/* It sticks out over the wallet's right edge, as in the logo. */
+.wallet-strap {
+  top: 62px;
+  right: -14px;
+  width: 122px;
+  height: 50px;
+  border: 5px solid var(--edge);
+  border-radius: 26px 5px 5px 26px;
+  background: #ff9440;
+}
+.wallet-strap::before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  left: 12px;
+  width: 22px;
+  height: 22px;
+  border: 5px solid var(--edge);
+  border-radius: 50%;
+  background: #f3f1ec;
+}
+.wallet-card {
+  top: 0;
+  right: 14px;
+  left: 14px;
+  height: 168px;
+  overflow: hidden;
+  border: 4px solid var(--edge);
+  border-radius: 20px;
+  background: var(--back);
+  color: var(--text);
+  transform: translateY(calc(var(--i) * 7px - 42px));
+}
+
+.wallet-closed {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 220px;
+  margin-top: 8px;
+}
+.wallet-closed .wallet-parts {
+  top: 46px;
+}
+.wallet-closed[data-out] {
+  visibility: hidden;
+}
+.wallet-closed[data-back] .wallet-pocket {
+  animation: wallet-gulp 420ms ease-out;
+}
+.wallet-closed[data-back] .wallet-strap::before {
+  animation: wallet-snap 320ms ease-out;
+}
+
+/* Open. --top is where the title ends and the chosen card goes. */
+.wallet-open {
+  --top: calc(env(safe-area-inset-top) + 64px);
+  --strip: clamp(44px, (100dvh - var(--top) - 86px) / 5, 74px);
+  --opened: max(var(--top) + 16px + 5 * var(--strip), 100dvh - 234px);
+  --rig: var(--home);
+  /* Unlike hidden, this also keeps the browser from scrolling it to show an error or the box being typed in. */
+  overflow: clip;
+}
+.wallet-open[data-stage="cards"] {
+  --rig: var(--opened);
+}
+.wallet-open:is([data-stage="amount"], [data-stage="balance"]) {
+  --rig: calc(100dvh + 60px);
+}
+/* Darker behind the title, which would mix with the page's own. */
+.wallet-shade {
+  background: linear-gradient(
+    rgb(0 0 0 / 0.97) calc(env(safe-area-inset-top) + 50px),
+    rgb(0 0 0 / 0.75) calc(env(safe-area-inset-top) + 110px)
+  );
+  transition: opacity 320ms ease-out;
+}
+.wallet-shade:is([data-stage="start"], [data-stage="end"]) {
+  opacity: 0;
+}
+.wallet-top {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 8px);
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 28rem;
+  height: 48px;
+  margin: 0 auto;
+  padding: 0 16px;
+  color: #fff;
+  pointer-events: auto;
+  transition:
+    opacity 240ms,
+    transform 320ms var(--glide);
+}
+.wallet-open:is([data-stage="start"], [data-stage="end"]) .wallet-top {
+  opacity: 0;
+  transform: translateY(-10px);
+}
+.wallet-open .wallet-parts {
+  transform: translateY(var(--rig));
+  transition: transform 480ms var(--glide);
+}
+.wallet-open .wallet-strap {
+  transition: transform 300ms var(--glide);
+}
+.wallet-open:not([data-stage="start"], [data-stage="end"]) .wallet-strap {
+  transform: translateX(62px);
+}
+.wallet-open[data-stage="cards"] .wallet-pocket {
+  animation: wallet-press 260ms ease-out;
+}
+.wallet-open .wallet-card {
+  pointer-events: auto;
+  transition: transform 480ms var(--glide);
+}
+.wallet-open[data-stage="cards"] .wallet-card {
+  transform: translateY(calc((var(--i) - 5) * var(--strip) - 12px));
+  /* A small bounce. */
+  transition: transform 760ms calc(110ms + var(--i) * 45ms)
+    linear(
+      0,
+      0.009,
+      0.035 2.1%,
+      0.141 4.4%,
+      0.723 12.9%,
+      0.938 16.7%,
+      1.017 20.5%,
+      1.045 24.5%,
+      1.045 28%,
+      1.01 40%,
+      0.998 52%,
+      1
+    );
+}
+.wallet-open .wallet-card[data-chosen] {
+  transform: translateY(calc(var(--top) - var(--rig)));
+}
+/* As high as what shows of the card. */
+.wallet-face {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: calc(min(var(--strip), 70px) - 4px);
+  padding: 0 13px 0 12px;
+  text-align: left;
+}
+.wallet-face:focus-visible,
+.wallet-fix:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: -5px;
+}
+.wallet-says {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 18px;
+}
+.wallet-holds {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+}
+.wallet-fix {
+  position: absolute;
+  bottom: 10px;
+  left: 11px;
+  height: 44px;
+  padding: 0 15px;
+  border-radius: 99px;
+  background: var(--pill);
+  font-size: 14px;
+  line-height: 1.1;
+  font-weight: 600;
+  animation: fade-in 200ms 200ms backwards;
+}
+
+.wallet-pad {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  max-width: 28rem;
+  max-height: calc(100dvh - var(--top) - 168px - 10px);
+  margin: 0 auto;
+  padding: 0 20px calc(env(safe-area-inset-bottom) + 16px);
+  overflow: clip;
+  border-radius: 32px 32px 0 0;
+  background: var(--c-card);
+  color: var(--c-ink);
+  pointer-events: auto;
+  visibility: hidden;
+  transform: translateY(105%);
+  transition:
+    transform 420ms var(--glide),
+    visibility 0s 420ms;
+}
+.wallet-open:is([data-stage="amount"], [data-stage="balance"]) .wallet-pad {
+  visibility: visible;
+  transform: none;
+  transition: transform 420ms 90ms var(--glide);
+}
+.wallet-flying {
+  position: absolute;
+  top: calc(var(--top) + 190px);
+  right: 0;
+  left: 0;
+  text-align: center;
+  font: 700 32px var(--font-display);
+  opacity: 0;
+  animation: wallet-fly 620ms ease-in-out;
+}
+.wallet-flying span {
+  display: inline-block;
+  max-width: 90%;
+  padding: 2px 18px;
+  border: 4px solid var(--edge);
+  border-radius: 99px;
+  background: #fff;
+  color: #4f6200;
+}
+
+/* Where the whole card and the form do not both fit, the form covers all but the top of it. */
+@media (max-height: 779px) {
+  .wallet-pad {
+    max-height: calc(100dvh - var(--top) - 74px);
+  }
+  .wallet-card[data-chosen] .wallet-says {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0;
+    padding-right: 84px;
+    font-size: 16px;
+    line-height: 1.1;
+  }
+  .wallet-card[data-chosen] .wallet-holds {
+    flex: none;
+    width: 100%;
+    text-align: left;
+  }
+  .wallet-fix {
+    top: 10px;
+    right: 10px;
+    bottom: auto;
+    left: auto;
+    width: 78px;
+    padding: 0 8px;
+    border-radius: 16px;
+  }
+}
+@media (max-height: 640px) {
+  .wallet-pad [aria-label="Keypad"] button {
+    height: 44px;
+  }
+  .wallet-pad #amount {
+    height: 48px;
+  }
+  .wallet-pad [aria-label="Keypad"] {
+    margin-top: 6px;
+  }
+  .wallet-pad form > button {
+    height: 48px;
+    margin-top: 8px;
+  }
+}
+/* A phone held sideways has no room for the number pad, so all of the form scrolls. */
+@media (max-height: 520px) {
+  .wallet-pad {
+    overflow-y: auto;
+  }
+  .wallet-pad form {
+    flex: none;
+  }
+}
+@media (max-width: 350px) {
+  .wallet-face > :first-child {
+    width: 34px;
+    height: 34px;
+  }
+  .wallet-face {
+    gap: 7px;
+    padding: 0 9px;
+  }
+  .wallet-says {
+    gap: 6px;
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wallet *,
+  .wallet-shade {
+    transition: none !important;
+  }
+}
+
+@keyframes wallet-press {
+  40% {
+    transform: scale(0.97, 0.94);
+  }
+}
+@keyframes wallet-gulp {
+  30% {
+    transform: scale(1.035, 0.93);
+  }
+  65% {
+    transform: scale(0.99, 1.03);
+  }
+}
+@keyframes wallet-snap {
+  35% {
+    transform: scale(1.4);
+  }
+}
+@keyframes wallet-fly {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.9);
+  }
+  35% {
+    opacity: 1;
+    transform: translateY(-10px);
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(-110px) scale(0.9);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-140px) scale(0.5);
+  }
+}

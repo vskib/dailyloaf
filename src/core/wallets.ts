@@ -35,6 +35,16 @@ export function walletBalances(
   return balances;
 }
 
+/** Names the wallets that hold less than nothing, or null when none does. */
+export function belowZero(balances: Balances): string | null {
+  const below = WALLETS.filter((w) => balances[w] < 0);
+  const last = below.pop();
+  if (!last) return null;
+  return below.length > 0
+    ? `${below.join(", ")} and ${last} are below zero`
+    : `${last} is below zero`;
+}
+
 /** How much to record so the wallet holds `actual`: positive is money, negative is spending. */
 export function walletCorrection(
   data: AppData,

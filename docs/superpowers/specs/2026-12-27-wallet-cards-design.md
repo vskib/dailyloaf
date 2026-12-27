@@ -1,6 +1,6 @@
 # A wallet that opens: design
 
-**Status:** waiting for approval.
+**Status:** approved.
 
 **Why:** money is added to a wallet often, and today that means finding a button and then choosing one of five small icons. Tapping a
 wallet, the obvious thing to do, asks for its balance instead. (The reason is our reading of "every time I put money in, I will just tap
@@ -93,15 +93,15 @@ open wallet and goes back to what opened it.
 
 From the preview, for the builder. The whole opening takes about one second.
 
-| Part                       | Movement                                                          |
-| -------------------------- | ----------------------------------------------------------------- |
-| The wallet, down and back  | 480 ms, `cubic-bezier(.32, .72, 0, 1)`                            |
-| The strap                  | 300 ms, slides 62 px to the right                                 |
-| The cards, out             | 760 ms with a small bounce, the first after 110 ms, then 45 ms apart |
-| The chosen card, to the top | 480 ms, on the same curve as the wallet, so the two move as one   |
-| The amount form            | 420 ms, 90 ms after the card                                      |
-| "+₱500"                    | 620 ms; the balance starts counting at 430 ms                     |
-| Closing                    | 400 to 480 ms, then a small squash of the wallet and a pop of the snap |
+| Part                        | Movement                                                               |
+| --------------------------- | ---------------------------------------------------------------------- |
+| The wallet, down and back   | 480 ms, `cubic-bezier(.32, .72, 0, 1)`                                 |
+| The strap                   | 300 ms, slides 62 px to the right                                      |
+| The cards, out              | 760 ms with a small bounce, the first after 110 ms, then 45 ms apart   |
+| The chosen card, to the top | 480 ms, on the same curve as the wallet, so the two move as one        |
+| The amount form             | 420 ms, 90 ms after the card                                           |
+| "+₱500"                     | 620 ms; the balance starts counting at 430 ms                          |
+| Closing                     | 400 to 480 ms, then a small squash of the wallet and a pop of the snap |
 
 ## What this changes elsewhere
 
