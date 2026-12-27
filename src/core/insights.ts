@@ -24,6 +24,13 @@ function totalsBy<K>(
   return totals;
 }
 
+/** The first day anything was logged, or today. */
+export const firstLogged = (
+  expenses: readonly Expense[],
+  today: string,
+): string =>
+  expenses.reduce((first, e) => (e.date < first ? e.date : first), today);
+
 /** Spending over the last `length` days, today included. */
 export function spendingReport(
   expenses: readonly Expense[],
@@ -35,10 +42,7 @@ export function spendingReport(
   const inside = expenses.filter((e) => e.date >= start && e.date <= today);
   const byDay = totalsBy(inside, (e) => e.date);
   const total = sum(inside);
-  const firstEver = expenses.reduce(
-    (first, e) => (e.date < first ? e.date : first),
-    today,
-  );
+  const firstEver = firstLogged(expenses, today);
   const trackedDays =
     daysBetween(firstEver > start ? firstEver : start, today) + 1;
   return {

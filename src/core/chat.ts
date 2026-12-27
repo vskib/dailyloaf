@@ -1,4 +1,5 @@
-import { computeBudget, overspend, sum, type Budget } from "./budget";
+import { overspend, sum, type Budget } from "./budget";
+import { statusReply, type Reply } from "./answers";
 import { activeCategories, removedNames } from "./categories";
 import type { Cat } from "./cats";
 import { addDays, formatDay } from "./dates";
@@ -16,7 +17,7 @@ import {
   type Wallet,
 } from "./types";
 import { findUtang } from "./utang";
-import { lastWallet, walletBalances } from "./wallets";
+import { lastWallet } from "./wallets";
 import {
   centavos,
   FILLER,
@@ -71,10 +72,8 @@ export interface Range {
   category?: Category;
 }
 
-export interface Reply {
-  text: string;
-  bad?: boolean;
-}
+export type { Reply };
+export { statusReply };
 
 const HELP =
   "Tell me what you bought and how much, like “jeep 26”. You can also ask “can I buy shoes 450?” or “how much is left?”";
@@ -405,24 +404,6 @@ export function afterLogging(budget: Budget, count: number): Reply {
     return { text: `${logged} ${catSays(budget).text}`, bad: true };
   return {
     text: `${logged} ${budget.status === "active" ? `${formatMoney(budget.safeToday)} left today.` : catSays(budget).text}`,
-  };
-}
-
-export function statusReply(
-  data: AppData,
-  today: string,
-  wallet?: Wallet,
-): Reply {
-  if (wallet)
-    return {
-      text: `Your ${wallet} has ${formatMoney(walletBalances(data, today)[wallet])}.`,
-    };
-  const budget = computeBudget(data, today);
-  if (overspend(budget)) return { text: catSays(budget).text, bad: true };
-  if (budget.status !== "active") return { text: catSays(budget).text };
-  const { safeToday, moneyLeft, until, spentToday } = budget;
-  return {
-    text: `You have ${formatMoney(safeToday)} left today, and ${formatMoney(moneyLeft)} to last until ${formatDay(until, "short")}. You spent ${formatMoney(spentToday)} today.`,
   };
 }
 

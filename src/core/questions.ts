@@ -26,6 +26,8 @@ export interface Question {
   period?: Period;
   /** For "compare". */
   by?: "week" | "month";
+  /** Asked the other way round: "spending less?" or "when will I run out?", so a yes would mean the opposite. */
+  flipped?: true;
   /** The bill or goal asked about. Missing for all of them. */
   id?: string;
 }
@@ -44,9 +46,11 @@ const LASTS = "(?:last|lasts|enough|aabot|umabot|tatagal|kasya|sapat)";
 const WILL_LAST = new RegExp(
   `\\b${MONEY}\\b.*\\b${LASTS}\\b|\\b(?:aabot|tatagal|kasya|sapat)\\b.*\\b${MONEY}\\b|\\brun(?:ning)? out\\b|\\bma?uub(?:os|usan)\\b`,
 );
+const RUNS_OUT = /\brun(?:ning)? out\b|\bma?uub(?:os|usan)\b/;
 const TOMORROW = /\b(?:tomorrow|bukas)\b/;
 const COMPARE =
   /\b(?:more|less|higher|lower)\b.*\bthan\b|\bcompared?\b|\bmas (?:malaki|marami|mataas|maliit|mababa|konti|kaunti|magastos)\b/;
+const LESS = /\b(?:less|lower|maliit|mababa|konti|kaunti)\b/;
 const BILLS =
   /\b(?:what|which|any|show|list|when|how much|anong?|magkano|kailan|mga)\b.*\b(?:bills?|bayarin)\b|^(?:my )?bills$|\bdue\b|\bkailan\b.*\b(?:bayaran|babayaran|bayad)\b/;
 const GOALS = /\bgoals?\b/;
@@ -158,7 +162,7 @@ export function readQuestion(
 
   if (SAVE.test(low)) return { topic: "save" };
   if (WILL_LAST.test(low) && !spending && !HOW_MUCH.test(low))
-    return { topic: "last" };
+    return { topic: "last", ...(RUNS_OUT.test(low) && { flipped: true }) };
   if (TOMORROW.test(low) && HOW_MUCH.test(low) && CAN.test(low))
     return { topic: "tomorrow" };
 
@@ -166,7 +170,7 @@ export function readQuestion(
     const by = /\b(?:month|buwan)\b/.test(low) ? "month" : "week";
     const known = !period || /\b(?:week|linggo|month|buwan)\b/.test(low);
     return known && !BEYOND.test(rest) && !strip(rest)
-      ? { topic: "compare", by }
+      ? { topic: "compare", by, ...(LESS.test(low) && { flipped: true }) }
       : null;
   }
   if (!spending) {

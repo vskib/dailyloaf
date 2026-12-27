@@ -1,4 +1,9 @@
-import { computeBudget, overspend, type Budget } from "./budget";
+import {
+  computeBudget,
+  overspend,
+  type ActiveBudget,
+  type Budget,
+} from "./budget";
 import { shortDay } from "./dates";
 import { comingUp, dueSays } from "./due";
 import { daysShort, spendingReport } from "./insights";
@@ -22,23 +27,30 @@ function shortOfMoney(budget: Budget): Tip | null {
   };
 }
 
-/** The daily amount that still reaches the day, when the pace of the past week does not. */
-function tooFast(budget: Budget, average: number): Tip | null {
-  if (budget.status !== "active") return null;
-  const short = daysShort(budget, average);
-  if (short === null || short <= 0) return null;
-  const { safeToday, dailyLimit, moneyLeft, daysLeft, until, uneven } = budget;
+/** The daily amount that still reaches the last day. */
+export function keepTo({
+  safeToday,
+  dailyLimit,
+  moneyLeft,
+  daysLeft,
+  until,
+  uneven,
+}: ActiveBudget): string {
   const perDay = (amount: number) =>
     uneven ? "each day's limit" : `about ${formatMoney(amount)} a day`;
   const keep =
     safeToday >= 0
       ? `Keep to ${perDay(dailyLimit)}`
       : `From tomorrow, keep to ${perDay(Math.floor(moneyLeft / (daysLeft - 1)))}`;
-  const day = shortDay(until);
-  return {
-    mood: "worried",
-    text: `Let's slow down. ${keep} and you'll reach ${day}.`,
-  };
+  return `${keep} and you'll reach ${shortDay(until)}.`;
+}
+
+/** When the pace of the past week does not reach the last day. */
+function tooFast(budget: Budget, average: number): Tip | null {
+  if (budget.status !== "active") return null;
+  const short = daysShort(budget, average);
+  if (short === null || short <= 0) return null;
+  return { mood: "worried", text: `Let's slow down. ${keepTo(budget)}` };
 }
 
 export function dashboardSays(data: AppData, today: string): Tip | null {
