@@ -6,24 +6,28 @@ import type { Mood } from "./catArt";
 import {
   AddIcon,
   BackupIcon,
+  BadgeIcon,
   BillIcon,
   BusIcon,
-  CashIcon,
+  CatIcon,
   CheckIcon,
   DashboardIcon,
   FoodIcon,
   GoalIcon,
   HistoryIcon,
   HomeIcon,
+  LockIcon,
   PhoneIcon,
   ShieldIcon,
+  TagIcon,
+  UtangIcon,
   WalletIcon,
   type Icon,
 } from "./icons";
 import { Mascot } from "./Mascot";
 import { PopIcon } from "./PopIcon";
 import { useBack } from "./useBack";
-import { WalletBadge } from "./wallets";
+import { cardStyle, WalletBadge } from "./wallets";
 
 interface Step {
   mood: Mood;
@@ -36,13 +40,13 @@ const STEPS: Step[] = [
   {
     mood: "wave",
     title: "Let me show you around",
-    text: "I'll help you make your money last. This takes less than a minute.",
+    text: "I'll help you make your money last. This takes about a minute.",
     Demo: TabsDemo,
   },
   {
     mood: "happy",
     title: "Add money when you get it",
-    text: "Any amount, any day. Just choose the card it went into.",
+    text: "Tap your wallet, then the card it went into. Any amount, any day.",
     Demo: MoneyDemo,
   },
   {
@@ -52,16 +56,34 @@ const STEPS: Step[] = [
     Demo: DailyDemo,
   },
   {
+    mood: "cool",
+    title: "Some days need more",
+    text: "Give school days more and free days less. It's in the Money tab, under Make it last until.",
+    Demo: DaysDemo,
+  },
+  {
     mood: "happy",
     title: "Tap plus when you spend",
     text: "Log it right away and I'll tell you what's still safe to spend today.",
     Demo: SpendDemo,
   },
   {
+    mood: "wave",
+    title: "Or just tell me",
+    text: "Type what you bought in the chat. You can ask me things too, like what's left or if you can buy something.",
+    Demo: ChatDemo,
+  },
+  {
     mood: "love",
     title: "Plan ahead",
-    text: "Set money aside for bills and goals, and I'll keep it out of your daily amount.",
+    text: "Set money aside for bills and goals, and I'll keep it out of your daily amount. Write down utang too.",
     Demo: PlanDemo,
+  },
+  {
+    mood: "happy",
+    title: "Make it yours",
+    text: "Log every day to earn badges and outfits. You'll find the rest in Settings.",
+    Demo: YoursDemo,
   },
   {
     mood: "cool",
@@ -296,16 +318,10 @@ function Tile({ icon, expense }: { icon: Icon; expense?: boolean }) {
   );
 }
 
-function TabsDemo() {
-  const tabs: [Icon, string, string][] = [
-    [HomeIcon, "Today", "What you can spend"],
-    [DashboardIcon, "Dashboard", "Where it all goes"],
-    [HistoryIcon, "History", "Everything you logged"],
-    [WalletIcon, "Money", "Wallets, bills, goals"],
-  ];
+function Tiles({ tiles }: { tiles: [Icon, string, string][] }) {
   return (
     <div className="grid grid-cols-2 gap-3">
-      {tabs.map(([icon, name, what], i) => (
+      {tiles.map(([icon, name, what], i) => (
         <motion.div
           key={name}
           {...pop(0.35 + i * 0.13)}
@@ -322,37 +338,74 @@ function TabsDemo() {
   );
 }
 
-function MoneyDemo() {
-  const gives = useMoments([800, 1700]);
+function TabsDemo() {
   return (
-    <div className="rounded-[26px] bg-card p-5 text-center shadow-soft">
-      <div className="flex h-11 justify-center gap-2">
-        {["1st give", "2nd give"].slice(0, gives).map((name) => (
-          <motion.span
-            key={name}
-            initial={{ y: -70, opacity: 0, rotate: -8 }}
-            animate={{ y: 0, opacity: 1, rotate: 0 }}
-            transition={{ type: "spring", stiffness: 380, damping: 15 }}
-            className="flex h-10 items-center gap-1.5 rounded-full bg-tint px-3.5 text-sm font-bold text-accent"
-          >
-            <CashIcon size={18} /> {name} +₱500
-          </motion.span>
-        ))}
-      </div>
-      <div className="mt-2">
-        <Amount>{["₱0", "₱500", "₱1,000"][gives]!}</Amount>
-      </div>
-      <div className="mt-4 flex justify-center gap-1.5 min-[375px]:gap-3">
+    <Tiles
+      tiles={[
+        [HomeIcon, "Today", "What you can spend"],
+        [DashboardIcon, "Dashboard", "Where it all goes"],
+        [HistoryIcon, "History", "Everything you logged"],
+        [WalletIcon, "Money", "Wallet, bills, goals"],
+      ]}
+    />
+  );
+}
+
+function YoursDemo() {
+  return (
+    <Tiles
+      tiles={[
+        [BadgeIcon, "Badges", "Each unlocks an outfit"],
+        [CatIcon, "Your cat", "Yuki, Luna or Sumi"],
+        [TagIcon, "Categories", "Make your own"],
+        [LockIcon, "PIN lock", "Keeps others out"],
+      ]}
+    />
+  );
+}
+
+/** How far the cards stick out of the open wallet, for each one in front. */
+const STRIP = 29;
+
+/** The real wallet (see wallet.css), cut off at the bottom. It opens, and money goes into one of its cards. */
+function MoneyDemo() {
+  const step = useMoments([800, 2000]);
+  return (
+    <div className="wallet relative h-[250px] overflow-clip rounded-[26px] bg-card shadow-soft">
+      <span className="wallet-parts !top-[172px]">
+        <span className="wallet-behind" />
         {WALLETS.map((wallet, i) => (
-          <motion.div
+          <span
             key={wallet}
-            {...pop(0.25 + i * 0.1)}
-            className="flex min-w-10 flex-col items-center gap-1 text-[11px] font-semibold text-soft min-[375px]:text-xs"
+            data-color
+            className="wallet-card"
+            style={{
+              ...cardStyle(i),
+              transition: `transform 500ms ${i * 45}ms cubic-bezier(0.2, 1.3, 0.4, 1)`,
+              ...(step > 0 && {
+                transform: `translateY(${(i - WALLETS.length) * STRIP - 10}px)`,
+              }),
+            }}
           >
-            <WalletBadge wallet={wallet} /> {wallet}
-          </motion.div>
+            <span className="flex h-[25px] items-center gap-2 px-3 text-sm font-bold">
+              <WalletBadge wallet={wallet} small /> {wallet}
+              {wallet === "GCash" && step > 1 && (
+                <motion.span {...pop(0)} className="ml-auto font-display">
+                  +₱500
+                </motion.span>
+              )}
+            </span>
+          </span>
         ))}
-      </div>
+        <span className="wallet-pocket" />
+        <span
+          className="wallet-strap"
+          style={{
+            transition: "transform 300ms",
+            transform: step > 0 ? "translateX(62px)" : undefined,
+          }}
+        />
+      </span>
     </div>
   );
 }
@@ -386,6 +439,56 @@ function DailyDemo() {
           </motion.div>
         )}
       </div>
+    </div>
+  );
+}
+
+function DaysDemo() {
+  const done = useMoments([900]) > 0;
+  return (
+    <div className="rounded-[26px] bg-card p-5 text-center shadow-soft">
+      <p className="font-semibold text-soft">₱600 for 7 days</p>
+      <div className="mt-3 flex h-40 items-end gap-1.5">
+        {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day, i) => {
+          const less = done && i > 4;
+          return (
+            <span key={day} className="min-w-0 flex-1 text-xs font-semibold">
+              <span className="block text-ink">
+                {done ? (less ? "₱50" : "₱100") : "₱85"}
+              </span>
+              <motion.span
+                animate={{ height: done ? (less ? 50 : 100) : 85 }}
+                transition={{ type: "spring", stiffness: 260, damping: 18 }}
+                className={`my-1 block rounded-t-lg ${less ? "bg-collar/35" : "bg-collar"}`}
+              />
+              <span className="block text-soft">{day}</span>
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function ChatDemo() {
+  const said = useMoments([500, 1100, 1900, 2400]);
+  const chat = [
+    "jeep 15, lunch 65",
+    "Logged both. ₱20.00 left today.",
+    "how much did I spend today?",
+    "You spent ₱80.00 today.",
+  ];
+  return (
+    <div className="flex min-h-[208px] flex-col justify-end gap-2 rounded-[26px] bg-card p-4 shadow-soft">
+      {chat.slice(0, said).map((text, i) => (
+        <motion.p
+          key={text}
+          {...pop(0)}
+          className={`w-fit max-w-[90%] rounded-[18px] px-3.5 py-2 text-[15px] leading-snug font-semibold ${i % 2 ? "bg-well" : "self-end bg-collar text-collar-ink"}`}
+        >
+          {text}
+        </motion.p>
+      ))}
     </div>
   );
 }
@@ -487,6 +590,17 @@ function PlanDemo() {
             className="h-full rounded-full bg-collar"
           />
         </div>
+      </motion.div>
+      <motion.div
+        {...slide(0.65)}
+        className="flex items-center gap-3 rounded-[22px] bg-card p-4 shadow-soft"
+      >
+        <Tile icon={UtangIcon} />
+        <span className="flex-1">
+          <b className="block">Ana</b>
+          <span className="text-sm text-soft">You borrowed this</span>
+        </span>
+        <span className="font-display text-lg font-bold">₱200</span>
       </motion.div>
     </div>
   );

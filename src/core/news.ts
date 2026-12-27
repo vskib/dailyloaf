@@ -10,6 +10,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: News[] = [
   {
+    id: "2026-12-27-tour",
+    lines: [
+      "The tour now shows more of what the app can do",
+      "See it again in Settings, under About",
+    ],
+  },
+  {
     id: "2026-12-27-wallet",
     lines: [
       "Tap your wallet to add money",

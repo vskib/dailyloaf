@@ -138,7 +138,7 @@
   would become too small to read.
 - The manifest's `theme_color` is the light page color, because Android also paints the bar with its own buttons in it. It is one
   fixed color, so it cannot follow the dark theme.
-- A six-step tour led by Yuki opens on its own only when there are no records and it has not been seen.
+- A nine-step tour led by Yuki opens on its own only when there are no records and it has not been seen.
   It can be replayed from Settings.
 - A backup reminder shows on Today when there are new records and the last backup is a week old. The
   backup date is kept in localStorage because it belongs to the phone, not the records.

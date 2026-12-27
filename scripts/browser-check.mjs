@@ -3045,6 +3045,61 @@ const scenarios = {
     await server.stop();
   },
 
+  /** Every page of the tour, on a common phone and on the smallest one. */
+  async tour() {
+    const server = await serve();
+    const { page, context } = await open(server, "tour", {
+      date: "2026-01-05T09:00:00",
+      firstOpen: true,
+    });
+    const sheet = page.getByRole("dialog");
+    await giveNickname(page, "Kai");
+    // The tour, as it looks once each of its pages has finished moving. On the smallest phone nothing sticks out.
+    const titles = [
+      "Let me show you around",
+      "Add money when you get it",
+      "I do the math",
+      "Some days need more",
+      "Tap plus when you spend",
+      "Or just tell me",
+      "Plan ahead",
+      "Make it yours",
+      "Your records stay with you",
+    ];
+    for (const [i, title] of titles.entries()) {
+      await page.getByRole("dialog", { name: title }).waitFor();
+      await sheet.getByText(`${i + 1} of ${titles.length}`).waitFor();
+      await page.waitForTimeout(2600);
+      await page.screenshot({ path: `${OUT}/85-tour-${i + 1}.png` });
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.waitForTimeout(150);
+      const out = await sheet.evaluate((e) =>
+        [...e.querySelectorAll("[aria-hidden] *")]
+          .filter((part) => {
+            if (part.childElementCount || !part.textContent.trim())
+              return false;
+            const text = document.createRange();
+            text.selectNodeContents(part);
+            const { left, right } = text.getBoundingClientRect();
+            return left < 0 || right > document.documentElement.clientWidth;
+          })
+          .map((part) => part.textContent),
+      );
+      assert.deepEqual(out, [], `cut off on "${title}" at 320px`);
+      await page.screenshot({
+        path: `${OUT}/86-tour-small-${i + 1}.png`,
+        fullPage: true,
+      });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await sheet
+        .getByRole("button", { name: /^(Show me|Next|Add my money)$/ })
+        .click();
+    }
+    await page.getByRole("dialog", { name: "Where does it go?" }).waitFor();
+    await context.close();
+    await server.stop();
+  },
+
   /** Every way to add money opens the wallet, and the app works as before once it is closed. */
   async waysIn() {
     const server = await serve();
@@ -3056,12 +3111,14 @@ const scenarios = {
     const asked = () =>
       page.getByRole("dialog", { name: "Where does it go?" }).waitFor();
     await giveNickname(page, "Kai");
-    await sheet.getByRole("button", { name: "Show me" }).click();
     for (;;) {
-      const next = sheet.getByRole("button", { name: /^(Next|Add my money)$/ });
+      const next = sheet.getByRole("button", {
+        name: /^(Show me|Next|Add my money)$/,
+      });
       const last = (await next.innerText()) === "Add my money";
       await next.click();
       if (last) break;
+      await page.waitForTimeout(300);
     }
     await asked();
     await pickCard(page, "GCash");
