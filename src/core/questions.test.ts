@@ -102,6 +102,13 @@ it.each([
 ])("not answered as another question: %s", (text) =>
   expect(ask(text)).toBeNull(),
 );
+it("the week or month it already is", () => {
+  for (const text of [
+    "will my money last this week?",
+    "is my allowance enough for this month?",
+  ])
+    expect(ask(text), text).toEqual({ topic: "last" });
+});
 it("a goal without its name is any of them", () => {
   for (const text of ["how far is my goal?", "how are my savings goals?"])
     expect(ask(text), text).toEqual({ topic: "goals" });

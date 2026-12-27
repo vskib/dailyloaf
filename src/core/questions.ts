@@ -183,7 +183,10 @@ export function readQuestion(
       return {
         topic: "last",
         ...(RUNS_OUT.test(low) && { flipped: true }),
-        ...((period || coming || UNTIL.test(low) || SOME_DAYS.test(low)) && {
+        ...(((period && !/^this (?:week|month)$/.test(period.label)) ||
+          coming ||
+          UNTIL.test(low) ||
+          SOME_DAYS.test(low)) && {
           dated: true,
         }),
       };
