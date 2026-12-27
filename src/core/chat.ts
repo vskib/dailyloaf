@@ -1,15 +1,22 @@
 import { overspend, sum, type Budget } from "./budget";
-import { statusReply, type Reply } from "./answers";
+import { spentReply, statusReply, type Reply } from "./answers";
 import { activeCategories, removedNames } from "./categories";
 import type { Cat } from "./cats";
-import { addDays, formatDay } from "./dates";
+import { formatDay } from "./dates";
+import { readCorrection, type Correction } from "./corrections";
 import { MAX_NAME } from "./forms";
 import { catSays } from "./message";
 import { formatMoney, MAX_CENTAVOS } from "./money";
 import { normalize, takeDate } from "./phrases";
 import {
+  followUp,
+  opensAsQuestion,
+  readQuestion,
+  type Question,
+} from "./questions";
+import { smallTalk } from "./smallTalk";
+import {
   type AppData,
-  type Category,
   type Expense,
   type ExpenseFields,
   type Reserve,
@@ -48,7 +55,9 @@ export type Reading =
   | { kind: "held"; held: Reserve; expense: ExpenseFields }
   | { kind: "ask"; expense: ExpenseFields }
   | { kind: "left"; wallet?: Wallet }
-  | ({ kind: "spent" } & Range)
+  | { kind: "question"; question: Question }
+  | Exclude<Correction, { kind: "unclear" }>
+  | { kind: "talk"; text: string; mood: "wave" | "love" | "cool" }
   | { kind: "income" }
   /** Borrowing or lending. Always checked in the form before it is saved. */
   | { kind: "utang"; start: UtangStart }
@@ -64,26 +73,49 @@ export type Reading =
   | { kind: "move" }
   /** Only a length of time, like "2 weeks": how long the money should last, not something bought. */
   | { kind: "length" }
-  | { kind: "unclear"; text: string };
+  /** Not understood at all. */
+  | { kind: "lost" }
+  | { kind: "unclear"; text: string; asked?: Half };
 
-export interface Range {
-  from: string;
-  to: string;
-  category?: Category;
+/** Half of a message, after which the cat asked for the rest. */
+interface Half {
+  need: "price" | "name";
+  text: string;
+}
+
+/** What was said before, for messages that only make sense after it. */
+export interface ChatContext {
+  /** The day it is from. A question from another day is not followed up, because its "today" is over. */
+  day: string;
+  question?: Question;
+  /** The last "can I buy", until something else is asked, logged or changed. */
+  price?: ExpenseFields;
+  /** What the chat last logged or changed, by id. */
+  touched: string[];
+  /** Only right after it was asked for. */
+  asked?: Half;
 }
 
 export type { Reply };
-export { statusReply };
+export { spentReply, statusReply };
 
-const HELP =
-  "Tell me what you bought and how much, like “jeep 26”. You can also ask “can I buy shoes 450?” or “how much is left?”";
+export const LOST =
+  "I didn't get that. I can log what you spend and answer things like these:";
+export const SUGGESTIONS = [
+  "How much is left?",
+  "Will my money last?",
+  "What did I spend the most on?",
+];
 
 const QUESTION =
   /\?|\bafford\b|^(?:can|could|should|may) (?:i|we)\b|^(?:pwede|puwede|kaya|kasya|makakabili)\b|\b(?:want|planning|gusto)\b/;
 const LEFT =
-  /\b(?:how much|magkano|left|balance|natira|natitira|budget|pera ko|pera pa)\b/;
-const SPENT =
-  /\b(?:how much|magkano|what|total)\b.*\b(?:spen[dt]|gastos|nagastos|ginastos)\b/;
+  /\b(?:left|balance|natira|natitira|budget|pera)\b|\bmagkano pa\b|\b(?:can|could|may|pwede|puwede)\b.*\b(?:spend|gastusin|gastos|gumastos)\b|\bdo i have\b/;
+/** A question about spending that was not understood must not be answered with what is left. */
+const SPENT = /\b(?:spen[dt]|spending|\w*gastos|\w*gumastos)\b/;
+const MAY = /\b(?:can|could|may|pwede|puwede|left)\b/;
+/** Only ever asks, even without "?", because voice typing leaves it out. */
+const WHAT_ABOUT = /^(?:(?:and|eh|ok(?:ay)?)\s+)?(?:what|how) about\s+/i;
 const INCOME =
   /\b(?:received?|gave me|allowance|baon|salary|sweldo|sahod|refund(?:ed)?|natanggap|nakatanggap|binigyan ako|bigay (?:ni|ng|galing)|padala (?:ni|galing))\b|\bgot\b.*\bfrom\b|^(?:i )?got (?:₱|php|p)? ?[\d.,]+k?(?: ?(?:php|pesos?|p))?$/;
 const MOVE =
@@ -114,9 +146,12 @@ const NOT_A_NAME = new Set(
 const SAVING = /\b(?:save|saved|saving|ipon|inipon)\b/;
 const LENGTH =
   /^(?:(?:for|about|make it|it should|last) )*(?:\d{1,3}_|(?:an?|one|two|three|four|five|six|seven|eight|nine|isang|dalawang|tatlong) )(?:days?|weeks?|months?|araw|linggo|buwan)[.!]*$/;
-const UNDO = /^(?:undo|delete|remove|cancel|burahin|oops|mali)\b/;
 
-const unclear = (text: string): Reading => ({ kind: "unclear", text });
+const unclear = (text: string, asked?: Half): Reading => ({
+  kind: "unclear",
+  text,
+  ...(asked && { asked }),
+});
 
 const MONEY =
   "(?:₱ ?|php ?|p)?\\d[\\d,]*(?:\\.\\d{1,2})?k?(?: ?(?:php|pesos?|p))?";
@@ -241,19 +276,92 @@ export function findHeld(
   return match ? { id: match.id, name: match.name, amount } : null;
 }
 
+/** Only an amount, with or without a wallet. */
+const isAmount = (text: string) => {
+  const { amounts, name } = readPart(normalize(text));
+  return amounts.length === 1 && !name;
+};
+
+/** What the two halves say together, or null when this does not answer what the cat asked. */
+function complete(
+  { need, text }: Half,
+  answer: string,
+  data: AppData,
+  today: string,
+  cat: Cat,
+): Reading | null {
+  const mark = text.trim().endsWith("?") ? "?" : "";
+  const half = text.trim().replace(/[?!.\s]+$/, "");
+  if (need === "price") {
+    const price = answer
+      .trim()
+      .replace(/^(?:it was|it's|its|about|around|mga)\s+/i, "")
+      .replace(/[?!.\s]+$/, "");
+    return isAmount(price)
+      ? readMessage(`${half} ${price}${mark}`, data, today, cat)
+      : null;
+  }
+  // Anything that already means something by itself is not a name.
+  const alone = readMessage(answer, data, today, cat);
+  const isName =
+    alone.kind === "lost" ||
+    (alone.kind === "unclear" && alone.asked?.need === "price");
+  return isName && !answer.includes("?")
+    ? readMessage(`${answer.trim()} ${half}${mark}`, data, today, cat)
+    : null;
+}
+
+/** "What about 300?" and "make it 300", after asking whether something can be bought. */
+function otherPrice(text: string): number | null {
+  const price = text.replace(
+    /^(?:(?:and|eh|what about|how about|paano(?: kung)?|make it|kung)\s+)+/i,
+    "",
+  );
+  return (price !== text || text.endsWith("?")) && isAmount(price)
+    ? readPart(price).amounts[0]!
+    : null;
+}
+
 export function readMessage(
   input: string,
   data: AppData,
   today: string,
   cat: Cat = "yuki",
+  context?: ChatContext,
 ): Reading {
-  const whole = normalize(input);
-  const { date, text } = takeDate(whole, today);
+  const talk = smallTalk(input, cat, data.nickname);
+  if (talk) return { kind: "talk", ...talk };
+  const whole = context?.asked
+    ? complete(context.asked, input, data, today, cat)
+    : null;
+  if (whole) return whole;
+  const text = normalize(input);
+  const price = context?.price && otherPrice(text);
+  if (price && price <= MAX_CENTAVOS)
+    return { kind: "ask", expense: { ...context!.price!, amount: price } };
+  const correction = readCorrection(text, data, today, context?.touched ?? []);
+  if (correction) return correction;
+  const last = context?.day === today ? context.question : undefined;
+  const question =
+    followUp(text, last, data, today) ?? readQuestion(text, data, today);
+  if (question === "coming") return unclear("That day hasn't come yet.");
+  if (question === "two") return unclear("Ask me about one thing at a time.");
+  return question
+    ? { kind: "question", question }
+    : readMoney(input, text, data, today, cat);
+}
+
+/** What is left after everything about the conversation: money that is spent, or asked about before spending it. */
+function readMoney(
+  input: string,
+  message: string,
+  data: AppData,
+  today: string,
+  cat: Cat,
+): Reading {
+  const about = WHAT_ABOUT.test(message);
+  const { date, text } = takeDate(message.replace(WHAT_ABOUT, ""), today);
   const low = text.toLowerCase();
-  if (UNDO.test(low))
-    return unclear(
-      "To change or delete something, tap the expense here or in History.",
-    );
   if (LENGTH.test(low)) return { kind: "length" };
   const before = (name: string) =>
     data.expenses.find(
@@ -267,36 +375,30 @@ export function readMessage(
     ),
   );
   const { amounts, name, wallets } = parts[0]!;
-  const question = QUESTION.test(low);
+  const question = about || QUESTION.test(low);
+  /** "Did I spend 500?" is about the past, and never something to log. */
+  const asking = !about && opensAsQuestion(low);
 
   if (amounts.length === 0) {
     if (OWED.test(low)) return { kind: "owed" };
-    if (SPENT.test(low) && !/\b(?:can|could|pwede|left)\b/.test(low)) {
-      const category =
-        ownFinder(data.categories ?? []).inside(low) ?? findCategory(low);
-      const from = /\b(?:week|linggo)\b/.test(low)
-        ? addDays(today, -6)
-        : /\b(?:month|buwan)\b/.test(low)
-          ? `${today.slice(0, 8)}01`
-          : null;
-      return {
-        kind: "spent",
-        from: from ?? date ?? today,
-        to: from ? today : (date ?? today),
-        ...(category && { category }),
-      };
-    }
-    if (LEFT.test(low))
-      return { kind: "left", ...(wallets[0] && { wallet: wallets[0] }) };
+    const [wallet] = wallets;
+    if (
+      (!SPENT.test(low) || MAY.test(low)) &&
+      (LEFT.test(low) || (wallet && (asking || question || !name)))
+    )
+      return { kind: "left", ...(wallet && { wallet }) };
     if (MOVE.test(low)) return { kind: "move" };
     const known =
-      name && (own.inside(low) || findCategory(low) || before(name));
-    return unclear(
-      known || question || /\d/.test(low)
-        ? `How much is it? Write the price too, like “${name && !/\d/.test(name) ? name.toLowerCase() : "lunch"} 65”.`
-        : HELP,
-    );
+      name.split(" ").length <= 4 &&
+      (own.inside(low) || findCategory(low) || before(name));
+    return !asking && !SAVING.test(low) && name && (known || QUESTION.test(low))
+      ? unclear(
+          `How much is it? Write the price too, like “${/\d/.test(name) ? "lunch" : name.toLowerCase()} 65”.`,
+          { need: "price", text: input },
+        )
+      : { kind: "lost" };
   }
+  if (asking) return { kind: "lost" };
   if (!question) {
     const utang = readUtang(text, date, parts, data, cat);
     if (utang) return utang;
@@ -337,7 +439,13 @@ export function readMessage(
   if (!name && !question)
     return unclear(
       `What was the ${formatMoney(amounts[0]!)} for? Write it like “lunch 65”.`,
+      { need: "name", text: input },
     );
+  if (!name && about)
+    return unclear(`What is the ${formatMoney(amounts[0]!)} for?`, {
+      need: "name",
+      text: `${text}?`,
+    });
 
   if (!question && date === null)
     return unclear(
@@ -400,38 +508,88 @@ export function afterLogging(budget: Budget, count: number): Reply {
       : count === 2
         ? "Logged both."
         : `Logged all ${count}.`;
-  if (overspend(budget))
-    return { text: `${logged} ${catSays(budget).text}`, bad: true };
-  return {
-    text: `${logged} ${budget.status === "active" ? `${formatMoney(budget.safeToday)} left today.` : catSays(budget).text}`,
-  };
+  return withLeft(logged, budget);
 }
 
-/** Adds up spending over the days asked about. */
-export function spentReply(
-  expenses: readonly Expense[],
-  today: string,
-  { from, to, category }: Range,
+/** What was done, and what that leaves. `budget` already includes it. */
+const withLeft = (done: string, budget: Budget): Reply =>
+  overspend(budget)
+    ? { text: `${done} ${catSays(budget).text}`, bad: true }
+    : {
+        text: `${done} ${budget.status === "active" ? `${formatMoney(budget.safeToday)} left today.` : catSays(budget).text}`,
+      };
+
+const nameOf = ({ note, category }: Expense) => note || category;
+
+export function afterChange(
+  budget: Budget,
+  before: Expense,
+  after: Expense,
 ): Reply {
-  const total = sum(
-    expenses.filter(
-      (e) =>
-        e.date >= from &&
-        e.date <= to &&
-        (!category || e.category === category),
-    ),
+  const moved =
+    after.date !== before.date && `to ${formatDay(after.date, "short")}`;
+  const changes = [
+    after.amount !== before.amount &&
+      `from ${formatMoney(before.amount)} to ${formatMoney(after.amount)}`,
+    after.wallet !== before.wallet &&
+      `from ${before.wallet} to ${after.wallet}`,
+    after.category !== before.category &&
+      `from ${before.category} to ${after.category}`,
+    moved,
+  ].filter(Boolean);
+  const name = nameOf(before);
+  return withLeft(
+    changes.length === 0
+      ? `${name} is already like that.`
+      : `${moved && changes.length === 1 ? "Moved" : "Changed"} ${name} ${changes.join(", ")}.`,
+    budget,
   );
-  const when =
-    from === to
-      ? to === today
-        ? "today"
-        : to === addDays(today, -1)
-          ? "yesterday"
-          : `on ${formatDay(to, "short")}`
-      : from === `${today.slice(0, 8)}01`
-        ? "this month"
-        : "in the last 7 days";
-  return {
-    text: `You spent ${total ? formatMoney(total) : "nothing"}${category ? ` on ${category}` : ""} ${when}.`,
+}
+
+export const afterDeleting = (gone: readonly Expense[]): Reply => ({
+  text: `Deleted ${gone.length === 1 ? nameOf(gone[0]!) : `${gone.length} expenses`}, ${formatMoney(sum(gone))}.`,
+});
+
+/** What is remembered after a message. `ids` are the expenses it logged, changed or put back. */
+export function nextContext(
+  before: ChatContext | undefined,
+  reading: Reading,
+  today: string,
+  ids?: string[],
+): ChatContext {
+  const kept = {
+    day: today,
+    touched: ids ?? before?.touched ?? [],
   };
+  const question = before?.day === today ? before.question : undefined;
+  const price = before?.price;
+  switch (reading.kind) {
+    case "question":
+      return { ...kept, question: reading.question };
+    case "ask":
+      return {
+        ...kept,
+        ...(question && { question }),
+        price: reading.expense,
+      };
+    case "talk":
+    case "lost":
+    case "unclear":
+      return {
+        ...kept,
+        ...(question && { question }),
+        ...(price && { price }),
+        ...(reading.kind === "unclear" &&
+          reading.asked && { asked: reading.asked }),
+      };
+    case "log":
+    case "change":
+    case "delete":
+    case "which":
+    case "undo":
+    case "oops":
+      return { ...kept, ...(question && { question }) };
+    default:
+      return kept;
+  }
 }

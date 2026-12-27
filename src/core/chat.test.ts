@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { afterLogging, readMessage, spentReply, statusReply } from "./chat";
 import { computeBudget } from "./budget";
 import type { Cat } from "./cats";
+import { onlyToday, thisMonth, thisWeek } from "./periods";
 import type { AppData, Expense, Utang } from "./types";
 
 const today = "2026-12-16";
@@ -260,7 +261,6 @@ describe("never guesses with money", () => {
     ["45 gcash", /₱45.00 for/],
     ["coffee", /how much/i],
     ["lunch 0", /above zero/i],
-    ["hello", /jeep 26/],
     ["lunch 99999999999", /most you can/i],
     ["lunch 45.555", /how much/i],
   ])("%s", (text, says) =>
@@ -348,11 +348,9 @@ describe("days that have not come", () => {
       }),
   );
 });
-it("tells how to undo", () =>
-  expect(read("undo")).toMatchObject({
-    kind: "unclear",
-    text: expect.stringMatching(/tap the expense/i),
-  }));
+it("a greeting is not something bought", () =>
+  expect(read("hello")).toMatchObject({ kind: "talk" }));
+it("undoes", () => expect(read("undo")).toEqual({ kind: "undo" }));
 it.each([
   "binigyan ako ni papa 500",
   "bigay ni mama 500",
@@ -391,15 +389,21 @@ describe("questions", () => {
     }),
   );
   it.each([
-    ["how much did I spend today?", { from: today, to: today }],
-    ["magkano nagastos ko kahapon", { from: "2026-12-15", to: "2026-12-15" }],
+    ["how much did I spend today?", { period: onlyToday(today) }],
+    [
+      "magkano nagastos ko kahapon",
+      { period: { from: "2026-12-15", to: "2026-12-15", label: "yesterday" } },
+    ],
     [
       "how much did I spend on food this week",
-      { from: "2026-12-10", to: today, category: "Food" },
+      { period: thisWeek(today), about: { category: "Food" } },
     ],
-    ["what did I spend this month", { from: "2026-12-01", to: today }],
-  ])("%s", (text, range) =>
-    expect(read(text)).toEqual({ kind: "spent", ...range }),
+    ["what did I spend this month", { period: thisMonth(today) }],
+  ])("%s", (text, parts) =>
+    expect(read(text)).toEqual({
+      kind: "question",
+      question: { topic: "total", ...parts },
+    }),
   );
   it("how much can I spend today", () =>
     expect(read("how much can I spend today?")).toEqual({ kind: "left" }));
@@ -455,18 +459,26 @@ describe("replies", () => {
       past({ amount: 2600, category: "Transport" }),
     ];
     expect(
-      spentReply(expenses, today, { from: "2026-12-10", to: today }),
+      spentReply(expenses, today, {
+        from: "2026-12-10",
+        to: today,
+        label: "in the last 7 days",
+      }),
     ).toEqual({ text: "You spent ₱91.00 in the last 7 days." });
     expect(
-      spentReply(expenses, today, { from: today, to: today, category: "Food" }),
+      spentReply(expenses, today, onlyToday(today), { category: "Food" }),
     ).toEqual({ text: "You spent ₱65.00 on Food today." });
     expect(
-      spentReply(expenses, today, { from: "2026-12-15", to: "2026-12-15" }),
+      spentReply(expenses, today, {
+        from: "2026-12-15",
+        to: "2026-12-15",
+        label: "yesterday",
+      }),
     ).toEqual({ text: "You spent ₱26.00 yesterday." });
-    expect(
-      spentReply(expenses, today, { from: "2026-12-01", to: today }),
-    ).toEqual({ text: "You spent ₱91.00 this month." });
-    expect(spentReply([], today, { from: today, to: today })).toEqual({
+    expect(spentReply(expenses, today, thisMonth(today))).toEqual({
+      text: "You spent ₱91.00 this month.",
+    });
+    expect(spentReply([], today, onlyToday(today))).toEqual({
       text: "You spent nothing today.",
     });
   });
@@ -679,12 +691,10 @@ describe("categories of your own", () => {
     ]));
   it("adds up its spending, even when removed", () => {
     const question = "how much did I spend on laundry this week";
-    expect(read(question, own("Laundry"))).toMatchObject({
-      kind: "spent",
-      category: "Laundry",
-    });
-    expect(read(question, gone("Laundry"))).toMatchObject({
-      category: "Laundry",
-    });
+    for (const data of [own("Laundry"), gone("Laundry")])
+      expect(read(question, data)).toMatchObject({
+        kind: "question",
+        question: { topic: "total", about: { category: "Laundry" } },
+      });
   });
 });

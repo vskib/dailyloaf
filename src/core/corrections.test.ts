@@ -192,3 +192,29 @@ it("change that", () =>
 it.each(["mali", "oops wrong", "mali yun"])("%s asks", (text) =>
   expect(fix(text)).toEqual({ kind: "oops", ids: ["lunch"] }),
 );
+
+describe("other ways to say it", () => {
+  it.each([
+    ["lunch was 70", { amount: 7000 }],
+    ["lunch should be 70", { amount: 7000 }],
+    ["sorry 50 pala", { amount: 5000 }],
+    ["50 pala", { amount: 5000 }],
+    ["change the price to 50", { amount: 5000 }],
+    ["change the date to yesterday", { date: "2026-12-26" }],
+    ["move lunch to yesterday", { date: "2026-12-26" }],
+    ["move it to yesterday", { date: "2026-12-26" }],
+    ["change it from 65 to 50", { amount: 5000 }],
+  ])("%s", (text, edit) =>
+    expect(fix(text)).toEqual({ kind: "change", id: "lunch", edit }),
+  );
+  it.each(["dinner was 70", "move 200 to gcash", "move money to maya"])(
+    "still something else: %s",
+    (text) => expect(fix(text)).toBeNull(),
+  );
+  it("“cancel” alone may only mean never mind", () => {
+    expect(fix("cancel")).toEqual({ kind: "oops", ids: ["lunch"] });
+    expect(fix("cancel that")).toMatchObject({ kind: "delete" });
+  });
+  it("names are changed in the form", () =>
+    expect(fix("rename lunch to dinner")).toMatchObject({ kind: "unclear" }));
+});

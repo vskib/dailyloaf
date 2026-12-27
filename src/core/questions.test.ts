@@ -68,6 +68,12 @@ it.each([
   ["how much did i get last month?", { topic: "received", period: NOV }],
   ["magkano natanggap ko", { topic: "received" }],
   ["how can i save money?", { topic: "save" }],
+  ["ano ang pinakamalaki kong gastos", { topic: "biggest" }],
+  [
+    "how much did i pay for lunch?",
+    { topic: "total", about: { item: "lunch" } },
+  ],
+  ["how much food did i buy", { topic: "total", about: { category: "Food" } }],
   ["paano makatipid", { topic: "save" }],
 ])("%s", (text, question) => expect(ask(text)).toEqual(question));
 it("numbers that are not prices", () =>

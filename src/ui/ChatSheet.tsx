@@ -8,12 +8,13 @@ import {
   type ReactNode,
 } from "react";
 import { canAfford } from "../core/afford";
+import { answerTo } from "../core/answers";
 import { computeBudget, overspend, type Budget } from "../core/budget";
 import {
   afterLogging,
   findHeld,
+  LOST,
   readMessage,
-  spentReply,
   statusReply,
   type PaymentStart,
   type Reply,
@@ -235,10 +236,30 @@ export function ChatForm({
             : asksForDay(computeBudget(now, today)),
           reply: statusReply(now, today, reading.wallet),
         };
-      case "spent":
+      case "question":
         return {
           from: "yuki",
-          reply: spentReply(now.expenses, today, reading),
+          reply: answerTo(reading.question, now, today),
+        };
+      case "talk":
+        return {
+          from: "yuki",
+          mood: reading.mood,
+          reply: { text: reading.text },
+        };
+      case "lost":
+        return { from: "yuki", mood: "think", reply: { text: LOST } };
+      case "change":
+      case "delete":
+      case "which":
+      case "undo":
+      case "oops":
+        return {
+          from: "yuki",
+          mood: "think",
+          reply: {
+            text: "To change or delete something, tap the expense here or in History.",
+          },
         };
       case "income":
         return {

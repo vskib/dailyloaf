@@ -36,13 +36,19 @@ const UNDO =
   /^(?:undo|ibalik)(?: (?:mo|that|it|yun|yan|the last one|last one|please|po))*$|^put (?:it|that) back$/;
 const THAT =
   "(?:it|that|this|that one|this one|(?:the )?last(?: one)?|yun|yan|ito|iyon|iyan)";
+const ITS =
+  "(?:the |its |ang )?(?:price|amount|cost|presyo|halaga|day|date|wallet|category)";
 /** What follows is what "it" should be. */
 const MAKE_IT = new RegExp(
-  `^(?:make (?:it|that)|(?:it|that)(?: was|'s| is| should be| should have been)|its|dapat|gawing|gawin mong|(change|edit|update|set|palitan|gawin)(?: mo)? ${THAT}(?: (?:to|into|ng|na|sa))?)\\s+(.+)$`,
+  `^(?:make (?:it|that)|(?:it|that)(?: was|'s| is| should be| should have been)|its|dapat|gawing|gawin mong|(change|edit|update|correct|set|palitan|gawin)(?: mo)? (?:${THAT}|${ITS})(?: (?:to|into|ng|na|sa))?)\\s+(.+)$`,
 );
-const THAT_WAS = /^(.+?) (?:yun|yan|yon|iyon|iyan)(?: pala)?$/;
+const THAT_WAS = /^(.+?) (?:pala|(?:yun|yan|yon|iyon|iyan)(?: pala)?)$/;
+/** "Lunch was 70", when there is a lunch today. */
+const NAME_WAS = /^(.+?) (?:was|is|should be|should have been|dapat)\s+(.+)$/;
 const CHANGE =
-  /^(?:change|edit|update|correct|fix|set|palitan|baguhin|itama)(?: (?:mo|na|nga|po))*\s+(.+)$/;
+  /^(?:change|rename|edit|update|correct|fix|set|palitan|baguhin|itama)(?: (?:mo|na|nga|po))*\s+(.+)$/;
+/** To another day. Anything else that is moved is money. */
+const MOVE = /^(?:move|ilipat)\s+(.+)$/;
 const DELETE =
   /^(?:delete|remove|cancel|erase|burahin|tanggalin|alisin|i-?delete)(?: (?:mo|na|nga|po))*(?:\s+(.+))?$/;
 const IT = new RegExp(`^${THAT}(?: (?:please|po))?$`);
@@ -176,7 +182,8 @@ export function readCorrection(
     };
   };
 
-  if (OOPS.test(low)) return { kind: "oops", ids: ids(it) };
+  // "Cancel" alone may only mean "never mind".
+  if (OOPS.test(low) || low === "cancel") return { kind: "oops", ids: ids(it) };
   const said = low.replace(NO, "");
   if (UNDO.test(said)) return { kind: "undo" };
   if (/^undo\b/.test(said))
@@ -212,7 +219,21 @@ export function readCorrection(
   const value = alone && readValue(alone, data, today);
   if (value) return actOnIt(value);
 
-  const changing = CHANGE.exec(said)?.[1];
+  /** What is called exactly this today. */
+  const named = (name: string) =>
+    data.expenses
+      .filter((e) => e.date === today && nameOf(e) === name.toLowerCase())
+      .sort(newestFirst);
+  const was = NAME_WAS.exec(said);
+  const should = was && readValue(was[2]!, data, today);
+  if (should) {
+    const same = named(target(was[1]!).name);
+    if (same.length > 0)
+      return should.wrong ? unclear(should.wrong) : act(same, should.edit);
+  }
+
+  const moving = MOVE.exec(said)?.[1];
+  const changing = moving ?? CHANGE.exec(said)?.[1];
   if (!changing) return null;
   // From the last "to", so a name can have one in it.
   const link = [...changing.matchAll(/\s(?:to|into|ng|na|sa)\s/g)]
@@ -222,9 +243,11 @@ export function readCorrection(
       after: readValue(changing.slice(m.index + m[0].length), data, today),
     }))
     .find(({ before, after }) => before && after);
+  if (moving && !link?.after?.edit.date) return null;
   if (link) {
     const { edit, wrong } = link.after!;
     if (wrong) return unclear(wrong);
+    if (IT.test(link.before)) return act(it, edit);
     const { name, amounts, coming, day } = target(link.before);
     if (coming) return unclear("That day hasn't come yet.");
     return find(name, edit, day, amounts[0]);
@@ -234,9 +257,7 @@ export function readCorrection(
   const { amounts, name, wallets } = readPart(
     changing.replace(/^(?:ang|yung|that|this)\s+/, ""),
   );
-  const same = data.expenses
-    .filter((e) => e.date === today && nameOf(e) === name.toLowerCase())
-    .sort(newestFirst);
+  const same = named(name);
   if (same.length === 0 || amounts.length > 1) return null;
   const rest = readValue(
     [amounts[0] !== undefined && `${amounts[0] / 100}`, wallets[0]]

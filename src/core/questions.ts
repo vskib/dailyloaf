@@ -54,7 +54,7 @@ const LESS = /\b(?:less|lower|maliit|mababa|konti|kaunti)\b/;
 const BILLS =
   /\b(?:what|which|any|show|list|when|how much|anong?|magkano|kailan|mga)\b.*\b(?:bills?|bayarin)\b|^(?:my )?bills$|\bdue\b|\bkailan\b.*\b(?:bayaran|babayaran|bayad)\b/;
 const GOALS = /\bgoals?\b/;
-const TOWARDS = /\b(?:more|kulang|saved?|need|far|close|naipon|ipon)\b/;
+const TOWARDS = /\b(?:more|kulang|saved?|have|need|far|close|naipon|ipon)\b/;
 const PRICE_OF = /^(?:how much is my|magkano (?:ang|yung))\b/;
 const RECEIVED =
   /\b(?:get|got|received?|earn(?:ed)?|natanggap|nakuha|kinita)\b/;
@@ -67,7 +67,7 @@ const AVERAGE =
 const PER_LONGER =
   /\b(?:per|a|every|each|kada|bawat) (?:week|month|year|linggo|buwan|taon)\b/;
 const TOTAL = new RegExp(
-  `\\b(?:how much|magkano|gaano|what|total)\\b.*${SPEND.source}|^(?:my |total |ang )?(?:spending|expenses|gastos|nagastos)\\b|^(?:how much|magkano) (?:on|sa)\\b`,
+  `^how much\\b.*\\b(?:did|have) (?:i|we) (?:buy|bought|pay|paid)\\b|\\b(?:how much|magkano|gaano|what|total)\\b.*${SPEND.source}|^(?:my |total |ang )?(?:spending|expenses|gastos|nagastos)\\b|^(?:how much|magkano) (?:on|sa)\\b`,
 );
 /** Ways to say which days or expenses that are not understood, so the rest should not be answered as if they were not there. */
 const BEYOND =
@@ -75,7 +75,7 @@ const BEYOND =
 
 /** Words of the question itself. What is left after them is the thing it is about. */
 const PLAIN_WORDS = new Set(
-  "how much magkano gaano what which was is are were did do does have has had i i've ive we my me our the a an of on at in for to sa ng ang yung yun mga ko ako ba na nga po naman nang para spend spent spending expense expenses purchase buy bought gastos gumastos nagastos ginastos nagagastos gumagastos total all lahat so far money pera cost average avg per day daily every kada bawat araw araw-araw biggest largest highest most expensive single one pinakamalaki pinakamalaking pinakamahal get got receive received earn earned natanggap nakuha kinita more less higher lower than am mas malaki marami mataas maliit mababa konti kaunti magastos kaysa compare compared vs with really already actually lang just and".split(
+  "how much magkano gaano what which was is are were did do does have has had i i've ive we my me our the a an of on at in for to sa ng ang yung yun mga ko ako ba na nga po naman nang para spend spent spending expense expenses purchase buy bought gastos gumastos nagastos ginastos nagagastos gumagastos total all lahat so far money pera ano anong kong pay paid cost average avg per day daily every kada bawat araw araw-araw biggest largest highest most expensive single one pinakamalaki pinakamalaking pinakamahal get got receive received earn earned natanggap nakuha kinita more less higher lower than am mas malaki marami mataas maliit mababa konti kaunti magastos kaysa compare compared vs with really already actually lang just and".split(
     " ",
   ),
 );
@@ -229,6 +229,7 @@ export function followUp(
   if (
     hasAmount(rest) ||
     opensAsQuestion(said) ||
+    /\b(?:utang|owed?|debts?|left|natira|balance)\b/.test(rest) ||
     /^(?:can|could|should|may|pwede|puwede|kaya|kasya)\b/.test(said) ||
     BEYOND.test(rest) ||
     findWallets(rest).length > 0 ||
