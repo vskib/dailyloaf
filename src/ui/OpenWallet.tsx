@@ -282,6 +282,7 @@ function Card({
       className="wallet-card"
       style={cardStyle(index)}
       data-card={wallet}
+      data-color
       data-chosen={(chosen && forming) || undefined}
       inert={stage === "end" || (forming && !chosen)}
     >

@@ -33,7 +33,12 @@ export function ClosedWallet({
       <span className="wallet-parts">
         <span className="wallet-behind" />
         {WALLETS.map((wallet, i) => (
-          <span key={wallet} className="wallet-card" style={cardStyle(i)} />
+          <span
+            key={wallet}
+            data-color
+            className="wallet-card"
+            style={cardStyle(i)}
+          />
         ))}
         <span className="wallet-pocket" data-wallet-home />
         <span className="wallet-strap" />
