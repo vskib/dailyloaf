@@ -8,7 +8,6 @@ import type { AppData, Income, Reserve, Wallet } from "../core/types";
 import { heldForUtang } from "../core/utang";
 import { addIncome, deleteIncome, updateIncome } from "../db";
 import { AmountInput, Keypad } from "./AmountPad";
-import { Confirm } from "./Confirm";
 import { SheetHeader } from "./Sheet";
 import { useOnce } from "./useOnce";
 import { WalletPicker } from "./wallets";
@@ -35,7 +34,6 @@ export function IncomeForm({ income, waiting, data, today, onClose }: Props) {
     income?.date ?? null,
   );
   const [errors, setErrors] = useState<Errors>({});
-  const [confirming, setConfirming] = useState(false);
   const once = useOnce();
   const date = pickedDate ?? today;
 
@@ -92,7 +90,11 @@ export function IncomeForm({ income, waiting, data, today, onClose }: Props) {
     <form onSubmit={submit} noValidate>
       <SheetHeader
         title={income ? "Edit money" : "Add money"}
-        onDelete={income && (() => setConfirming(true))}
+        onDelete={
+          income &&
+          (() =>
+            void once(() => deleteIncome(income.id), "Money deleted", onClose))
+        }
         deleteLabel="Delete money"
       />
       <AmountInput
@@ -157,21 +159,6 @@ export function IncomeForm({ income, waiting, data, today, onClose }: Props) {
       >
         {income ? "Save changes" : "Add money"}
       </motion.button>
-
-      {income && (
-        <Confirm
-          open={confirming}
-          title="Delete this money?"
-          action="Delete"
-          onCancel={() => setConfirming(false)}
-          onConfirm={() =>
-            void once(() => deleteIncome(income.id), "Money deleted", onClose)
-          }
-        >
-          {formatMoney(income.amount)} will be taken out of your budget. You
-          can't undo this.
-        </Confirm>
-      )}
     </form>
   );
 }

@@ -22,6 +22,7 @@ import {
 } from "./icons";
 import { Mascot } from "./Mascot";
 import { PopIcon } from "./PopIcon";
+import { useBack } from "./useBack";
 import { WalletBadge } from "./wallets";
 
 interface Step {
@@ -89,6 +90,7 @@ interface Props {
 }
 
 export function Tour({ open, onClose, onStart }: Props) {
+  useBack(open, onClose);
   return (
     <Dialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <Dialog.Portal>

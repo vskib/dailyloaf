@@ -133,7 +133,7 @@ export function MoneyScreen({
                     {formatDay(income.date, "short")}, {income.wallet}
                   </span>
                 </span>
-                <span className="font-display text-lg font-bold text-good">
+                <span className="font-display text-lg font-bold text-good tabular-nums">
                   +{formatMoney(income.amount)}
                 </span>
                 <span className="sr-only">Edit</span>
@@ -252,7 +252,7 @@ function Wallets({
                 text={formatMoney(balances[wallet])}
                 max={22}
                 min={13}
-                className="block leading-tight font-display font-bold break-words"
+                className="block leading-tight font-display font-bold break-words tabular-nums"
               />
             </span>
           </motion.button>
@@ -273,14 +273,14 @@ function Wallets({
                 {t.from} to {t.to}{" "}
                 <span className="text-soft">{formatDay(t.date, "short")}</span>
               </span>
-              <span className="font-display font-bold">
+              <span className="font-display font-bold tabular-nums">
                 {formatMoney(t.amount)}
               </span>
               <button
                 type="button"
                 aria-label={`Undo ${t.from} to ${t.to}, ${formatMoney(t.amount)}`}
                 onClick={() =>
-                  void once(() => deleteTransfer(t.id), "Move undone")
+                  void once(() => deleteTransfer(t.id), "Move removed")
                 }
                 className="grid size-11 place-items-center rounded-full text-bad"
               >
@@ -380,7 +380,7 @@ function Reserves({
           >
             <span className="min-w-0 flex-1">
               <span className="block truncate font-semibold">{item.name}</span>
-              <span className="block font-display font-semibold text-soft">
+              <span className="block font-display font-semibold text-soft tabular-nums">
                 {formatMoney(item.amount)}
               </span>
               {onDue && <DueButton bill={item} today={today} onDue={onDue} />}

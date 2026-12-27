@@ -109,7 +109,7 @@ export function UtangSection({
                   </span>
                 </span>
                 <span className="shrink-0 text-right">
-                  <span className="block font-display text-lg font-bold">
+                  <span className="block font-display text-lg font-bold tabular-nums">
                     {formatMoney(left || u.amount)}
                   </span>
                   {left > 0 && (
@@ -380,7 +380,7 @@ export function UtangForm({
                 Paid {formatDay(p.date, "short")}{" "}
                 <span className="text-soft">{p.wallet}</span>
               </span>
-              <span className="font-display font-bold">
+              <span className="font-display font-bold tabular-nums">
                 {formatMoney(p.amount)}
               </span>
               <button

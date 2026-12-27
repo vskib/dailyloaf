@@ -58,6 +58,13 @@
   the name of one of your own inside the message, then the built-in words.
 - Settings ends with Credits: what the app is made with, whose the GCash, Maya, GoTyme and MariBank logos are, that it has no connection to those companies, and the license text of
   every package inside it. `scripts/licenses.ts` collects the texts while building, and the build stops if one is missing.
+- Deleting an expense, money, a move, a bill or money being waited for happens at once, and the message offers Undo for 6 seconds. Each
+  delete in `src/db.ts` gives back a function that puts back the same record: a move with its fee, a bill in its old place, and an expense
+  under Other if its category is gone since. Goals, utang and imports still ask first, because they have no Undo.
+- A form closes when it is pulled down by its top (`useSwipeDown.ts`), and can be caught while it moves. Only the top pulls, so scrolling
+  and the keypad are left alone. An Android phone's back closes what is open, one thing at a time, through the browser's `CloseWatcher`
+  (`useBack.ts`). It was chosen over history entries, which get out of step when one form opens another. iPhones have no such button.
+- Amounts under one another use digits of one width, so they line up. Large single amounts keep the normal digits, which look better.
 - Money put in a savings goal is held back like bills. Buying the goal logs the expense and removes the
   goal in one transaction. Deleting it returns the money.
 - Utang, borrowed or lent, is neither spending nor money you got. It lives in the plan, and `src/core/utang.ts` turns it into

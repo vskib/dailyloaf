@@ -17,6 +17,7 @@ import {
   type IncomeFields,
   type PaymentFields,
   type Plan,
+  type Reserve,
   type ReserveFields,
   type Transfer,
   type TransferFields,
@@ -24,6 +25,7 @@ import {
   type UtangFields,
   type Wallet,
 } from "./core/types";
+import { MAX_RESERVES } from "./core/forms";
 import { MAX_PAYMENTS, MAX_UTANG, owedOn, writeOff } from "./core/utang";
 import { walletCorrection } from "./core/wallets";
 
@@ -67,6 +69,8 @@ db.version(4)
   });
 
 export type ReserveList = "setAside" | "waiting";
+/** Puts back what was deleted, as it was. Doing it twice changes nothing more. */
+export type Undo = () => Promise<void>;
 
 const stamp = () => ({ id: crypto.randomUUID(), createdAt: Date.now() });
 
@@ -154,12 +158,26 @@ export const addReserve = (
     [list]: [...plan[list], { ...fields, id: crypto.randomUUID() }],
   }));
 
-export const removeReserve = (list: ReserveList, id: string): Promise<void> =>
-  editPlan((plan) => {
-    if (!plan[list].some((r) => r.id === id))
-      throw new Error("This entry no longer exists.");
+export const removeReserve = async (
+  list: ReserveList,
+  id: string,
+): Promise<Undo> => {
+  let place = -1;
+  let gone: Reserve | undefined;
+  await editPlan((plan) => {
+    place = plan[list].findIndex((r) => r.id === id);
+    gone = plan[list][place];
+    if (!gone) throw new Error("This entry no longer exists.");
     return { [list]: plan[list].filter((r) => r.id !== id) };
   });
+  return () =>
+    editPlan((plan) => {
+      if (!gone || plan[list].some((r) => r.id === id)) return {};
+      if (plan[list].length >= MAX_RESERVES)
+        throw new Error("The list is full.");
+      return { [list]: plan[list].toSpliced(place, 0, gone) };
+    });
+};
 
 /** Changes the day a bill is due, or takes it off when `due` is null. */
 export const setBillDue = (id: string, due: string | null): Promise<void> =>
@@ -364,17 +382,37 @@ export const addTransfer = (fields: TransferFields, fee = 0): Promise<void> =>
     });
   });
 
-/** Undoes a move, along with the fee it recorded. */
-export const deleteTransfer = (id: string): Promise<void> =>
-  db.transaction("rw", db.transfers, db.expenses, async () => {
-    const feeId = (await db.transfers.get(id))?.feeId;
-    if (feeId) await db.expenses.delete(feeId);
-    await db.transfers.delete(id);
+/** Its category may be gone since it was deleted, as one that nothing uses is forgotten. */
+const putBackExpense = (gone: Expense | undefined): Promise<void> =>
+  db.transaction("rw", db.expenses, db.settings, async () => {
+    if (gone) await db.expenses.put(filed(gone, await ownCategories()));
   });
-export const deleteExpense = (id: string): Promise<void> =>
-  db.expenses.delete(id);
-export const deleteIncome = (id: string): Promise<void> =>
-  db.incomes.delete(id);
+
+/** Undoes a move, along with the fee it recorded. */
+export const deleteTransfer = (id: string): Promise<Undo> =>
+  db.transaction("rw", db.transfers, db.expenses, async () => {
+    const move = await db.transfers.get(id);
+    const fee = move?.feeId ? await db.expenses.get(move.feeId) : undefined;
+    if (fee) await db.expenses.delete(fee.id);
+    await db.transfers.delete(id);
+    return () =>
+      db.transaction("rw", db.transfers, db.expenses, db.settings, async () => {
+        await putBackExpense(fee);
+        if (move) await db.transfers.put(move);
+      });
+  });
+export const deleteExpense = async (id: string): Promise<Undo> => {
+  const gone = await db.expenses.get(id);
+  await db.expenses.delete(id);
+  return () => putBackExpense(gone);
+};
+export const deleteIncome = async (id: string): Promise<Undo> => {
+  const gone = await db.incomes.get(id);
+  await db.incomes.delete(id);
+  return async () => {
+    if (gone) await db.incomes.put(gone);
+  };
+};
 
 const newestFirst = (a: Transfer | Income, b: Transfer | Income) =>
   b.date.localeCompare(a.date) || b.createdAt - a.createdAt;

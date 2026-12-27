@@ -237,6 +237,11 @@ const replaceRecords = (page) =>
       .getByRole("button", { name: "Replace" })
       .click(),
   ]);
+/** Taps Undo in the message, which goes away at once. */
+const undo = async (page) => {
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await page.getByText("Put back", { exact: true }).waitFor();
+};
 const tab = async (page, name) => {
   await showTabs(page);
   await page.getByRole("navigation").getByRole("button", { name }).click();
@@ -1575,19 +1580,13 @@ const scenarios = {
 
     await page.getByRole("button", { name: /^Transport/ }).click();
     await page.getByRole("button", { name: "Delete expense" }).click();
-    await shot(page, "5-confirm-delete");
-    await page
-      .getByRole("alertdialog")
-      .getByRole("button", { name: "Cancel" })
-      .click();
-    await page.getByRole("button", { name: "Close" }).click();
+    await main(page, "₱154.50");
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+    await shot(page, "5-undo-delete");
+    await undo(page);
     await main(page, "₱124.25");
     await page.getByRole("button", { name: /^Transport/ }).click();
     await page.getByRole("button", { name: "Delete expense" }).click();
-    await page
-      .getByRole("alertdialog")
-      .getByRole("button", { name: "Delete" })
-      .click();
     await main(page, "₱154.50");
     await reopen(page);
     await main(page, "₱154.50");
@@ -1727,16 +1726,18 @@ const scenarios = {
     // Editing and deleting from the chat comes back to it.
     await log.getByRole("button", { name: /^Shoes/ }).click();
     await chat.getByRole("button", { name: "Delete expense" }).click();
-    await page
-      .getByRole("alertdialog")
-      .getByRole("button", { name: "Delete" })
-      .click();
     assert.equal(
       await chat.locator(".yk-wave").count(),
       0,
       "Yuki only waves when the chat is opened",
     );
     await log.getByText("Deleted", { exact: true }).waitFor();
+    await number("₱34.00");
+    // Undo works while the chat is open, and leaves it open.
+    await undo(page);
+    await number("₱416.00");
+    await log.getByRole("button", { name: /^Shoes/ }).click();
+    await chat.getByRole("button", { name: "Delete expense" }).click();
     await number("₱34.00");
 
     // Never logged as spending: money coming in, moves, unclear prices.
@@ -2117,13 +2118,11 @@ const scenarios = {
       .getByRole("button", { name: /1st give/ })
       .click();
     await page.getByRole("button", { name: "Delete money" }).click();
-    await page
-      .getByRole("alertdialog")
-      .getByRole("button", { name: "Delete" })
-      .click();
     await box("Money you got")
       .getByText("+₱600.00")
       .waitFor({ state: "detached" });
+    await undo(page);
+    await box("Money you got").getByText("+₱600.00").waitFor();
     await context.close();
     await server.stop();
   },
@@ -3094,7 +3093,7 @@ const scenarios = {
     await closeSettings(page);
     await page.getByRole("button", { name: "Add expense" }).click();
     await sheet.getByRole("radio", { name: many[0].name }).waitFor();
-    assert.equal(await sheet.getByRole("radio").count(), 16 + 4);
+    assert.equal(await sheet.getByRole("radio").count(), 16 + 5);
     assert.equal(
       await sheet.getByRole("button", { name: "New category" }).count(),
       0,
@@ -3360,6 +3359,170 @@ const scenarios = {
     await server.stop();
   },
 
+  /** Forms close when they are pulled down by the top, and only then. The fingers are real touches. */
+  async swipe() {
+    const server = await serve();
+    const { page, context } = await open(server, "swipe", {
+      date: "2026-01-05T09:00:00",
+    });
+    await load(page, plan, [expense("a", "2026-01-05", 5000)]);
+    const touch = await context.newCDPSession(page);
+    /** With `timestamp`, in seconds, it counts as done then, however slow this machine is. */
+    const send = (type, y, timestamp) =>
+      touch.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: type === "touchEnd" ? [] : [{ x: 195, y }],
+        ...(timestamp && { timestamp }),
+      });
+    const pull = async (from, to) => {
+      await send("touchStart", from);
+      for (let i = 1; i <= 8; i++) {
+        await send("touchMove", from + ((to - from) * i) / 8);
+        await page.waitForTimeout(16);
+      }
+      await page.waitForTimeout(150); // held still, so it is not a flick
+    };
+    const sheet = page.getByRole("dialog");
+    const top = () => sheet.evaluate((e) => e.getBoundingClientRect().top);
+    const openForm = async () => {
+      await page.getByRole("button", { name: "Add expense" }).click();
+      await page.waitForTimeout(400); // slid in
+      return top();
+    };
+    const near = (a, b, what) =>
+      assert.ok(Math.abs(a - b) < 3, `${what}: ${a}, not ${b}`);
+
+    // A short, slow pull follows the finger and goes back, and keeps what was typed.
+    const start = await openForm();
+    await type(page, "45");
+    await pull(start + 30, start + 130);
+    near(await top(), start + 100, "the form follows the finger");
+    await shot(page, "78-pulled-form");
+    await send("touchEnd");
+    await page.waitForTimeout(400);
+    near(await top(), start, "the form goes back");
+    assert.equal(await sheet.getByLabel("Amount in pesos").inputValue(), "45");
+
+    // It can be caught on its way back, here in slow motion.
+    await pull(start + 30, start + 180);
+    await touch.send("Animation.enable");
+    await touch.send("Animation.setPlaybackRate", { playbackRate: 0.05 });
+    await send("touchEnd");
+    await page.waitForTimeout(100);
+    await send("touchStart", (await top()) + 30);
+    const caught = await top();
+    assert.ok(caught > start + 20, "it was still on its way");
+    await touch.send("Animation.setPlaybackRate", { playbackRate: 1 });
+    await page.waitForTimeout(200);
+    near(await top(), caught, "a caught form stays under the finger");
+    await send("touchEnd");
+    await page.waitForTimeout(400);
+    near(await top(), start, "and goes back when let go");
+
+    // Pulling on the keypad does nothing. The buttons at the top still work after a pull.
+    await pull(start + 500, start + 750);
+    near(await top(), start, "only the top is for pulling");
+    await send("touchEnd");
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await sheet.waitFor({ state: "detached" });
+
+    // Far enough closes it, never jumping back up on the way.
+    const again = await openForm();
+    near(again, start, "it opens in its place after a pull");
+    await pull(again + 30, again + 400);
+    const seen = page.evaluate(
+      () =>
+        new Promise((done) => {
+          const tops = [];
+          const look = () => {
+            const form = document.querySelector("[role=dialog]");
+            if (!form) return done(tops);
+            tops.push(form.getBoundingClientRect().top);
+            requestAnimationFrame(look);
+          };
+          look();
+        }),
+    );
+    await send("touchEnd");
+    await sheet.waitFor({ state: "detached" });
+    const tops = await seen;
+    assert.ok(
+      tops.every((y) => y >= again + 365),
+      `the form jumped up while closing: ${tops}`,
+    );
+
+    // So does a short flick.
+    const flick = await openForm();
+    const began = Date.now() / 1000;
+    await send("touchStart", flick + 30, began);
+    for (const i of [1, 2, 3, 4])
+      await send("touchMove", flick + 30 + i * 25, began + i * 0.02);
+    await send("touchEnd", 0, began + 0.09);
+    await sheet.waitFor({ state: "detached" });
+    await main(page, "₱50.00");
+    await context.close();
+    await server.stop();
+  },
+
+  /** Back on an Android phone closes one thing at a time. This browser has no such button, so what it calls is faked. */
+  async back() {
+    const server = await serve();
+    const { page, context } = await open(server, "back", {
+      date: "2026-01-05T09:00:00",
+      init: () => {
+        const open = [];
+        window.CloseWatcher = class {
+          constructor() {
+            open.push(this);
+          }
+          destroy() {
+            if (open.includes(this)) open.splice(open.indexOf(this), 1);
+          }
+        };
+        /** False when nothing is open, so the phone would leave the app. */
+        window.goBack = () => {
+          const last = open.pop();
+          last?.onclose?.(new Event("close"));
+          return Boolean(last);
+        };
+      },
+    });
+    await load(page, plan, [expense("a", "2026-01-05", 5000)]);
+    const back = () => page.evaluate(() => window.goBack());
+    const dialog = (name) => page.getByRole("dialog", { name });
+    const gone = (name) => dialog(name).waitFor({ state: "detached" });
+    assert.equal(await back(), false, "nothing is open");
+
+    await page.getByRole("button", { name: "Add expense" }).click();
+    await dialog("Add expense").waitFor();
+    await page.getByRole("button", { name: "New category" }).click();
+    await dialog("New category").waitFor();
+    assert.ok(await back());
+    await gone("New category");
+    await dialog("Add expense").waitFor();
+    assert.ok(await back());
+    await gone("Add expense");
+    assert.equal(await back(), false, "the form left nothing behind");
+
+    await settings(page, "Backup");
+    assert.ok(await back());
+    await dialog("Settings").waitFor();
+    await openRow(page, "Credits");
+    assert.ok(await back());
+    await gone("Credits");
+    assert.ok(await back());
+    await gone("Settings");
+    assert.equal(await back(), false, "Settings left nothing behind");
+
+    // Closed by its own button, a form also leaves nothing behind.
+    await page.getByRole("button", { name: "Add expense" }).click();
+    await page.getByRole("button", { name: "Close" }).click();
+    await gone("Add expense");
+    assert.equal(await back(), false, "a closed form left nothing behind");
+    await context.close();
+    await server.stop();
+  },
+
   async history() {
     const server = await serve();
     const { page, context } = await open(server, "history", {
@@ -3382,10 +3545,6 @@ const scenarios = {
     await day("Tuesday, January 6").getByText("₱85.25").waitFor();
     await page.getByRole("button", { name: /Pens/ }).click();
     await page.getByRole("button", { name: "Delete expense" }).click();
-    await page
-      .getByRole("alertdialog")
-      .getByRole("button", { name: "Delete" })
-      .click();
     await day("Monday, January 5").waitFor({ state: "detached" });
     await context.close();
     await server.stop();

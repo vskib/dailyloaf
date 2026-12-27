@@ -62,7 +62,7 @@ export function ComingUp({
                       </span>
                     </span>
                   </span>
-                  <span className="font-display text-lg font-bold">
+                  <span className="font-display text-lg font-bold tabular-nums">
                     {formatMoney(bill.amount)}
                   </span>
                 </span>

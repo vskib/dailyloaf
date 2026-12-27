@@ -80,7 +80,7 @@ export function Dashboard({ data, today, onWallet }: Props) {
               <span className="min-w-0">
                 <span className="block text-sm text-soft">{wallet}</span>
                 <span
-                  className={`block font-display font-bold break-words ${balances[wallet] < 0 ? "text-bad" : ""}`}
+                  className={`block font-display font-bold break-words tabular-nums ${balances[wallet] < 0 ? "text-bad" : ""}`}
                 >
                   {formatMoney(balances[wallet])}
                 </span>
@@ -153,7 +153,7 @@ export function Dashboard({ data, today, onWallet }: Props) {
                           {percent}%
                         </span>
                       </span>
-                      <span className="font-display text-lg font-bold">
+                      <span className="font-display text-lg font-bold tabular-nums">
                         {formatMoney(amount)}
                       </span>
                     </span>
@@ -247,7 +247,7 @@ function Split({
               {p.label}
             </dt>
             <dd
-              className={`font-display font-bold break-words ${p.amount < 0 ? "text-bad" : ""}`}
+              className={`font-display font-bold break-words tabular-nums ${p.amount < 0 ? "text-bad" : ""}`}
             >
               {formatMoney(p.amount)}
             </dd>

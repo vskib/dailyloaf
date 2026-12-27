@@ -5,7 +5,7 @@ import { firstDay, isCounted } from "../core/budget";
 import { activeCategories, MAX_OWN } from "../core/categories";
 import { isValidDate } from "../core/dates";
 import { MAX_NOTE, validateExpense, type Errors } from "../core/forms";
-import { centavosToInput, formatMoney } from "../core/money";
+import { centavosToInput } from "../core/money";
 import {
   CATEGORIES,
   isBuiltIn,
@@ -19,7 +19,6 @@ import { addExpense, deleteExpense, updateExpense } from "../db";
 import { AmountInput, Keypad } from "./AmountPad";
 import { useCategoryIcon } from "./categories";
 import { CategoryDialog } from "./CategoryDialog";
-import { Confirm } from "./Confirm";
 import { AddIcon, InfoIcon } from "./icons";
 import { PopIcon } from "./PopIcon";
 import { SheetHeader } from "./Sheet";
@@ -63,7 +62,6 @@ export function ExpenseForm({
     expense?.date ?? (start && start.date !== today ? start.date : null),
   );
   const [errors, setErrors] = useState<Errors>({});
-  const [confirming, setConfirming] = useState(false);
   const [making, setMaking] = useState(false);
   const iconOf = useCategoryIcon();
   const once = useOnce();
@@ -120,7 +118,15 @@ export function ExpenseForm({
                   ? "Pay a bill"
                   : "Add expense"
           }
-          onDelete={expense && (() => setConfirming(true))}
+          onDelete={
+            expense &&
+            (() =>
+              void once(
+                () => deleteExpense(expense.id),
+                "Expense deleted",
+                onClose,
+              ))
+          }
           deleteLabel="Delete expense"
         />
         <AmountInput
@@ -226,25 +232,6 @@ export function ExpenseForm({
                 ? "Mark as paid"
                 : "Add expense"}
         </motion.button>
-
-        {expense && (
-          <Confirm
-            open={confirming}
-            title="Delete this expense?"
-            action="Delete"
-            onCancel={() => setConfirming(false)}
-            onConfirm={() =>
-              void once(
-                () => deleteExpense(expense.id),
-                "Expense deleted",
-                onClose,
-              )
-            }
-          >
-            {formatMoney(expense.amount)} for {expense.note || expense.category}{" "}
-            will be removed. You can't undo this.
-          </Confirm>
-        )}
       </form>
       <CategoryDialog
         open={making}

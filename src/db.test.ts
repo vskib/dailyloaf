@@ -1,6 +1,7 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createBackup, parseBackup } from "./core/backup";
+import { MAX_RESERVES } from "./core/forms";
 import { walletBalances } from "./core/wallets";
 import type { AppData, DayKind, Expense } from "./core/types";
 import {
@@ -336,5 +337,64 @@ describe("categories of your own", () => {
     expect(await own()).toEqual([pets]);
     await replaceAll({ ...empty, categories: [] });
     expect(await own()).toEqual([]);
+  });
+});
+
+describe("putting back what was deleted", () => {
+  const same = async (remove: () => Promise<() => Promise<void>>) => {
+    const before = await getSnapshot();
+    const undo = await remove();
+    expect(await getSnapshot()).not.toEqual(before);
+    await undo();
+    expect(await getSnapshot()).toEqual(before);
+    await undo(); // a second tap adds nothing
+    expect(await getSnapshot()).toEqual(before);
+  };
+  it("an expense", async () => {
+    const id = await addExpense({ ...fields, wallet: "MariBank" });
+    await addExpense(fields);
+    await same(() => deleteExpense(id));
+  });
+  it("money", async () => {
+    const id = await addIncome(money);
+    await same(() => deleteIncome(id));
+  });
+  it("a move, with its fee", async () => {
+    await addTransfer(
+      { date: "2026-01-10", amount: 500, from: "GCash", to: "Cash" },
+      15,
+    );
+    const { transfers, expenses } = await getSnapshot();
+    expect(expenses).toHaveLength(1);
+    await same(() => deleteTransfer(transfers[0]!.id));
+  });
+  it("a bill, in its old place", async () => {
+    for (const name of ["Rent", "Load", "Water"])
+      await addReserve("setAside", { name, amount: 200, due: "2026-01-09" });
+    const { id } = (await getSnapshot()).plan!.setAside[1]!;
+    await same(() => removeReserve("setAside", id));
+  });
+  it("a bill only while there is room, as a longer list could not be imported", async () => {
+    const fill = () => addReserve("setAside", { name: "x", amount: 1 });
+    for (let i = 0; i < MAX_RESERVES; i++) await fill();
+    const undo = await removeReserve(
+      "setAside",
+      (await getSnapshot()).plan!.setAside[0]!.id,
+    );
+    await fill();
+    await expect(undo()).rejects.toThrow();
+    expect((await getSnapshot()).plan!.setAside).toHaveLength(MAX_RESERVES);
+  });
+  it("an expense whose category is gone since, under Other", async () => {
+    await addCategory("Laundry", "laundry");
+    const id = await addExpense({ ...fields, category: "Laundry" });
+    const undo = await deleteExpense(id);
+    await removeCategory((await getSnapshot()).categories![0]!.id);
+    await undo();
+    const now = await getSnapshot();
+    expect(now.expenses).toMatchObject([{ id, category: "Other" }]);
+    expect(parseBackup(createBackup(now, new Date(0)))).toMatchObject({
+      ok: true,
+    });
   });
 });

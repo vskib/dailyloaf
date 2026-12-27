@@ -36,7 +36,7 @@ export function ExpenseList({
                   {e.note ? `${e.category}, ${e.wallet}` : e.wallet}
                 </span>
               </span>
-              <span className="font-display text-lg font-bold">
+              <span className="font-display text-lg font-bold tabular-nums">
                 {formatMoney(e.amount)}
               </span>
               <span className="sr-only">Edit</span>

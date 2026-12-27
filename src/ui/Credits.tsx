@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { Wallet } from "../core/types";
 import { CloseIcon, InfoIcon } from "./icons";
 import { SettingsRow } from "./SettingsRow";
+import { useBack } from "./useBack";
 import { WalletBadge } from "./wallets";
 
 const MADE_WITH = [
@@ -24,8 +25,10 @@ const LOGOS_FROM: [Wallet, string][] = [
 
 /** A row in Settings that opens who made the parts of the app, and their licenses. */
 export function Credits() {
+  const [open, setOpen] = useState(false);
+  useBack(open, () => setOpen(false));
   return (
-    <Dialog.Root>
+    <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger asChild>
         <SettingsRow icon={InfoIcon} title="Credits" />
       </Dialog.Trigger>

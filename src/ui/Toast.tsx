@@ -11,26 +11,32 @@ import { AlertIcon, DoneIcon } from "./icons";
 import { PopIcon } from "./PopIcon";
 
 type Tone = "good" | "bad";
-type Show = (text: string, tone?: Tone) => void;
+type Undo = () => Promise<unknown>;
+type Show = (text: string, tone?: Tone, undo?: Undo) => void;
+const NOT_SAVED =
+  "That was not saved. Your phone may be out of storage. Try again.";
 const ToastContext = createContext<Show>(() => {});
 
 export const useToast = () => useContext(ToastContext);
 
-/** Runs a save, says `done` if given, and says so plainly if the phone refuses it. Resolves true when it worked. */
+/** Runs a save, says `done` if given, and says so plainly if the phone refuses it. Resolves true when it worked.
+ *  When the work gives back a function, as deleting does, the message offers it as Undo. */
 export function useSave() {
   const toast = useToast();
   return useCallback(
     async (work: () => Promise<unknown>, done?: string) => {
       try {
-        await work();
-        if (done) toast(done);
+        const undo = await work();
+        if (done)
+          toast(
+            done,
+            "good",
+            typeof undo === "function" ? (undo as Undo) : undefined,
+          );
         return true;
       } catch (error) {
         console.error(error);
-        toast(
-          "That was not saved. Your phone may be out of storage. Try again.",
-          "bad",
-        );
+        toast(NOT_SAVED, "bad");
         return false;
       }
     },
@@ -43,17 +49,30 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     id: number;
     text: string;
     tone: Tone;
+    undo?: Undo;
   } | null>(null);
   const show = useCallback<Show>(
-    (text, tone = "good") => setToast({ id: Date.now(), text, tone }),
+    (text, tone = "good", undo) =>
+      setToast({ id: Date.now(), text, tone, undo }),
     [],
   );
+  // The message goes at once, so a second tap finds nothing to undo.
+  const putBack = async (undo: Undo) => {
+    setToast(null);
+    try {
+      await undo();
+      show("Put back");
+    } catch (error) {
+      console.error(error);
+      show(NOT_SAVED, "bad");
+    }
+  };
 
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(
       () => setToast(null),
-      toast.tone === "bad" ? 6000 : 2600,
+      toast.tone === "bad" || toast.undo ? 6000 : 2600,
     );
     return () => clearTimeout(timer);
   }, [toast]);
@@ -61,8 +80,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext value={show}>
       {children}
+      {/* aria-live is said outright so that an open form does not hide this from screen readers. */}
       <div
         role="status"
+        aria-live="polite"
         className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+210px)] z-[60] flex justify-center px-4"
       >
         <AnimatePresence>
@@ -81,6 +102,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 size={20}
               />
               {toast.text}
+              {toast.undo && (
+                // An open form turns off taps outside it, so this turns them on again.
+                <button
+                  type="button"
+                  onClick={() => void putBack(toast.undo!)}
+                  className="pointer-events-auto -my-2 -mr-2 h-11 shrink-0 rounded-xl px-3 font-bold text-[#ffa35c] focus-visible:outline-current dark:text-[#a03e00]"
+                >
+                  Undo
+                </button>
+              )}
             </motion.div>
           )}
         </AnimatePresence>

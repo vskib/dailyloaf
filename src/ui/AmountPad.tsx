@@ -30,7 +30,7 @@ export function AmountInput({ value, onChange, error }: Props) {
           aria-invalid={Boolean(error)}
           aria-describedby="amount-error"
           style={{ width: `${Math.max(1, value.length) * 0.62 + 0.2}em` }}
-          className="h-16 max-w-[80%] bg-transparent text-5xl outline-none placeholder:text-soft/50"
+          className="h-16 max-w-[80%] bg-transparent text-5xl tabular-nums outline-none placeholder:text-soft/50"
         />
       </label>
       <p
