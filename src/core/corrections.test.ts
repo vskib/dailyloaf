@@ -193,6 +193,32 @@ it.each(["mali", "oops wrong", "mali yun"])("%s asks", (text) =>
   expect(fix(text)).toEqual({ kind: "oops", ids: ["lunch"] }),
 );
 
+it("a wallet in what to look for", () => {
+  const data = {
+    ...sample,
+    expenses: [
+      ...sample.expenses,
+      { ...sample.expenses[0]!, id: "g", wallet: "GCash" as const },
+    ],
+  };
+  expect(fix("delete lunch gcash", [], data)).toEqual({
+    kind: "delete",
+    ids: ["g"],
+  });
+  expect(fix("delete lunch gcash")).toMatchObject({ kind: "unclear" });
+});
+it.each([
+  ["make this 50", { amount: 5000 }],
+  ["it's only 50", { amount: 5000 }],
+  ["it cost 50", { amount: 5000 }],
+  ["make the lunch 50", { amount: 5000 }],
+  ["make lunch 50", { amount: 5000 }],
+  ["change lunch 50 sa gcash", { amount: 5000, wallet: "GCash" }],
+  ["lunch was yesterday", { date: "2026-12-26" }],
+])("%s", (text, edit) =>
+  expect(fix(text)).toEqual({ kind: "change", id: "lunch", edit }),
+);
+
 describe("other ways to say it", () => {
   it.each([
     ["lunch was 70", { amount: 7000 }],

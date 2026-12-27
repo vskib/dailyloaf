@@ -132,7 +132,9 @@ of ₱2,000.00. Spent: lunch ₱65.00 (Dec 10), jeep ₱26.00 (Dec 20), Jollibee
 | undo                                                  | takes back the last thing the chat saved, changed or deleted              |
 | oops / mali                                           | shows the last expense and asks what to change                            |
 
-**Which expense.** "It" and "that" mean what the chat last logged or changed. If that was several, or there is none, it asks. A name is looked for:
+**Which expense.** "It" and "that" mean what the chat last logged or changed. That ends once something else is
+talked about (utang, money received, a bill, "can I buy", a message it could not use), and then it asks. Questions and small talk do not end it, but
+"no, yesterday" right after a question changes the question. If that was several, or there is none, it asks. A name is looked for:
 
 1. on the day that was said, if one was;
 2. otherwise among today's;
@@ -151,6 +153,7 @@ so I left it." Restoring a backup starts the conversation over, so nothing old c
 
 - A message that starts like a change and has no match asks. It never becomes an expense.
 - "Change lunch 70", without "to", is a change only when there is a lunch today. So "change oil 350" still logs.
+- After "What was the ₱50.00 for?", only a name it knows is logged. "Never mind" is not, and any other reply is offered with one tap.
 - "Make it 2 weeks" stays a length of time.
 - A change follows the rules of logging: above zero, no more than the limit, and no day that has not come.
 - A price in a message that opens as a question ("did I", "how much", "magkano", "is my") is never logged.

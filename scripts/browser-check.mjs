@@ -2058,6 +2058,28 @@ const scenarios = {
     await say("oops");
     await log.getByText(/^What should I change\?/).waitFor();
 
+    // A reply that is not what was bought is never saved, only offered.
+    await say("50");
+    await log.getByText("What was the ₱50.00 for?").waitFor();
+    await say("never mind");
+    await log.getByText("Okay, I didn't log anything.").waitFor();
+    const kept = await saved();
+    await say("90");
+    await log.getByText("What was the ₱90.00 for?").waitFor();
+    await say("wrapper");
+    await log.getByText("Tap below if “Wrapper” is what").waitFor();
+    assert.deepEqual(await saved(), kept, "nothing is saved before the tap");
+    await shot(page, "41-chat-confirm");
+    await log
+      .getByRole("button", { name: "I bought it, log ₱90.00" })
+      .dblclick();
+    await card(/^Wrapper.*₱90\.00/).waitFor();
+    assert.deepEqual(await saved(), [...kept, "Wrapper 9000"].sort());
+    await say("undo");
+    await log.getByText("Deleted Wrapper, ₱90.00.").waitFor();
+    await say("change lunch to 66");
+    await log.getByText("Changed Lunch from ₱65.00 to ₱66.00.").waitFor();
+
     await say("blah blah");
     await log.getByText(/^I didn't get that\./).waitFor();
     await chat.locator(".yk-think").first().waitFor();
@@ -2072,7 +2094,7 @@ const scenarios = {
     await chat.waitFor({ state: "hidden" });
     await page.getByRole("button", { name: /Tell Yuki/ }).click();
     await say("make it 70");
-    await log.getByText("Changed Lunch from ₱65.00 to ₱70.00.").waitFor();
+    await log.getByText("Changed Lunch from ₱66.00 to ₱70.00.").waitFor();
     await context.close();
     await server.stop();
   },

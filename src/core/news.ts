@@ -10,6 +10,14 @@ export interface News {
 /** Newest first. */
 export const NEWS: News[] = [
   {
+    id: "2026-12-27-chat-fixes",
+    lines: [
+      "The chat no longer changes the wrong expense",
+      "“Never mind” is not saved as an expense",
+      "Say “no, yesterday” to change a question",
+    ],
+  },
+  {
     id: "2026-12-27-chat",
     lines: [
       "The chat answers many more questions",

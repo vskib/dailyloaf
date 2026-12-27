@@ -121,6 +121,14 @@ describe("will my money last", () => {
       /^At about ₱909\.29 a day it runs out around Dec 28\./,
     );
   });
+  it("until a day of their own, there is no yes or no either", () => {
+    expect(say({ topic: "last", dated: true })).toBe(
+      "I can only look as far as Jan 10, your last day. At about ₱26.43 a day, like this past week, your money lasts until then.",
+    );
+    expect(say({ topic: "last", dated: true }, fast)).toMatch(
+      /^At about ₱909\.29 a day it runs out around Dec 28\./,
+    );
+  });
   it("nothing to go by", () =>
     expect(say({ topic: "last" }, empty)).toBe(
       "You logged nothing this past week, so I can't tell yet.",
@@ -284,6 +292,7 @@ describe("finding an item", () => {
     ]));
   it("special characters", () => {
     expect(notes("c++ (book)", "C++ (book)", "C")).toEqual(["C++ (book)"]);
+    expect(notes("c++ (book)", "C++ book")).toEqual(["C++ book"]);
     expect(notes("🍜", "🍜 ramen", "ramen")).toEqual(["🍜 ramen"]);
   });
   it("a typing slip only when nothing is spelled that way", () =>

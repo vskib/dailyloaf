@@ -154,14 +154,16 @@ export function ownFinder(own: readonly CustomCategory[]) {
   };
 }
 
-/** Whether a text has this in it, as whole words, one or many: "shoe" and "shoes". */
+/** Whether a text has this in it, as whole words, one or many: "shoe" and "shoes". Brackets and quotes are left out, as when it is
+ *  logged. */
 export function hasWords(item: string): (text: string) => boolean {
-  const one = item.toLowerCase().replace(/(?<=.{3}[^s])s$/, "");
+  const plain = (text: string) => text.toLowerCase().replace(/[()"“”]/g, "");
+  const one = plain(item).replace(/(?<=.{3}[^s])s$/, "");
   const pattern = new RegExp(
     `(?<![\\p{L}\\p{N}])${inRegExp(one)}(?:e?s)?(?![\\p{L}\\p{N}])`,
     "u",
   );
-  return (text) => pattern.test(text.toLowerCase());
+  return (text) => pattern.test(plain(text));
 }
 
 const CATEGORY_WORDS: [BuiltInCategory, string][] = [

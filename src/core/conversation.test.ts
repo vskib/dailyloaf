@@ -11,13 +11,26 @@ import {
 import { sample, today } from "./sample";
 import type { Expense } from "./types";
 
-/** Reads messages one after another, as in the chat, and gives what the last one meant. */
+/** Reads messages one after another, as in the chat, and gives what the last one meant. What is logged is there for the next one, as
+ *  "n1", "n2" and so on. */
 function talk(...texts: string[]): Reading {
   let context: ChatContext | undefined;
   let reading: Reading | undefined;
+  const data = { ...sample, expenses: [...sample.expenses] };
+  let count = 0;
   for (const text of texts) {
-    reading = readMessage(text, sample, today, "yuki", context);
-    context = nextContext(context, reading, today);
+    reading = readMessage(text, data, today, "yuki", context);
+    let ids: string[] | undefined;
+    if (reading.kind === "log") {
+      const added = reading.expenses.map((e) => {
+        count++;
+        return { ...e, id: `n${count}`, createdAt: 100 + count };
+      });
+      data.expenses.push(...added);
+      ids = added.map((e) => e.id);
+    }
+    if (reading.kind === "change") ids = [reading.id];
+    context = nextContext(context, reading, today, ids);
   }
   return reading!;
 }
@@ -120,6 +133,257 @@ describe("what the cat just asked", () => {
     expect(talk("lunch", "jeep 26")).toMatchObject({
       kind: "log",
       expenses: [{ note: "Jeep" }],
+    });
+  });
+});
+
+describe("a reply that is not what was bought", () => {
+  it.each([
+    "never mind",
+    "nothing",
+    "no",
+    "forget it",
+    "nvm",
+    "stop",
+    "skip",
+    "cancel",
+    "I don’t know",
+    "wala",
+    "ewan",
+    "huwag na",
+    "wag na",
+    "joke lang",
+    "next time na lang",
+  ])("%s logs nothing", (text) => {
+    expect(talk("50", text)).toMatchObject({ kind: "talk" });
+    expect(talk("lunch", text)).toMatchObject({ kind: "talk" });
+  });
+  it.each(["tell me a joke", "wrapper", "no lunch today"])(
+    "%s is only offered",
+    (text) =>
+      expect(talk("50", text)).toMatchObject({
+        kind: "confirm",
+        expense: { amount: 5000 },
+      }),
+  );
+  it.each(["it was lunch", "that was lunch", "It’s lunch", "for lunch"])(
+    "the name in “%s”",
+    (text) =>
+      expect(talk("50", text)).toMatchObject({
+        kind: "log",
+        expenses: [{ note: "Lunch", amount: 5000, date: today }],
+      }),
+  );
+  it("a day with the name", () =>
+    expect(talk("50", "for lunch yesterday")).toMatchObject({
+      kind: "log",
+      expenses: [{ note: "Lunch", amount: 5000, date: "2026-12-26" }],
+    }));
+});
+
+describe("the price it asked for, and never another expense", () => {
+  it.each([
+    "that's 65",
+    "that’s 65",
+    "it’s 65",
+    "it's only 65",
+    "make it 65",
+    "no, 65",
+    "it cost 65",
+    "65 pala",
+  ])("%s", (text) =>
+    expect(talk("jeep 26", "lunch", text)).toMatchObject({
+      kind: "log",
+      expenses: [{ note: "Lunch", amount: 6500, date: today }],
+    }),
+  );
+  it.each(["65 yesterday", "65 kahapon", "it was 65 yesterday"])(
+    "with a day: %s",
+    (text) =>
+      expect(talk("jeep 26", "dinner", text)).toMatchObject({
+        kind: "log",
+        expenses: [{ note: "Dinner", amount: 6500, date: "2026-12-26" }],
+      }),
+  );
+  it("the day said last", () =>
+    expect(talk("dinner yesterday", "65 kahapon")).toMatchObject({
+      kind: "log",
+      expenses: [{ note: "Dinner", date: "2026-12-26" }],
+    }));
+  it("something to buy", () =>
+    expect(talk("jeep 26", "can i buy shoes?", "that's 450")).toMatchObject({
+      kind: "ask",
+      expense: { note: "Shoes", amount: 45000 },
+    }));
+});
+
+describe("“it” is only what was just logged or changed", () => {
+  it.each([
+    ["make it 30", { amount: 3000 }],
+    ["no, yesterday", { date: "2026-12-26" }],
+    ["i mean food", { category: "Food" }],
+  ])("%s right after it", (text, edit) =>
+    expect(talk("how much did i spend today?", "jeep 26", text)).toEqual({
+      kind: "change",
+      id: "n1",
+      edit,
+    }),
+  );
+  it.each(["thanks", "how much is left?", "will my money last?"])(
+    "still after “%s”",
+    (between) =>
+      expect(talk("jeep 26", between, "make it 30")).toMatchObject({
+        id: "n1",
+      }),
+  );
+  it.each([
+    ["boarding 1500", "make it 1400"],
+    ["lent ana 200", "make it 300"],
+    ["lent ana 200", "that was yesterday"],
+    ["got 500 from mama", "make it 600"],
+    ["lunch 0", "make it 65"],
+    ["lunch 65 70", "it was 70"],
+    ["change jollibee to 99", "make it 90"],
+    ["change pizza to 70", "make it 50"],
+    ["how much is in maya?", "no, gcash"],
+  ])("not after “%s”: %s", (between, text) =>
+    expect(talk("jeep 26", between, text)).toMatchObject({
+      kind: "unclear",
+      text: expect.stringMatching(/^Which one/),
+    }),
+  );
+  it.each(["no, 300", "it's 300", "i mean 300", "actually 300", "that’s 300"])(
+    "another price of what can be bought: %s",
+    (text) =>
+      expect(talk("jeep 26", "can i buy slippers 450?", text)).toMatchObject({
+        kind: "ask",
+        expense: { note: "Slippers", amount: 30000 },
+      }),
+  );
+  it.each(["no, yesterday", "i mean yesterday", "actually yesterday"])(
+    "another day of the question: %s",
+    (text) =>
+      expect(talk("jeep 26", "how much did i spend today?", text)).toEqual({
+        kind: "question",
+        question: {
+          topic: "total",
+          period: {
+            from: "2026-12-26",
+            to: "2026-12-26",
+            label: "yesterday",
+          },
+        },
+      }),
+  );
+  it("another thing of the question", () =>
+    expect(
+      talk("jeep 26", "how much did i spend on transport?", "i mean food"),
+    ).toMatchObject({ question: { about: { category: "Food" } } }));
+  it("all of them, only when nothing else came between", () => {
+    expect(talk("jeep 13, load 20", "delete all")).toEqual({
+      kind: "delete",
+      ids: ["n2", "n1"],
+    });
+    expect(
+      talk("jeep 13, load 20", "how much is left?", "delete all"),
+    ).toMatchObject({ kind: "unclear" });
+  });
+});
+it("another price after midnight is for the new day", () => {
+  const price = { ...sample.expenses[0]!, date: "2026-12-26" };
+  expect(
+    readMessage("what about 300?", sample, today, "yuki", {
+      day: "2026-12-26",
+      touched: [],
+      price,
+    }),
+  ).toMatchObject({ kind: "ask", expense: { amount: 30000, date: today } });
+});
+
+describe("a day said with what something was", () => {
+  it.each([
+    "dinner yesterday was 70",
+    "lunch yesterday was 70",
+    "yesterday's lunch was 70",
+    "lunch kahapon was 70",
+    "lunch was 70 yesterday",
+  ])("%s is logged when there is none on that day", (text) =>
+    expect(talk(text)).toMatchObject({
+      kind: "log",
+      expenses: [{ amount: 7000, date: "2026-12-26" }],
+    }),
+  );
+  it.each(["jollibee yesterday was 99", "jollibee was 99 yesterday"])(
+    "%s changes the one on that day",
+    (text) =>
+      expect(talk(text)).toEqual({
+        kind: "change",
+        id: "jollibee",
+        edit: { amount: 9900 },
+      }),
+  );
+});
+it("“delete please” is about the last one, and not today's others", () => {
+  for (const text of [
+    "delete please",
+    "delete it now",
+    "delete that now",
+    "delete that",
+  ])
+    expect(talk("jeep yesterday 26", text), text).toEqual({
+      kind: "delete",
+      ids: ["n1"],
+    });
+  expect(talk("jeep yesterday 26", "delete today")).toEqual({
+    kind: "delete",
+    ids: ["lunch"],
+  });
+});
+
+describe("still logged", () => {
+  it.each([
+    ["change oil 350 sa gcash", "GCash", 35000],
+    ["change tire 50 sa gcash", "GCash", 5000],
+    ["fix cake from ana 50 sa gcash", "GCash", 5000],
+    ["do my laundry 100", "Cash", 10000],
+    ["have my hair cut 100", "Cash", 10000],
+    ["did my nails 200", "Cash", 20000],
+    ["make up 150", "Cash", 15000],
+  ])("%s", (text, wallet, amount) =>
+    expect(talk(text)).toMatchObject({
+      kind: "log",
+      expenses: [{ wallet, amount }],
+    }),
+  );
+  it.each(["make this 50", "it's only 50", "it cost 50", "make the pizza 50"])(
+    "but never “%s”",
+    (text) => expect(talk(text)).toMatchObject({ kind: "unclear" }),
+  );
+});
+it.each(["oops lunch 50", "mali dinner 50"])("%s only asks", (text) =>
+  expect(talk(text)).toMatchObject({
+    kind: "unclear",
+    text: expect.stringMatching(/^To fix it, say “change (?:lunch|dinner) to/),
+  }),
+);
+it("“no school today” changes nothing", () => {
+  for (const text of ["no school today", "no food", "no load"])
+    expect(talk("jeep 26", text).kind, text).not.toBe("change");
+});
+
+describe("whether the money is enough for something", () => {
+  it.each([
+    "is my money enough to buy a laptop?",
+    "is my money enough for a laptop?",
+    "kasya ba pera ko sa laptop?",
+  ])("%s asks its price", (text) => {
+    expect(talk(text)).toMatchObject({
+      kind: "unclear",
+      text: expect.stringMatching(/^How much is it/),
+    });
+    expect(talk(text, "20000")).toMatchObject({
+      kind: "ask",
+      expense: { note: "Laptop", amount: 2000000 },
     });
   });
 });

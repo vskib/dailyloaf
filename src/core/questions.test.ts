@@ -76,6 +76,51 @@ it.each([
   ["how much food did i buy", { topic: "total", about: { category: "Food" } }],
   ["paano makatipid", { topic: "save" }],
 ])("%s", (text, question) => expect(ask(text)).toEqual(question));
+it.each([
+  "will my money last until january 20?",
+  "will my money last until payday?",
+  "is my money enough for 3 months?",
+  "will my money last next month?",
+])("a day of their own: %s", (text) =>
+  expect(ask(text)).toEqual({ topic: "last", dated: true }),
+);
+it.each([
+  "is my money enough to buy a laptop?",
+  "is my money enough for shoes?",
+  "kasya ba pera ko sa sapatos?",
+  "is my budget enough for boarding?",
+  "when will my load run out?",
+  "did i run out of rice?",
+  "what day did i spend the most?",
+  "when did i spend the most?",
+  "kailan ako pinakamagastos?",
+  "who did i spend the most on?",
+  "what food did i spend the most on?",
+  "how much is left after bills?",
+  "how much more for my laptop goal?",
+  "how much more for my goal for a laptop?",
+])("not answered as another question: %s", (text) =>
+  expect(ask(text)).toBeNull(),
+);
+it("a goal without its name is any of them", () => {
+  for (const text of ["how far is my goal?", "how are my savings goals?"])
+    expect(ask(text), text).toEqual({ topic: "goals" });
+});
+it("bills that were paid are spending", () =>
+  expect(ask("how much did i pay for my bills last month?")).toMatchObject({
+    topic: "total",
+  }));
+it("“spent” with days or “?” asks", () => {
+  for (const text of [
+    "spent at 7-eleven last 2 weeks",
+    "spent at 7-eleven last 2 weeks?",
+  ])
+    expect(ask(text), text).toMatchObject({
+      topic: "total",
+      about: { item: "7-eleven" },
+    });
+  expect(ask("spent on lunch")).toBeNull();
+});
 it("numbers that are not prices", () =>
   expect(ask("how much did I spend at 7-eleven last 2 weeks?")).toMatchObject({
     topic: "total",

@@ -86,7 +86,8 @@
   answered without it, because an answer to another question is worse than none. In the chat "this week" is Monday to today, so that it does
   not overlap "last week". The Dashboard shows the last 7 days.
 - The chat can change or delete expenses, and nothing else ("make it 50", "change lunch to 70", "delete that", in `corrections.ts`). "It" is
-  what the chat last logged or changed. A name means today's, and older ones or several are always asked about. What the next message can
+  what the chat last logged or changed, until something else is talked about, such as utang or "can I buy". Questions and small talk do not
+  count, but "no, yesterday" right after a question is about the question. A name means today's, and older ones or several are always asked about. What the next message can
   refer to is kept with the messages (`ChatContext`), and a question from before midnight is not followed up.
   `src/core/phrases.ts` first turns number words, spoken wallet names and dates (English and Tagalog) into plain text.
 - Voice typing uses the phone's own speech service, which may send audio to Apple or Google; the app itself never

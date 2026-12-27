@@ -3,7 +3,7 @@ import { spentReply, statusReply, type Reply } from "./answers";
 import { activeCategories, removedNames } from "./categories";
 import type { Cat } from "./cats";
 import { formatDay } from "./dates";
-import { readCorrection, type Correction } from "./corrections";
+import { NO, readCorrection, type Correction } from "./corrections";
 import { MAX_NAME } from "./forms";
 import { catSays } from "./message";
 import { formatMoney, MAX_CENTAVOS } from "./money";
@@ -54,6 +54,8 @@ export type Reading =
   /** Matches a bill or goal already set aside, which would be counted twice if simply logged. */
   | { kind: "held"; held: Reserve; expense: ExpenseFields }
   | { kind: "ask"; expense: ExpenseFields }
+  /** Probably bought, but the name could also be an answer like "tell me a joke". Logged with one tap. */
+  | { kind: "confirm"; expense: ExpenseFields }
   | { kind: "left"; wallet?: Wallet }
   | { kind: "question"; question: Question }
   | Exclude<Correction, { kind: "unclear" }>
@@ -90,8 +92,10 @@ export interface ChatContext {
   question?: Question;
   /** The last "can I buy", until something else is asked, logged or changed. */
   price?: ExpenseFields;
-  /** What the chat last logged or changed, by id. */
+  /** What the chat last logged or changed, by id. Empty once something else was talked about, so "it" is never an older expense. */
   touched: string[];
+  /** The last thing was a question, which "no, yesterday" is then about. */
+  asking?: true;
   /** Only right after it was asked for. */
   asked?: Half;
 }
@@ -276,6 +280,37 @@ export function findHeld(
   return match ? { id: match.id, name: match.name, amount } : null;
 }
 
+/** Said instead of the rest of a message. Never something bought. */
+const NEVER_MIND =
+  /^(?:never ?mind|nvm|nothing|none|no|nope|nah|yes|yeah|yep|oo|opo|hindi|forget (?:it|that|about it)|stop(?: it)?|skip(?: (?:it|that))?|cancel(?: (?:it|that))?|i (?:don't|dont) (?:know|remember)|idk|dunno|not sure|(?:don't|dont)(?: .+)?|wala(?: lang| na| pala)*|ewan(?: ko)?|(?:hu)?wag(?: na| lang| muna)*|joke(?: lang)?|(?:hindi|di) ko (?:alam|maalala)|later|mamaya(?: na)?|next time(?: na lang| nalang)?|wait|teka(?: lang)?)(?: (?:po|please|thanks))*$/;
+const IT_WAS =
+  "(?:it|that|this)(?: was|'s| is| costs?(?: me)?)|its|no(?=[,.]|\\s+(?:it|that|\\d))|only|just|actually|i mean|for|para sa";
+const NAME_LEAD = new RegExp(`^(?:(?:${IT_WAS})[,.]*\\s+)+`, "i");
+const PRICE_LEAD = new RegExp(
+  `^(?:(?:${IT_WAS}|make (?:it|that)|about|around|mga)[,.]*\\s+)+`,
+  "i",
+);
+const OTHER_PRICE = new RegExp(
+  `^(?:(?:${IT_WAS}|make (?:it|that)|and|eh|what about|how about|paano(?: kung)?|kung)[,.]*\\s+)+`,
+  "i",
+);
+/** Phones type curly ones. */
+const straight = (text: string) => text.trim().replaceAll("’", "'");
+
+/** A word that is known, or bought before, and so not an answer to something else. */
+function familiar(name: string, data: AppData): boolean {
+  const low = name.toLowerCase();
+  return (
+    name.split(" ").length <= 4 &&
+    !/^(?:no|not|wala|walang|don't|dont)\b/.test(low) &&
+    Boolean(
+      ownFinder(activeCategories(data.categories)).inside(low) ||
+      findCategory(low) ||
+      data.expenses.some((e) => e.note.trim().toLowerCase() === low),
+    )
+  );
+}
+
 /** Only an amount, with or without a wallet. */
 const isAmount = (text: string) => {
   const { amounts, name } = readPart(normalize(text));
@@ -292,31 +327,42 @@ function complete(
 ): Reading | null {
   const mark = text.trim().endsWith("?") ? "?" : "";
   const half = text.trim().replace(/[?!.\s]+$/, "");
+  const said = straight(answer).replace(/[!.\s]+$/, "");
+  if (NEVER_MIND.test(said.toLowerCase()))
+    return { kind: "talk", mood: "cool", text: "Okay, I didn't log anything." };
   if (need === "price") {
-    const price = answer
-      .trim()
-      .replace(/^(?:it was|it's|its|about|around|mga)\s+/i, "")
-      .replace(/[?!.\s]+$/, "");
-    return isAmount(price)
-      ? readMessage(`${half} ${price}${mark}`, data, today, cat)
-      : null;
+    const price = normalize(
+      said
+        .replace(PRICE_LEAD, "")
+        .replace(/[?\s]+$/, "")
+        .replace(/(?:\s+(?:only|pala|po))+$/i, ""),
+    );
+    const day = takeDate(price, today);
+    if (!isAmount(day.text)) return null;
+    // The day said last is the one that counts.
+    const thing =
+      day.text === price ? half : takeDate(normalize(half), today).text;
+    return readMessage(`${thing} ${price}${mark}`, data, today, cat);
   }
   // Anything that already means something by itself is not a name.
-  const alone = readMessage(answer, data, today, cat);
+  const name = said.replace(NAME_LEAD, "");
+  const alone = readMessage(name, data, today, cat);
   const isName =
     alone.kind === "lost" ||
     (alone.kind === "unclear" && alone.asked?.need === "price");
-  return isName && !answer.includes("?")
-    ? readMessage(`${answer.trim()} ${half}${mark}`, data, today, cat)
-    : null;
+  if (!isName || name.includes("?")) return null;
+  const whole = readMessage(`${name} ${half}${mark}`, data, today, cat);
+  if (whole.kind !== "log") return whole;
+  const [expense, another] = whole.expenses;
+  return expense && !another && !familiar(expense.note, data)
+    ? { kind: "confirm", expense }
+    : whole;
 }
 
 /** "What about 300?" and "make it 300", after asking whether something can be bought. */
-function otherPrice(text: string): number | null {
-  const price = text.replace(
-    /^(?:(?:and|eh|what about|how about|paano(?: kung)?|make it|kung)\s+)+/i,
-    "",
-  );
+function otherPrice(message: string): number | null {
+  const text = straight(message);
+  const price = text.replace(OTHER_PRICE, "");
   return (price !== text || text.endsWith("?")) && isAmount(price)
     ? readPart(price).amounts[0]!
     : null;
@@ -338,10 +384,27 @@ export function readMessage(
   const text = normalize(input);
   const price = context?.price && otherPrice(text);
   if (price && price <= MAX_CENTAVOS)
-    return { kind: "ask", expense: { ...context!.price!, amount: price } };
-  const correction = readCorrection(text, data, today, context?.touched ?? []);
-  if (correction) return correction;
+    return {
+      kind: "ask",
+      expense: { ...context!.price!, amount: price, date: today },
+    };
   const last = context?.day === today ? context.question : undefined;
+  if (last && context?.asking) {
+    const low = straight(text).toLowerCase();
+    const instead = low.replace(NO, "");
+    const other =
+      instead !== low && followUp(`what about ${instead}`, last, data, today);
+    if (other && typeof other === "object")
+      return { kind: "question", question: other };
+  }
+  const correction = readCorrection(
+    text,
+    data,
+    today,
+    context?.touched ?? [],
+    context?.asking,
+  );
+  if (correction) return correction;
   const question =
     followUp(text, last, data, today) ?? readQuestion(text, data, today);
   if (question === "coming") return unclear("That day hasn't come yet.");
@@ -351,6 +414,10 @@ export function readMessage(
     : readMoney(input, text, data, today, cat);
 }
 
+/** "Is my money enough for shoes?" is the same as "can I buy shoes?". */
+const ENOUGH_FOR =
+  /\b(?:money|budget|allowance|pera|baon)\b.*\b(?:enough|kasya|sapat)\b.*?\b(?:to (?:buy|get)|for|para sa|sa)\s+(.+)$|\b(?:kasya|sapat)\b.*\b(?:pera|baon|budget)\b.*?\b(?:para sa|sa)\s+(.+)$/i;
+
 /** What is left after everything about the conversation: money that is spent, or asked about before spending it. */
 function readMoney(
   input: string,
@@ -359,6 +426,12 @@ function readMoney(
   today: string,
   cat: Cat,
 ): Reading {
+  const enough = ENOUGH_FOR.exec(message);
+  const wanted = (enough?.[1] ?? enough?.[2])?.replace(/^(?:an?|the) /i, "");
+  if (wanted) {
+    const buy = `can I buy ${wanted.replace(/[?!.\s]+$/, "")}?`;
+    return readMoney(buy, buy, data, today, cat);
+  }
   const about = WHAT_ABOUT.test(message);
   const { date, text } = takeDate(message.replace(WHAT_ABOUT, ""), today);
   const low = text.toLowerCase();
@@ -550,6 +623,20 @@ export const afterDeleting = (gone: readonly Expense[]): Reply => ({
   text: `Deleted ${gone.length === 1 ? nameOf(gone[0]!) : `${gone.length} expenses`}, ${formatMoney(sum(gone))}.`,
 });
 
+/** After these, "it" is still the last expense. */
+const STILL_IT: ReadonlySet<Reading["kind"]> = new Set([
+  "log",
+  "change",
+  "delete",
+  "undo",
+  "oops",
+  "talk",
+  "lost",
+  "question",
+  "left",
+  "owed",
+]);
+
 /** What is remembered after a message. `ids` are the expenses it logged, changed or put back. */
 export function nextContext(
   before: ChatContext | undefined,
@@ -559,13 +646,17 @@ export function nextContext(
 ): ChatContext {
   const kept = {
     day: today,
-    touched: ids ?? before?.touched ?? [],
+    touched: (ids ?? (STILL_IT.has(reading.kind) && before?.touched)) || [],
   };
+  const asking = before?.asking && { asking: before.asking };
   const question = before?.day === today ? before.question : undefined;
   const price = before?.price;
   switch (reading.kind) {
     case "question":
-      return { ...kept, question: reading.question };
+      return { ...kept, question: reading.question, asking: true };
+    case "left":
+    case "owed":
+      return { ...kept, asking: true };
     case "ask":
       return {
         ...kept,
@@ -579,6 +670,7 @@ export function nextContext(
         ...kept,
         ...(question && { question }),
         ...(price && { price }),
+        ...asking,
         ...(reading.kind === "unclear" &&
           reading.asked && { asked: reading.asked }),
       };

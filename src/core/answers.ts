@@ -141,7 +141,11 @@ const canPlan = (budget: Budget): budget is ActiveBudget => {
   );
 };
 
-function lastReply(data: AppData, today: string, flipped: boolean): Reply {
+function lastReply(
+  data: AppData,
+  today: string,
+  { flipped, dated }: Question,
+): Reply {
   const budget = computeBudget(data, today);
   if (!canPlan(budget)) return statusReply(data, today);
   const { average } = spendingReport(data.expenses, today, 7);
@@ -152,7 +156,12 @@ function lastReply(data: AppData, today: string, flipped: boolean): Reply {
   const { until } = budget;
   if (short > 0)
     return {
-      text: `${flipped ? "" : "Not at this pace. "}A${pace} it runs out around ${shortDay(addDays(until, -short))}. ${keepTo(budget)}`,
+      text: `${flipped || dated ? "" : "Not at this pace. "}A${pace} it runs out around ${shortDay(addDays(until, -short))}. ${keepTo(budget)}`,
+    };
+  // Their day may be after the last one, which nothing is planned for.
+  if (dated)
+    return {
+      text: `I can only look as far as ${shortDay(until)}, your last day. A${pace}, like this past week, your money lasts until then.`,
     };
   return {
     text: `${flipped ? "" : "Yes. "}A${pace}, like this past week, ${flipped ? "your money" : "it"} lasts until ${shortDay(until)}.`,
@@ -227,7 +236,7 @@ export function answerTo(
     case "compare":
       return compareReply(expenses, today, by, flipped);
     case "last":
-      return lastReply(data, today, flipped);
+      return lastReply(data, today, question);
     case "tomorrow":
       return tomorrowReply(data, today);
     case "bills":

@@ -3,7 +3,7 @@ import { addDays } from "./dates";
 import { formatMoney, MAX_CENTAVOS } from "./money";
 import { takeDate } from "./phrases";
 import type { AppData, Expense, ExpenseFields } from "./types";
-import { categoryNamed, hasWords, readPart } from "./words";
+import { categoryNamed, hasWords, readPart, type Part } from "./words";
 
 /** Reads messages that fix what was logged: "make it 50", "change lunch to 70", "delete that". One that starts like a change but does
  *  not fit is asked about, so it never becomes an expense. */
@@ -28,10 +28,11 @@ const CHOICES = 5;
 
 const unclear = (text: string): Correction => ({ kind: "unclear", text });
 
-const NO =
+export const NO =
   /^(?:(?:no|nope|hindi|sorry|oops|mali|actually|ay|wait|i mean|please|pls)\b[,.!]*\s*)+/;
 const OOPS =
   /^(?:oops|mali|wrong|(?:it|that)(?:'s| is| was) wrong)(?:[,!.]* (?:wrong|mali|yun|yan|po|ako))*$/;
+const WRONG = /^(?:oops|mali)\b/;
 const UNDO =
   /^(?:undo|ibalik)(?: (?:mo|that|it|yun|yan|the last one|last one|please|po))*$|^put (?:it|that) back$/;
 const THAT =
@@ -40,20 +41,29 @@ const ITS =
   "(?:the |its |ang )?(?:price|amount|cost|presyo|halaga|day|date|wallet|category)";
 /** What follows is what "it" should be. */
 const MAKE_IT = new RegExp(
-  `^(?:make (?:it|that)|(?:it|that)(?: was|'s| is| should be| should have been)|its|dapat|gawing|gawin mong|(change|edit|update|correct|set|palitan|gawin)(?: mo)? (?:${THAT}|${ITS})(?: (?:to|into|ng|na|sa))?)\\s+(.+)$`,
+  `^(?:make ${THAT}|(?:it|that)(?: was|'s| is| should be| should have been| costs?(?: me)?)|its|dapat|gawing|gawin mong|(change|edit|update|correct|set|palitan|gawin)(?: mo)? (?:${THAT}|${ITS})(?: (?:to|into|ng|na|sa))?)\\s+(.+)$`,
 );
 const THAT_WAS = /^(.+?) (?:pala|(?:yun|yan|yon|iyon|iyan)(?: pala)?)$/;
 /** "Lunch was 70", when there is a lunch today. */
 const NAME_WAS = /^(.+?) (?:was|is|should be|should have been|dapat)\s+(.+)$/;
 const CHANGE =
   /^(?:change|rename|edit|update|correct|fix|set|palitan|baguhin|itama)(?: (?:mo|na|nga|po))*\s+(.+)$/;
+/** "Make lunch 50", but "make up 150" is something bought. */
+const MAKE = /^make\s+(the |my |ang |yung )?(.+)$/;
 /** To another day. Anything else that is moved is money. */
 const MOVE = /^(?:move|ilipat)\s+(.+)$/;
 const DELETE =
   /^(?:delete|remove|cancel|erase|burahin|tanggalin|alisin|i-?delete)(?: (?:mo|na|nga|po))*(?:\s+(.+))?$/;
+const TODAY = /\b(?:today|ngayon|kanina)\b/;
 const IT = new RegExp(`^${THAT}(?: (?:please|po))?$`);
 const ALL =
   /^(?:both|all|them|them all|(?:both|all) of (?:them|it)|everything|lahat|pareho)$/;
+
+/** What to look for. */
+interface Target extends Part {
+  day: string | null;
+  coming: boolean;
+}
 
 interface Said {
   edit: Edit;
@@ -64,7 +74,7 @@ interface Said {
 /** Only an amount, a day, a wallet or a category's name. Null when there is anything else in it. */
 function readValue(text: string, data: AppData, today: string): Said | null {
   const day = takeDate(text, today);
-  const isToday = /\b(?:today|ngayon|kanina)\b/.test(day.text);
+  const isToday = TODAY.test(day.text);
   const { amounts, name, wallets } = readPart(day.text);
   const category =
     name && categoryNamed(name, activeCategories(data.categories));
@@ -110,6 +120,8 @@ export function readCorrection(
   today: string,
   /** What the chat last logged or changed: what "that" means. */
   touched: readonly string[],
+  /** Right after a question, only "no, yesterday" can be about the question. */
+  asking = false,
 ): Correction | null {
   const low = text
     .trim()
@@ -141,13 +153,15 @@ export function readCorrection(
 
   /** On the day that was said, or today's, or else older ones, which are always asked about. */
   const find = (
-    name: string,
+    { name, day, amounts: [amount], wallets: [wallet] }: Target,
     then: Edit | "delete",
-    day: string | null,
-    amount?: number,
   ): Correction => {
     const fits = data.expenses
-      .filter((e) => amount === undefined || e.amount === amount)
+      .filter(
+        (e) =>
+          (amount === undefined || e.amount === amount) &&
+          (!wallet || e.wallet === wallet),
+      )
       .sort(newestFirst);
     const on = (date: string) =>
       byName(
@@ -165,22 +179,24 @@ export function readCorrection(
     return older.length > 0
       ? choose(older, then)
       : unclear(
-          `I can't find ${name ? `“${name.toLowerCase()}”` : "that one"}. Look for it in History.`,
+          `I can't find ${name ? `“${name.toLowerCase()}”` : "that one"}${wallet ? ` in ${wallet}` : ""}. Look for it in History.`,
         );
   };
   /** What to look for: "yesterday's jollibee" is a name and a day. */
-  const target = (words: string) => {
+  const target = (words: string): Target => {
     const day = takeDate(words, today);
-    const { amounts, name } = readPart(
+    const part = readPart(
       day.text.replace(/^(?:'s|ang|yung|that|this)\s+/, ""),
     );
     return {
-      name,
-      amounts,
+      ...part,
       coming: day.date === null,
-      day: day.text === words ? null : day.date,
+      day: day.text !== words ? day.date : TODAY.test(day.text) ? today : null,
     };
   };
+  /** "Delete it now" says no more than "delete it". */
+  const isIt = ({ name, day, amounts, wallets }: Target) =>
+    !name && !day && amounts.length === 0 && wallets.length === 0;
 
   // "Cancel" alone may only mean "never mind".
   if (OOPS.test(low) || low === "cancel") return { kind: "oops", ids: ids(it) };
@@ -196,18 +212,18 @@ export function readCorrection(
     const what = deleting[1] ?? "";
     if (!what || IT.test(what)) return act(it, "delete");
     if (ALL.test(what))
-      return it.length > 1
+      return it.length > 1 && !asking
         ? { kind: "delete", ids: ids(it) }
         : unclear("One at a time, please.");
-    const { name, amounts, coming, day } = target(what);
-    if (coming) return unclear("That day hasn't come yet.");
-    return find(name, "delete", day, amounts[0]);
+    const which = target(what);
+    if (which.coming) return unclear("That day hasn't come yet.");
+    return isIt(which) ? act(it, "delete") : find(which, "delete");
   }
 
   const making = MAKE_IT.exec(said);
   if (making) {
     const value = readValue(
-      making[2]!.replace(/^from .+ to /, ""),
+      making[2]!.replace(/^from .+ to /, "").replace(/^(?:only|just) /, ""),
       data,
       today,
     );
@@ -216,41 +232,78 @@ export function readCorrection(
     if (making[1]) return unclear(HOW_TO_CHANGE);
   }
   const alone = THAT_WAS.exec(said)?.[1] ?? (said === low ? null : said);
-  const value = alone && readValue(alone, data, today);
-  if (value) return actOnIt(value);
+  const value = alone ? readValue(alone, data, today) : null;
+  // "No school today" is not about the last expense. "No, school" is.
+  const noSuch =
+    value?.edit.category && /^(?:no|hindi) (?!it |that )/.test(low);
+  if (value && !noSuch) return asking ? act([], value.edit) : actOnIt(value);
 
-  /** What is called exactly this today. */
-  const named = (name: string) =>
+  /** What is called exactly this, today if no other day was said. */
+  const named = (name: string, day = today) =>
     data.expenses
-      .filter((e) => e.date === today && nameOf(e) === name.toLowerCase())
+      .filter((e) => e.date === day && nameOf(e) === name.toLowerCase())
       .sort(newestFirst);
   const was = NAME_WAS.exec(said);
   const should = was && readValue(was[2]!, data, today);
   if (should) {
-    const same = named(target(was[1]!).name);
+    const { name, day } = target(was[1]!);
+    // "Lunch was 70 yesterday" is about yesterday's. "Lunch was yesterday" moves today's.
+    const { date, ...rest } = should.edit;
+    const on = (day ?? (Object.keys(rest).length > 0 && date)) || today;
+    const same = named(name, on);
+    const edit = day ? should.edit : on === date ? rest : should.edit;
     if (same.length > 0)
-      return should.wrong ? unclear(should.wrong) : act(same, should.edit);
+      return should.wrong ? unclear(should.wrong) : act(same, edit);
+  }
+  const make = MAKE.exec(said);
+  const made = make && target(make[2]!);
+  if (made && made.name && made.amounts.length === 1) {
+    const { amounts, wallets, ...which } = made;
+    const [amount] = amounts as [number];
+    const same = named(made.name, made.day ?? today);
+    if (make[1] || same.length > 0) {
+      if (amount === 0 || amount > MAX_CENTAVOS) return unclear(HOW_TO_CHANGE);
+      return find(
+        { ...which, amounts: [], wallets: [] },
+        { amount, ...(wallets[0] && { wallet: wallets[0] }) },
+      );
+    }
   }
 
   const moving = MOVE.exec(said)?.[1];
   const changing = moving ?? CHANGE.exec(said)?.[1];
-  if (!changing) return null;
+  if (!changing) {
+    // It could be the right price of one, or something else that was bought.
+    const { amounts, name } = readPart(said);
+    return WRONG.test(low) && amounts.length === 1 && name
+      ? unclear(
+          `To fix it, say “change ${name.toLowerCase()} to ${amounts[0]! / 100}”. If you bought it, send it again without “${WRONG.exec(low)![0]}”.`,
+        )
+      : null;
+  }
   // From the last "to", so a name can have one in it.
   const link = [...changing.matchAll(/\s(?:to|into|ng|na|sa)\s/g)]
     .reverse()
     .map((m) => ({
       before: changing.slice(0, m.index).replace(/\s+from .+$/, ""),
+      priced: readPart(changing.slice(0, m.index)).amounts.length > 0,
       after: readValue(changing.slice(m.index + m[0].length), data, today),
     }))
-    .find(({ before, after }) => before && after);
+    .find(
+      ({ before, after, priced }) =>
+        before &&
+        after &&
+        // "Change oil 350 sa gcash" is how it was paid.
+        !(Object.keys(after.edit).join() === "wallet" && priced),
+    );
   if (moving && !link?.after?.edit.date) return null;
   if (link) {
     const { edit, wrong } = link.after!;
     if (wrong) return unclear(wrong);
     if (IT.test(link.before)) return act(it, edit);
-    const { name, amounts, coming, day } = target(link.before);
-    if (coming) return unclear("That day hasn't come yet.");
-    return find(name, edit, day, amounts[0]);
+    const which = target(link.before);
+    if (which.coming) return unclear("That day hasn't come yet.");
+    return isIt(which) ? act(it, edit) : find(which, edit);
   }
   if (/\s(?:to|into)\s/.test(changing)) return unclear(HOW_TO_CHANGE);
   // Without "to" it can be something bought, like "change oil 350". Only the whole name of one from today makes it a change.

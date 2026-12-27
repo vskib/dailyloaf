@@ -468,6 +468,17 @@ export function ChatForm({
           mood: "think",
           reply: { text: reading.text },
         };
+      case "confirm": {
+        const { note, amount } = reading.expense;
+        return {
+          from: "yuki",
+          mood: "think",
+          reply: {
+            text: `Tap below if “${note}” is what the ${formatMoney(amount)} was for.`,
+          },
+          offer: reading.expense,
+        };
+      }
       case "ask": {
         const current = computeBudget(now, today);
         if (current.status === "no-money")

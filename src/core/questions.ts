@@ -28,6 +28,8 @@ export interface Question {
   by?: "week" | "month";
   /** Asked the other way round: "spending less?" or "when will I run out?", so a yes would mean the opposite. */
   flipped?: true;
+  /** For "last": until a day of their own, which may be after the last day of the plan. */
+  dated?: true;
   /** The bill or goal asked about. Missing for all of them. */
   id?: string;
 }
@@ -47,19 +49,41 @@ const WILL_LAST = new RegExp(
   `\\b${MONEY}\\b.*\\b${LASTS}\\b|\\b(?:aabot|tatagal|kasya|sapat)\\b.*\\b${MONEY}\\b|\\brun(?:ning)? out\\b|\\bma?uub(?:os|usan)\\b`,
 );
 const RUNS_OUT = /\brun(?:ning)? out\b|\bma?uub(?:os|usan)\b/;
+/** Everything from here on is a day. */
+const UNTIL =
+  /\b(?:until|till|til|up to|before|bago|hanggang(?: sa)?)\b(?! (?:when|kailan)\b).*$/;
+const SOME_DAYS = /\b\d+_(?:days?|weeks?|months?|araw|linggo|buwan)\b/;
+/** With any other word it is about something else: "enough for shoes", "run out of rice". */
+const LAST_WORDS = new Set(
+  "will is are does do can could my the our this that money budget allowance pera baon last lasts enough aabot umabot tatagal kasya sapat ba ko ako na pa po naman nga ang yung ng sa when how long kailan hanggang run runs running out of am i i'm we be going to gonna for mauubos maubos uubos mauubusan maubusan uubusan it still me us whole rest at rate pace even really actually think if".split(
+    " ",
+  ),
+);
 const TOMORROW = /\b(?:tomorrow|bukas)\b/;
 const COMPARE =
   /\b(?:more|less|higher|lower)\b.*\bthan\b|\bcompared?\b|\bmas (?:malaki|marami|mataas|maliit|mababa|konti|kaunti|magastos)\b/;
 const LESS = /\b(?:less|lower|maliit|mababa|konti|kaunti)\b/;
 const BILLS =
   /\b(?:what|which|any|show|list|when|how much|anong?|magkano|kailan|mga)\b.*\b(?:bills?|bayarin)\b|^(?:my )?bills$|\bdue\b|\bkailan\b.*\b(?:bayaran|babayaran|bayad)\b/;
+/** What was already paid, or is left after them. */
+const PAST_BILLS = /\b(?:left|after|paid|natira|matitira)\b|\bdid\b.*\bpay\b/;
 const GOALS = /\bgoals?\b/;
+/** A goal called something. Only trusted when there is one with that name. */
+const GOAL_CALLED =
+  /\b(?!(?:my|the|a|our|this|that|any|all|what|which|of|savings?|money|each|every|ang|mga|yung|sa|ko|have|are|is|first|next|other|more|reach|meet|hit)\b)[^\s]+ goals?\b|\bgoals? (?:for|sa|para)\b/;
 const TOWARDS = /\b(?:more|kulang|saved?|have|need|far|close|naipon|ipon)\b/;
 const PRICE_OF = /^(?:how much is my|magkano (?:ang|yung))\b/;
 const RECEIVED =
   /\b(?:get|got|received?|earn(?:ed)?|natanggap|nakuha|kinita)\b/;
 const MOST =
   /\bspen[dt]\b.*\bmost\b|\bmost\b.*\bspen[dt]\b|\bpinaka(?:gumastos|gastos|nagastos|ginastos|magastos)\b|\b(?:biggest|top) (?:category|spending)\b|\bwhere\b.*\bmoney\b.*\bgo(?:es|ing)?\b|\bsaan\b.*\bnapupunta\b/;
+const NOT_A_CATEGORY =
+  /\b(?:when|kailan|who|whom|sino|kanino)\b|\b(?:what|which|anong) (?:day|araw|time|week|linggo|month|buwan)\b/;
+const MOST_WORDS = new Set(
+  "where does go goes going went saan napupunta pinakagumastos pinakagastos pinakanagastos pinakaginastos pinakamagastos category categories kategorya kategoryang top thing things".split(
+    " ",
+  ),
+);
 const BIGGEST =
   /\b(?:biggest|largest|highest|most expensive|pinakamalaki(?:ng)?|pinakamahal)\b/;
 const AVERAGE =
@@ -69,6 +93,8 @@ const PER_LONGER =
 const TOTAL = new RegExp(
   `^how much\\b.*\\b(?:did|have) (?:i|we) (?:buy|bought|pay|paid)\\b|\\b(?:how much|magkano|gaano|what|total)\\b.*${SPEND.source}|^(?:my |total |ang )?(?:spending|expenses|gastos|nagastos)\\b|^(?:how much|magkano) (?:on|sa)\\b`,
 );
+/** Without "how much" it can also be the start of something to log. */
+const SPENT_SO_FAR = /^(?:i )?spent\b/;
 /** Ways to say which days or expenses that are not understood, so the rest should not be answered as if they were not there. */
 const BEYOND =
   /\b(?:since|until|till|between|before|after|from|galing|except|without|weekends?|mornings?|afternoons?|evenings?|nights?|income|wallets?|times)\b/;
@@ -131,7 +157,7 @@ const hasAmount = (text: string) =>
 
 /** Opens the way a question does, in English or Tagalog, with or without "?". "Will 200" can be a person's name. */
 export const opensAsQuestion = (text: string): boolean =>
-  /^(?:how|what|when|where|who|why|which|magkano|gaano|ilan|kailan|anong|saan|sino|bakit|pa?ano)\b|^ano (?:ang|yung|ba|mga|pa|na|ko|ako)\b|^(?:will|is|are|was|were|does) (?:my|i|it|the|there)\b|^(?:am|did|do|have|has) (?:i|we|my)\b/i.test(
+  /^(?:how|what|when|where|who|why|which|magkano|gaano|ilan|kailan|anong|saan|sino|bakit|pa?ano)\b|^ano (?:ang|yung|ba|mga|pa|na|ko|ako)\b|^(?:will|is|are|was|were|does) (?:my|i|it|the|there)\b|^(?:am|did|do|have|has) (?:i|we)\b/i.test(
     text.trim(),
   );
 
@@ -149,8 +175,19 @@ export function readQuestion(
   const spending = SPEND.test(low);
 
   if (SAVE.test(low)) return { topic: "save" };
-  if (WILL_LAST.test(low) && !spending && !HOW_MUCH.test(low))
-    return { topic: "last", ...(RUNS_OUT.test(low) && { flipped: true }) };
+  if (WILL_LAST.test(low) && !spending && !HOW_MUCH.test(low)) {
+    const words = takePeriod(low.replace(UNTIL, ""), today)
+      .text.replace(SOME_DAYS, "")
+      .split(/[\s,]+/);
+    if (words.every((w) => !w || LAST_WORDS.has(w)))
+      return {
+        topic: "last",
+        ...(RUNS_OUT.test(low) && { flipped: true }),
+        ...((period || coming || UNTIL.test(low) || SOME_DAYS.test(low)) && {
+          dated: true,
+        }),
+      };
+  }
   if (TOMORROW.test(low) && HOW_MUCH.test(low) && CAN.test(low))
     return { topic: "tomorrow" };
 
@@ -165,11 +202,15 @@ export function readQuestion(
     const { setAside, goals } = data.plan ?? {};
     const goal = named(goals, low);
     if (asks || /^(?:my )?goals$/.test(low)) {
+      if (GOALS.test(low) && !goal && GOAL_CALLED.test(low)) return null;
       if (GOALS.test(low) || (goal && TOWARDS.test(low)))
         return { topic: "goals", ...(goal && { id: goal }) };
     }
     const bill = named(setAside, low);
-    if (BILLS.test(low) || (bill && PRICE_OF.test(low)))
+    if (
+      (BILLS.test(low) && !PAST_BILLS.test(low)) ||
+      (bill && PRICE_OF.test(low))
+    )
       return { topic: "bills", ...(bill && { id: bill }) };
   }
 
@@ -184,7 +225,9 @@ export function readQuestion(
           ? "biggest"
           : AVERAGE.test(low)
             ? "average"
-            : TOTAL.test(low)
+            : TOTAL.test(low) ||
+                (SPENT_SO_FAR.test(low) &&
+                  (whole.endsWith("?") || (period && period.from < period.to)))
               ? "total"
               : null;
   if (
@@ -198,7 +241,13 @@ export function readQuestion(
   if (coming) return "coming";
   if (period && takePeriod(rest, today).period) return "two";
   const when = period && { period };
-  if (topic === "most") return { topic, ...when };
+  if (topic === "most")
+    return NOT_A_CATEGORY.test(low) ||
+      rest
+        .split(/[\s,]+/)
+        .some((w) => w && !PLAIN_WORDS.has(w) && !MOST_WORDS.has(w))
+      ? null
+      : { topic, ...when };
   const about = readThing(rest, data);
   if (about === "two") return "two";
   // Money received has no categories to look in.
