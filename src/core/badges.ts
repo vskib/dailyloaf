@@ -1,18 +1,33 @@
 import { addDays } from "./dates";
 import type { Expense } from "./types";
 
-/** What Yuki can wear. The cap is there from the start; every other one comes with a badge. */
-export type Outfit =
-  "cap" | "cozy" | "street" | "dj" | "graduate" | "astronaut" | "royal";
+/** What anyone can wear, in the order of the Mascot page. */
+export const EVERYDAY = [
+  { outfit: "cap", name: "Orange cap" },
+  { outfit: "raincoat", name: "Raincoat" },
+  { outfit: "chef", name: "Chef" },
+  { outfit: "barong", name: "Barong" },
+  { outfit: "basketball", name: "Basketball" },
+  { outfit: "cozy", name: "Cozy" },
+  { outfit: "street", name: "Street" },
+  { outfit: "dj", name: "DJ" },
+  { outfit: "graduate", name: "Graduate" },
+] as const;
 
+/** Each badge comes with a rare outfit that cannot be had in any other way. */
 export const BADGES = [
-  { days: 3, outfit: "cozy", name: "Cozy" },
-  { days: 7, outfit: "street", name: "Street" },
-  { days: 14, outfit: "dj", name: "DJ" },
-  { days: 30, outfit: "graduate", name: "Graduate" },
+  { days: 3, outfit: "pirate", name: "Pirate" },
+  { days: 7, outfit: "wizard", name: "Wizard" },
+  { days: 14, outfit: "hero", name: "Winged hero" },
+  { days: 30, outfit: "dragon", name: "Dragon" },
   { days: 60, outfit: "astronaut", name: "Astronaut" },
   { days: 100, outfit: "royal", name: "Royal" },
-] as const satisfies readonly { days: number; outfit: Outfit; name: string }[];
+] as const;
+
+export type Everyday = (typeof EVERYDAY)[number]["outfit"];
+export type Rare = (typeof BADGES)[number]["outfit"];
+/** Phones have these saved, so an outfit is never renamed. */
+export type Outfit = Everyday | Rare;
 
 export type Badge = (typeof BADGES)[number] & {
   /** The day a streak first got this long. Null until then. */
@@ -20,7 +35,7 @@ export type Badge = (typeof BADGES)[number] & {
 };
 
 export const isOutfit = (v: unknown): v is Outfit =>
-  v === "cap" || BADGES.some((b) => b.outfit === v);
+  [...EVERYDAY, ...BADGES].some((o) => o.outfit === v);
 
 /** Badges for the longest streaks so far. Worked out from the expenses, so nothing extra is stored or backed up. */
 export function streakBadges(
@@ -46,25 +61,11 @@ export function streakBadges(
   };
 }
 
-export interface OutfitChoice {
-  outfit: Outfit;
-  /** Days of the highest badge there was when choosing. */
-  highest: number;
-}
-
-export const highestBadge = (badges: readonly Badge[]): Badge | undefined =>
-  badges.findLast((b) => b.earnedOn);
-
-/** A choice lasts until a higher badge is earned, or its own badge is gone. */
+/** The chosen outfit. While the badge of a rare one is gone, and before anything is chosen, it is the cap. */
 export function outfitToWear(
   badges: readonly Badge[],
-  choice: OutfitChoice | null,
+  choice: Outfit | null,
 ): Outfit {
-  const top = highestBadge(badges);
-  if (!top) return "cap";
-  const has =
-    choice &&
-    (choice.outfit === "cap" ||
-      badges.some((b) => b.earnedOn && b.outfit === choice.outfit));
-  return has && choice.highest >= top.days ? choice.outfit : top.outfit;
+  const badge = badges.find((b) => b.outfit === choice);
+  return choice && (!badge || badge.earnedOn) ? choice : "cap";
 }

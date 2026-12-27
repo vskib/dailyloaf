@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import { useContext, useId, useMemo } from "react";
+import { useContext, useId, useMemo, useRef } from "react";
 import type { Badge, Outfit } from "../core/badges";
 import { badgeArt } from "./badgeArt";
 import { useCat } from "./cat";
@@ -95,16 +95,7 @@ export function StreakBadges({ badges, best, current, onWear }: Props) {
         Best streak: {plural(best)}.
         {earned > 0 && ` Tap a badge you've earned to change ${name}'s outfit.`}
       </p>
-      {earned > 0 && (
-        <button
-          type="button"
-          aria-pressed={wearing === "cap"}
-          onClick={() => onWear("cap")}
-          className="mt-3 h-11 w-full rounded-full bg-well font-semibold aria-pressed:bg-collar aria-pressed:text-collar-ink"
-        >
-          Orange cap
-        </button>
-      )}
+      <p className="text-sm text-soft">Everyday outfits are in Mascot.</p>
     </section>
   );
 }
@@ -113,10 +104,13 @@ export function StreakBadges({ badges, best, current, onWear }: Props) {
 export function NewBadge({
   badge,
   onSee,
+  onWear,
 }: {
   badge: Badge;
   onSee: () => void;
+  onWear: (outfit: Outfit) => void;
 }) {
+  const see = useRef<HTMLButtonElement>(null);
   const wearing = useContext(OutfitContext) === badge.outfit;
   return (
     <motion.section
@@ -131,16 +125,33 @@ export function NewBadge({
         <h2 className="text-lg leading-tight font-bold">
           {badge.days} days in a row!
         </h2>
-        <p className="mt-1 text-soft">
-          You earned the {badge.name} outfit.{wearing && " I'm wearing it now."}
+        <p role="status" className="mt-1 text-soft">
+          You earned the rare {badge.name} outfit.
+          {wearing && " I'm wearing it now."}
         </p>
-        <button
-          type="button"
-          onClick={onSee}
-          className="mt-2 flex h-11 items-center gap-2 rounded-full bg-tint px-4 font-display font-bold whitespace-nowrap text-accent"
-        >
-          <BadgeIcon size={18} /> See badges
-        </button>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {!wearing && (
+            <button
+              type="button"
+              onClick={() => {
+                onWear(badge.outfit);
+                // This button goes away, and a keyboard would lose its place.
+                see.current?.focus();
+              }}
+              className="h-11 rounded-full bg-collar px-4 font-display font-bold whitespace-nowrap text-collar-ink"
+            >
+              Wear it
+            </button>
+          )}
+          <button
+            ref={see}
+            type="button"
+            onClick={onSee}
+            className="flex h-11 items-center gap-2 rounded-full bg-tint px-4 font-display font-bold whitespace-nowrap text-accent"
+          >
+            <BadgeIcon size={18} /> See badges
+          </button>
+        </div>
       </div>
     </motion.section>
   );

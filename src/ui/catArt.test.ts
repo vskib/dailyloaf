@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { BADGES, type Outfit } from "../core/badges";
+import { BADGES, EVERYDAY } from "../core/badges";
 import { CATS } from "../core/cats";
 import { badgeArt } from "./badgeArt";
 import { catArt, type Mood } from "./catArt";
-import { readOutfitChoice } from "./outfit";
 
 const MOODS: Mood[] = [
   "asleep",
@@ -16,7 +15,7 @@ const MOODS: Mood[] = [
   "cool",
   "listen",
 ];
-const OUTFITS: Outfit[] = ["cap", ...BADGES.map((b) => b.outfit)];
+const OUTFITS = [...EVERYDAY, ...BADGES].map((o) => o.outfit);
 const matches = (text: string, pattern: RegExp) =>
   [...text.matchAll(pattern)].map((m) => m[1]!);
 
@@ -95,30 +94,5 @@ describe("badges", () => {
     locked.forEach((drawing) =>
       expect(drawing).not.toMatch(/"#[0-9a-f]{3,6}"/),
     );
-  });
-});
-
-describe("readOutfitChoice", () => {
-  it("reads what was saved and ignores anything damaged", () => {
-    expect(readOutfitChoice('{"outfit":"dj","highest":14}')).toEqual({
-      outfit: "dj",
-      highest: 14,
-    });
-    expect(readOutfitChoice('{"outfit":"cap","highest":3}')).toEqual({
-      outfit: "cap",
-      highest: 3,
-    });
-    for (const bad of [
-      null,
-      "",
-      "{",
-      "null",
-      "5",
-      "[]",
-      '{"outfit":"constructor","highest":3}',
-      '{"outfit":"dj"}',
-      '{"outfit":"dj","highest":"14"}',
-    ])
-      expect(readOutfitChoice(bad)).toBeNull();
   });
 });

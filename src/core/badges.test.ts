@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { BADGES, outfitToWear, streakBadges, type Outfit } from "./badges";
+import {
+  BADGES,
+  EVERYDAY,
+  isOutfit,
+  outfitToWear,
+  streakBadges,
+} from "./badges";
 import { addDays } from "./dates";
 import type { Expense } from "./types";
 
@@ -63,19 +69,31 @@ describe("outfitToWear", () => {
       ...b,
       earnedOn: days.includes(b.days) ? "2026-01-01" : null,
     }));
-  const chose = (outfit: Outfit, highest: number) => ({ outfit, highest });
-  it("is the cap, then the newest one earned", () => {
+  it("is the cap until something is chosen, whatever was earned", () => {
     expect(outfitToWear(having(), null)).toBe("cap");
-    expect(outfitToWear(having(3, 7), null)).toBe("street");
+    expect(outfitToWear(having(3, 7), null)).toBe("cap");
   });
-  it("keeps a choice until a higher badge is earned", () => {
-    expect(outfitToWear(having(3, 7), chose("cozy", 7))).toBe("cozy");
-    expect(outfitToWear(having(3, 7), chose("cap", 7))).toBe("cap");
-    expect(outfitToWear(having(3, 7, 14), chose("cap", 7))).toBe("dj");
+  it("lets anyone wear an everyday outfit", () => {
+    for (const { outfit } of EVERYDAY)
+      expect(outfitToWear(having(), outfit)).toBe(outfit);
   });
-  it("drops an outfit whose badge is gone", () => {
-    expect(outfitToWear(having(3), chose("street", 7))).toBe("cozy");
-    expect(outfitToWear(having(), chose("street", 7))).toBe("cap");
-    expect(outfitToWear(having(3), chose("cozy", 7))).toBe("cozy");
+  it("needs the badge for a rare one, and keeps it when another is earned", () => {
+    for (const { days, outfit } of BADGES) {
+      expect(outfitToWear(having(), outfit)).toBe("cap");
+      expect(outfitToWear(having(days), outfit)).toBe(outfit);
+    }
+    expect(outfitToWear(having(3, 7), "pirate")).toBe("pirate");
+    expect(outfitToWear(having(3, 7), "barong")).toBe("barong");
+  });
+});
+
+describe("the outfits", () => {
+  it("are either everyday or rare, and named once", () => {
+    const all = [...EVERYDAY, ...BADGES];
+    expect(new Set(all.map((o) => o.outfit)).size).toBe(15);
+    expect(new Set(all.map((o) => o.name)).size).toBe(15);
+    expect(all.every((o) => isOutfit(o.outfit))).toBe(true);
+    for (const other of ["constructor", "", null, 3])
+      expect(isOutfit(other)).toBe(false);
   });
 });

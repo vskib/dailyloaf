@@ -2,7 +2,7 @@
  * The mascots: a cool cat with sleepy eyes, an orange cap and big sneakers, drawn with bold black lines. Yuki, Luna and Sumi are the
  * same drawing in different coats, which are in coats.ts. The cat lounges the same way in every mood, so it always looks like one
  * character; the face, the front arm and the props change. Parts that move are their own groups, and the motion lives in index.css
- * under "Yuki". The clothes are in outfits.ts.
+ * under "The cats". The clothes are in everydayOutfits.ts and rareOutfits.ts.
  */
 import type { Outfit } from "../core/badges";
 import type { Cat } from "../core/cats";
@@ -18,7 +18,8 @@ import {
   ORANGE as O,
 } from "./draw";
 import { COATS, MUZZLE, paint, type Coat } from "./coats";
-import { DOME, WEAR, type Wear } from "./outfits";
+import { DOME, type Wear } from "./cloth";
+import { WEAR } from "./outfits";
 
 export type Mood =
   | "asleep"
@@ -50,14 +51,17 @@ const sleeve = (w: Wear, id: string, d: string, region: string, over = "") =>
   w.top
     ? `<clipPath id="${id}"><path d="${region}"/></clipPath><g clip-path="url(#${id})">${fl(d, w.top)}</g>${over}`
     : "";
-const cuff = (w: Wear, d: string) => (w.top ? l(d, 30) + l(d, 13, w.cuff) : "");
+const cuff = (w: Wear, d: string) =>
+  w.cuff ? l(d, 30) + l(d, 13, w.cuff) : "";
 
 /* The lounging body: one paw on the ground, the other over a raised knee, both sneakers out. */
 const T = "M165 706C100 700 54 655 54 597C54 545 86 514 124 517";
-const tail = g(
-  "yk-tail",
-  `<path d="${T}" fill="none" stroke="${K}" stroke-width="79" stroke-linecap="round"/><path d="${T}" fill="none" stroke="${C}" stroke-width="57" stroke-linecap="round"/>`,
-);
+const tail = (w: Wear) =>
+  g(
+    "yk-tail",
+    (w.onTail ?? "") +
+      `<path d="${T}" fill="none" stroke="${K}" stroke-width="79" stroke-linecap="round"/><path d="${T}" fill="none" stroke="${w.tail ?? C}" stroke-width="57" stroke-linecap="round"/>`,
+  );
 const ARM_L =
   "M318 530C266 540 236 572 206 620C174 668 150 706 131 745C88 744 48 772 42 806C40 826 58 832 78 827C92 835 110 833 122 825C146 836 176 830 194 818L262 700L330 610Z";
 /** Drawn before the line around its limb, and before any cloth. */
@@ -77,7 +81,7 @@ const torso = (w: Wear) =>
   f("M312 505H396V575H312Z", BODY) +
   f(
     "M306 534L400 526L500 540L500 700L420 740L370 770L230 740L262 660Z",
-    w.top ?? BODY,
+    w.vest ?? w.top ?? BODY,
   ) +
   f("M303 592C276 618 256 654 243 694C262 668 284 636 303 592Z", K);
 const LEG_R =
@@ -96,6 +100,10 @@ const legR = (w: Wear, c: Coat) =>
     w.legs ?? BODY,
   ) +
   l("M378 750C392 724 408 712 420 704", 9) +
+  // The edge of the clothes, which a raised arm leaves in sight.
+  ((w.top || w.vest) && (w.vest ?? w.top) !== w.legs
+    ? l("M418 705C440 694 468 692 494 698", 9)
+    : "") +
   f("M412 808C444 778 468 742 488 698C478 742 470 780 468 836L456 856Z", K);
 const shoeR = (w: Wear) =>
   g(
@@ -185,37 +193,47 @@ const armR = (w: Wear, id: string) =>
       l("M424 640C419 660 421 678 428 692", 9, TOES) +
       l("M464 638C468 658 469 676 466 690", 9, TOES) +
       (w.top
-        ? sleeve(
+        ? f(
+            "M388 530C440 508 512 498 548 512L520 560L430 590L392 560Z",
+            w.top,
+          ) +
+          sleeve(
             w,
             id + "r",
             ARM_R,
             "M380 480H620V600L520 612L396 606Z",
             f("M400 612C412 580 440 556 488 536L560 560L520 604Z", w.top) +
               l("M400 612C412 584 440 552 488 536"),
-          ) + cuff(w, "M404 616L516 614")
-        : ""),
+          )
+        : "") +
+      cuff(w, "M404 616L516 614"),
   );
 
 /* The head. */
-const earL = g(
-  "yk-ear-l",
-  fl(
-    "M182 420C130 372 90 296 98 260C108 232 156 236 190 258C228 284 252 326 264 372L240 440Z",
-    C,
-  ) +
-    f(
-      "M166 366C138 330 122 292 126 274C146 262 180 276 204 304C194 322 178 344 166 366Z",
-      EAR,
-    ),
-);
-const earR = g(
-  "yk-ear-r",
-  fl("M420 180C438 126 462 98 488 104C524 126 536 204 524 270L488 280Z", C) +
-    f(
-      "M456 190C462 156 474 134 486 134C502 152 508 200 506 246C492 224 474 204 456 190Z",
-      EAR,
-    ),
-);
+const earL = (w: Wear) =>
+  g(
+    "yk-ear-l",
+    fl(
+      "M182 420C130 372 90 296 98 260C108 232 156 236 190 258C228 284 252 326 264 372L240 440Z",
+      w.ear ?? C,
+    ) +
+      f(
+        "M166 366C138 330 122 292 126 274C146 262 180 276 204 304C194 322 178 344 166 366Z",
+        w.earIn ?? EAR,
+      ),
+  );
+const earR = (w: Wear) =>
+  g(
+    "yk-ear-r",
+    fl(
+      "M420 180C438 126 462 98 488 104C524 126 536 204 524 270L488 280Z",
+      w.ear ?? C,
+    ) +
+      f(
+        "M456 190C462 156 474 134 486 134C502 152 508 200 506 246C492 224 474 204 456 190Z",
+        w.earIn ?? EAR,
+      ),
+  );
 const FUR = "C508 474 450 500 388 530";
 const faceFill = f(
   "M178 416L262 340L512 306C552 336 560 392 534 436" +
@@ -339,10 +357,10 @@ const head = (w: Wear, c: Coat, eyes: string, mouth: string) =>
   g(
     "yk-head",
     (w.behindHead ?? "") +
-      earL +
-      earR +
+      earL(w) +
+      earR(w) +
       faceFill +
-      (w.hat ? DOME : "") +
+      (w.hat && !w.ear ? DOME : "") +
       (c.white
         ? f(MUZZLE, c.white) + l("M318 532C340 541 366 539 388 530", 9)
         : "") +
@@ -601,12 +619,15 @@ export const catArt = (
   } = POSES[mood](id, w);
   const body =
     (w.behind ?? "") +
-    tail +
+    tail(w) +
     armL(w, c, id) +
     torso(w) +
+    (w.chest ?? "") +
     legR(w, c) +
+    (w.knee ?? "") +
     shoeR(w) +
     legL(w) +
+    (w.lap ?? "") +
     shoeL(w);
   const face =
     (w.neck ?? "") +
@@ -626,7 +647,7 @@ export const catHead = (
 ): string => {
   const w = WEAR[outfit],
     c = COATS[cat];
-  const proud = outfit === "graduate" || outfit === "astronaut";
+  const proud = outfit === "astronaut";
   return paint(
     head(
       w,

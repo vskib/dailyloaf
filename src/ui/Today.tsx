@@ -11,7 +11,7 @@ import { formatDay } from "../core/dates";
 import { quickPicks, weeklyRecap } from "../core/insights";
 import { catSays, greeting, recapSays } from "../core/message";
 import { formatMoney } from "../core/money";
-import type { Badge } from "../core/badges";
+import type { Badge, Outfit } from "../core/badges";
 import type { AppData, Expense, Reserve } from "../core/types";
 import { utangTotals } from "../core/utang";
 import { addExpense } from "../db";
@@ -44,6 +44,7 @@ interface Props {
   onBreakdown: () => void;
   badges: Badge[];
   onBadges: () => void;
+  onWear: (outfit: Outfit) => void;
 }
 
 export function Today({
@@ -57,6 +58,7 @@ export function Today({
   onBreakdown,
   badges,
   onBadges,
+  onWear,
 }: Props) {
   const { name } = useCat();
   const { expenses, incomes, plan } = data;
@@ -131,7 +133,12 @@ export function Today({
 
       <div className="space-y-4 px-4 pt-4">
         {newBadge && (
-          <NewBadge key={newBadge.days} badge={newBadge} onSee={onBadges} />
+          <NewBadge
+            key={newBadge.days}
+            badge={newBadge}
+            onSee={onBadges}
+            onWear={onWear}
+          />
         )}
         {budget.status !== "no-money" && <Numbers budget={budget} />}
         {budget.status === "no-date" && (

@@ -193,7 +193,7 @@ export function Settings({
             {page === "nickname" && (
               <NicknameSection nickname={data.nickname ?? ""} />
             )}
-            {page === "mascot" && <MascotSection />}
+            {page === "mascot" && <MascotSection onWear={onWear} />}
             {page === "badges" && (
               <StreakBadges
                 badges={badges}

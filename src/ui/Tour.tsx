@@ -82,7 +82,7 @@ const STEPS: Step[] = [
   {
     mood: "happy",
     title: "Make it yours",
-    text: "Log every day to earn badges and outfits. You'll find the rest in Settings.",
+    text: "Log every day to earn badges and rare outfits. You can dress me up in Settings too.",
     Demo: YoursDemo,
   },
   {
@@ -355,8 +355,8 @@ function YoursDemo() {
   return (
     <Tiles
       tiles={[
-        [BadgeIcon, "Badges", "Each unlocks an outfit"],
-        [CatIcon, "Your cat", "Yuki, Luna or Sumi"],
+        [BadgeIcon, "Badges", "Each has a rare outfit"],
+        [CatIcon, "Your cat", "Pick a cat and outfit"],
         [TagIcon, "Categories", "Make your own"],
         [LockIcon, "PIN lock", "Keeps others out"],
       ]}

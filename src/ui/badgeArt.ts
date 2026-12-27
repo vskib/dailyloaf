@@ -7,10 +7,10 @@ import { GOLD, INK, ORANGE } from "./draw";
 /** Frame, second color, and what is behind Yuki. */
 type Colors = readonly [main: string, second: string, back: string];
 const COLORS: Record<Badge["days"], Colors> = {
-  3: ["#0e8074", "#ffc94d", "#c9f2ec"],
-  7: ["#6a4bf0", "#b7dd2c", "#dcd4ff"],
-  14: ["#d42a50", "#35e0d0", "#ffd3dc"],
-  30: ["#28407f", GOLD, "#cbd8fb"],
+  3: ["#8f2740", GOLD, "#bfe9f2"],
+  7: ["#3b2f9b", GOLD, "#d9d2ff"],
+  14: ["#0b8a9c", GOLD, "#d5f4ff"],
+  30: ["#0f7a58", GOLD, "#ffe9b0"],
   60: ["#2c67dc", ORANGE, "#222a55"],
   100: ["#c4203f", GOLD, "#ffe58a"],
 };

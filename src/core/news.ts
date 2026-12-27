@@ -10,6 +10,14 @@ export interface News {
 /** Newest first. */
 export const NEWS: News[] = [
   {
+    id: "2026-12-27-outfits",
+    lines: [
+      "New outfits for your cat, free to wear",
+      "Find them in Settings, under Mascot",
+      "Streaks now earn rare outfits, like a dragon",
+    ],
+  },
+  {
     id: "2026-12-27-cats-move",
     lines: [
       "Luna, Yuki and Sumi move in livelier ways",

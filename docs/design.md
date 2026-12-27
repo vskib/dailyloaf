@@ -122,10 +122,13 @@
   privacy & data, about) that says how each thing stands. A row opens its own page, with Back and Close. Changing the PIN asks for the current one and keeps Face ID, Touch ID or fingerprint set up.
 - The app is light, dark or, unless chosen otherwise, whatever the phone uses. The choice is kept in localStorage because it
   belongs to the phone. A tiny script, `public/theme.js`, sets it before the first paint so opening never flashes.
-- Streaks of 3, 7, 14, 30, 60 and 100 days each earn a badge and an outfit for Yuki, kept after the streak breaks. They are worked
+- Streaks of 3, 7, 14, 30, 60 and 100 days each earn a badge and a rare outfit for Yuki, kept after the streak breaks. They are worked
   out from the expenses in `src/core/badges.ts`, so nothing extra is stored or backed up; editing the past can earn or remove one.
   They are a page in Settings, which Today's streak count opens directly, so the Dashboard is only about money.
-  A new badge puts its outfit on; tapping an earned badge changes it, and that choice is kept in localStorage.
+  On its day, Today offers to put the outfit on; tapping an earned badge does it too.
+- Nine everyday outfits are free, on the Mascot page. The cat only changes clothes when the user picks something. The choice is kept in
+  localStorage (`src/ui/outfit.ts`), so it is not in backups. While the badge of a rare outfit is gone, the cat wears the orange cap. Phones
+  from before the wardrobe keep what their cat wore last.
 - The mascot is Yuki, Luna or Sumi, chosen in Settings. The chosen cat and its name are used everywhere, also on the lock and nickname
   screens. The choice is kept in localStorage (`src/ui/cat.ts`), so it is not in backups. All three say the same things and wear the same
   outfits. In the chat only the chosen cat's name means the cat; the other two could be people. What this document says about Yuki goes
@@ -166,7 +169,7 @@ In the chat, Yuki listens (`listen`), reads along while typing, talks when a rep
 Open eyes follow a finger, and a tap is a pet.
 The parts are drawn as separate groups in `catArt.ts` and animated in `index.css`. Each mood is one short scene on one clock: wind up,
 act, settle, rest. What a paw holds uses the same keyframes and elbow as the arm, so it cannot come loose.
-The artwork is SVG in `src/ui/catArt.ts`, the clothes in `outfits.ts` and the badges in `badgeArt.ts`. An outfit works in every mood.
+The artwork is SVG in `src/ui/catArt.ts`, the clothes in `everydayOutfits.ts` and `rareOutfits.ts` and the badges in `badgeArt.ts`. An outfit works in every mood.
 The app icon is Luna, Yuki and Sumi peeking over an orange wallet, on cream. It is drawn in `scripts/icon.svg`, and `npm run icons` redraws every size of it.
 The logo inside the app is Yuki alone peeking over the wallet, on near-black. It is drawn in `scripts/logo.svg`.
 While the app opens, that logo comes to life, with the chosen cat in it (`openingCoats` in `openingArt.ts`): the wallet lands, two paws grab it and Yuki pops up. It takes about 2.9 seconds, plays only when

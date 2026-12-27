@@ -441,6 +441,45 @@
   animation: var(--arm);
 }
 
+/* Rare outfits: the wizard's sparkles, and the wings of the hero and the dragon. */
+.yk-glint {
+  animation: yk-glint 2.6s ease-in-out infinite;
+}
+.yk-glint.yk-n2 {
+  animation-delay: -0.9s;
+}
+.yk-glint.yk-n3 {
+  animation-delay: -1.8s;
+}
+.yk-wing-l,
+.yk-wing-r {
+  --flap: 7deg;
+  animation: yk-flap 3s ease-in-out infinite;
+}
+.yk-wing-r {
+  --flap: -7deg;
+}
+@keyframes yk-glint {
+  50% {
+    transform: scale(0.35) rotate(45deg);
+  }
+}
+@keyframes yk-flap {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  70%,
+  86% {
+    transform: rotate(var(--flap));
+  }
+  78%,
+  94% {
+    transform: rotate(calc(var(--flap) * -0.4));
+  }
+}
+
 /* Arriving in a new mood: drops in, squashes, and the ears and tail catch up. */
 .yk-in {
   transform-origin: 50% 100%;

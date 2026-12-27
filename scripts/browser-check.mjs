@@ -646,6 +646,95 @@ async function walletOn(name, width, height, scheme) {
   await server.stop();
 }
 
+/** A third of the outfits: each stays on screen and clear of the speech bubble while the cat moves. On the real clock, which the
+ *  movement needs. */
+async function outfitsMove(third) {
+  const server = await serve();
+  const EVERYDAY = [
+    "Orange cap",
+    "Raincoat",
+    "Chef",
+    "Barong",
+    "Basketball",
+    "Cozy",
+    "Street",
+    "DJ",
+    "Graduate",
+  ];
+  const RARE = [
+    "Pirate",
+    "Wizard",
+    "Winged hero",
+    "Dragon",
+    "Astronaut",
+    "Royal",
+  ];
+  const { page, context } = await open(server, `outfits${third + 1}`);
+  await load(
+    page,
+    { ...plan, until: appDay() },
+    Array.from({ length: 100 }, (_, i) => expense(`s${i}`, appDay(i), 1000)),
+    [money("i", appDay(120), 1_000_000)],
+  );
+  if (third === 0) {
+    const card = page.getByRole("region", { name: "Streak badges" });
+    await settings(page, "Streak badges");
+    await card.getByText("You earned every badge!").waitFor();
+    await card.scrollIntoViewIfNeeded();
+    await shot(page, "45-badges-all");
+    await closeSettings(page);
+  }
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const name of [...RARE, ...EVERYDAY].filter((_, i) => i % 3 === third)) {
+    const rare = RARE.includes(name);
+    await settings(page, rare ? "Streak badges" : "Mascot");
+    const button = page.getByRole("button", {
+      name: rare ? new RegExp(`wear the ${name} outfit`) : name,
+    });
+    await button.click();
+    assert.equal(await button.getAttribute("aria-pressed"), "true");
+    await closeSettings(page);
+    await bubbleShown(page);
+    await page.waitForTimeout(500); // the cat springs into place
+    const gaps = [];
+    for (let i = 0; i < 12; i++) {
+      gaps.push(
+        await page.evaluate(() => {
+          const cat = document.querySelector(
+            '[aria-label="Budget status"] .yk',
+          );
+          const parts = [
+            ".yk-forearm",
+            ".yk-tail",
+            ".yk-head",
+            ".yk-hand",
+            ".yk-body",
+          ]
+            .flatMap((s) => [...cat.querySelectorAll(s)])
+            .map((e) => e.getBoundingClientRect());
+          const bubble = document
+            .querySelector('[aria-label="Budget status"] [role=status]')
+            .parentElement.getBoundingClientRect();
+          return Math.min(
+            Math.min(...parts.map((p) => p.left)),
+            bubble.left - Math.max(...parts.map((p) => p.right)),
+          );
+        }),
+      );
+      await page.waitForTimeout(260); // past a whole flap of the wings
+    }
+    assert.ok(
+      Math.min(...gaps) >= 0,
+      `${name} runs into something: ${Math.min(...gaps).toFixed(1)}px`,
+    );
+    await page
+      .locator('[aria-label="Budget status"]')
+      .screenshot({ path: `${OUT}/46-outfit-${name}.png` });
+  }
+  await context.close();
+  await server.stop();
+}
+
 const scenarios = {
   async firstOpen() {
     const server = await serve();
@@ -1277,7 +1366,7 @@ const scenarios = {
     await server.stop();
   },
 
-  /** Badges from streaks, and Yuki's outfits. */
+  /** Badges from streaks, and the rare outfits that come with them. */
   async badges() {
     const server = await serve();
     const { page, context } = await open(server, "badges", {
@@ -1311,6 +1400,9 @@ const scenarios = {
         color,
       );
 
+    const wearing = () =>
+      page.evaluate(() => localStorage.getItem("yuki-wearing"));
+
     // Nothing earned, and an expense dated tomorrow does not help.
     await load(page, plan, days("2026-01-12", 3));
     assert.equal(await news.count(), 0);
@@ -1332,23 +1424,35 @@ const scenarios = {
 
     // Seven days in a row, reached today.
     await load(page, plan, days("2026-01-11", 7));
-    await news
-      .getByText("You earned the Street outfit. I'm wearing it now.")
-      .waitFor();
-    await yukiHas("#7a5cff");
+    await news.getByText("You earned the rare Wizard outfit.").waitFor();
+    assert.equal(await wearing(), "cap", "a badge alone changes nothing");
     assert.ok(await fitsAcross(page), "Today scrolls sideways at 320px");
     await page.getByText("Backup imported").waitFor({ state: "detached" });
     await news
-      .getByRole("button")
+      .getByRole("button", { name: "See badges" })
       .evaluate((e) => e.scrollIntoView({ block: "center" }));
     await shot(page, "42-new-badge");
+    await news.getByRole("button", { name: "Wear it" }).click();
+    await news
+      .getByText("You earned the rare Wizard outfit. I'm wearing it now.")
+      .waitFor();
+    await yukiHas("#3a2f96");
+    assert.equal(
+      await news.getByRole("button", { name: "Wear it" }).count(),
+      0,
+    );
+    assert.equal(
+      await page.evaluate(() => document.activeElement.textContent.trim()),
+      "See badges",
+      "a keyboard keeps its place",
+    );
     await news.getByRole("button", { name: "See badges" }).click();
     await card.getByText("2 of 6").waitFor();
     await page.waitForTimeout(300);
     const top = (await card.boundingBox()).y;
     assert.ok(top >= 0 && top < 200, `the badges come into view, at ${top}`);
     assert.ok(await fitsAcross(page), "the badges scroll sideways at 320px");
-    await worn("Street");
+    await worn("Wizard");
     await shot(page, "43-badges-dark");
     await closeSettings(page);
 
@@ -1370,14 +1474,11 @@ const scenarios = {
 
     // A choice lasts, also after reopening and on the lock screen.
     await openRow(page, "Streak badges");
-    await outfit("Cozy").click();
-    await worn("Cozy");
+    await outfit("Pirate").click();
+    await worn("Pirate");
     await reopen(page);
-    await yukiHas("#12a594");
-    assert.equal(
-      await page.evaluate(() => localStorage.getItem("yuki-wearing")),
-      "cozy",
-    );
+    await yukiHas("#96283f");
+    assert.equal(await wearing(), "pirate");
     await page.evaluate(() =>
       localStorage.setItem(
         "yuki-lock",
@@ -1387,7 +1488,7 @@ const scenarios = {
     await reopen(page);
     await page.getByText("Yuki is keeping this locked").waitFor();
     assert.ok(
-      (await page.locator(".yk-alert").innerHTML()).includes("#12a594"),
+      (await page.locator(".yk-alert").innerHTML()).includes("#96283f"),
       "the lock screen shows the outfit",
     );
     await shot(page, "44-badge-lock");
@@ -1397,12 +1498,109 @@ const scenarios = {
     await page.clock.fastForward(10 * 86_400_000);
     await page.emulateMedia({ colorScheme: "light" });
     await reopen(page);
-    await yukiHas("#12a594");
+    await yukiHas("#96283f");
     assert.equal(await news.count(), 0, "the card is gone after its day");
     await settings(page, "Streak badges");
     await card.getByText("Best streak: 7 days.").waitFor();
     await card.getByText("14 days in a row for the next badge.").waitFor();
-    await worn("Cozy");
+    await worn("Pirate");
+    await closeSettings(page);
+
+    // Without its badge a rare outfit comes off, and it comes back with the badge, also after reopening.
+    await load(page, plan, []);
+    await page.waitForFunction(
+      () => localStorage.getItem("yuki-wearing") === "cap",
+    );
+    await reopen(page);
+    await load(page, plan, days("2026-01-11", 7));
+    await yukiHas("#96283f");
+
+    // A phone from before the wardrobe: Cozy was chosen, and then a badge put on Street. It stays on.
+    await page.evaluate(() => {
+      localStorage.setItem("yuki-outfit", '{"outfit":"cozy","highest":3}');
+      localStorage.setItem("yuki-wearing", "street");
+    });
+    await reopen(page);
+    await yukiHas("#7a5cff");
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem("yuki-outfit")),
+      '{"outfit":"street"}',
+    );
+    await context.close();
+    await server.stop();
+  },
+
+  /** The everyday outfits, free on the Mascot page. */
+  async wardrobe() {
+    const server = await serve();
+    const { page, context } = await open(server, "wardrobe", {
+      width: 320,
+      height: 640,
+      colorScheme: "dark",
+    });
+    const outfits = page.getByRole("group", { name: "Outfits" });
+    const pressed = () =>
+      outfits
+        .getByRole("button", { pressed: true })
+        .evaluateAll((list) => list.map((e) => e.textContent.trim()));
+    await load(page, plan, []);
+    await settings(page, "Mascot");
+    assert.equal(await outfits.getByRole("button").count(), 9);
+    assert.deepEqual(await pressed(), ["Orange cap"]);
+    assert.ok(
+      await page
+        .getByRole("dialog")
+        .evaluate((e) => e.scrollWidth <= e.clientWidth),
+      "the outfits scroll sideways at 320px",
+    );
+    for (const tile of await outfits.getByRole("button").all())
+      assert.ok(
+        await tile.evaluate((e) => e.scrollWidth <= e.clientWidth),
+        `${await tile.textContent()} fits its tile`,
+      );
+    // With a keyboard: one stop for each, and Enter puts it on.
+    await outfits.getByRole("button", { name: "Orange cap" }).focus();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    assert.deepEqual(await pressed(), ["Raincoat"]);
+    await outfits.getByRole("button", { name: "Barong" }).click();
+    assert.deepEqual(await pressed(), ["Barong"]);
+    await outfits.scrollIntoViewIfNeeded();
+    await shot(page, "100-wardrobe-dark");
+    // The tiles show the chosen cat.
+    await page
+      .getByRole("group", { name: "Mascot" })
+      .getByRole("button", { name: "Luna" })
+      .click();
+    assert.ok(
+      (await outfits.innerHTML()).split("#5fcf6a").length > 9,
+      "Luna is on every tile",
+    );
+    await closeSettings(page);
+    const salakot = "#e2b566";
+    const wears = async (where) =>
+      assert.ok(
+        (await page.locator(where).first().innerHTML()).includes(salakot),
+        `${where} wears the barong`,
+      );
+    await wears('[aria-label="Budget status"]');
+    await page.emulateMedia({ colorScheme: "light" });
+    await reopen(page);
+    await wears('[aria-label="Budget status"]');
+    await bubbleShown(page);
+    await shot(page, "101-wardrobe-today");
+    await settings(page, "Mascot");
+    assert.deepEqual(await pressed(), ["Barong"]);
+    await shot(page, "102-wardrobe-light");
+    await page.evaluate(() =>
+      localStorage.setItem(
+        "yuki-lock",
+        JSON.stringify({ salt: "AAAA", hash: "AAAA" }),
+      ),
+    );
+    await reopen(page);
+    await page.getByText("Luna is keeping this locked").waitFor();
+    await wears("main");
     await context.close();
     await server.stop();
   },
@@ -1480,7 +1678,7 @@ const scenarios = {
     await openRow(page, "Streak badges");
     await page.getByText("to change Luna's outfit").waitFor();
     const badge = await page
-      .getByRole("button", { name: /wear the Cozy outfit/ })
+      .getByRole("button", { name: /wear the Pirate outfit/ })
       .innerHTML();
     assert.ok(badge.includes(EYES.Luna), "Luna is on the badge");
     await closeSettings(page);
@@ -1554,87 +1752,10 @@ const scenarios = {
     await server.stop();
   },
 
-  /** Every outfit stays on screen and clear of the speech bubble while Yuki moves. On the real clock, which the movement needs. */
-  async outfits() {
-    const server = await serve();
-    const { page, context } = await open(server, "outfits");
-    await load(
-      page,
-      { ...plan, until: appDay() },
-      Array.from({ length: 100 }, (_, i) => expense(`s${i}`, appDay(i), 1000)),
-      [money("i", appDay(120), 1_000_000)],
-    );
-    const card = page.getByRole("region", { name: "Streak badges" });
-    await settings(page, "Streak badges");
-    await card.getByText("You earned every badge!").waitFor();
-    assert.equal(
-      await card
-        .getByRole("button", { name: /wear the Royal outfit/ })
-        .getAttribute("aria-pressed"),
-      "true",
-      "the newest outfit is worn",
-    );
-    await card.scrollIntoViewIfNeeded();
-    await shot(page, "45-badges-all");
-    await closeSettings(page);
-    await page.setViewportSize({ width: 320, height: 640 });
-    for (const name of [
-      "Cozy",
-      "Street",
-      "DJ",
-      "Graduate",
-      "Astronaut",
-      "Royal",
-      "cap",
-    ]) {
-      await settings(page, "Streak badges");
-      const button = card.getByRole("button", {
-        name:
-          name === "cap" ? "Orange cap" : new RegExp(`wear the ${name} outfit`),
-      });
-      await button.click();
-      assert.equal(await button.getAttribute("aria-pressed"), "true");
-      await closeSettings(page);
-      await bubbleShown(page);
-      await page.waitForTimeout(500); // Yuki springs into place
-      const gaps = [];
-      for (let i = 0; i < 6; i++) {
-        gaps.push(
-          await page.evaluate(() => {
-            const yuki = document.querySelector(
-              '[aria-label="Budget status"] .yk',
-            );
-            const parts = [
-              ".yk-forearm",
-              ".yk-tail",
-              ".yk-head",
-              ".yk-hand",
-              ".yk-body",
-            ]
-              .flatMap((s) => [...yuki.querySelectorAll(s)])
-              .map((e) => e.getBoundingClientRect());
-            const bubble = document
-              .querySelector('[aria-label="Budget status"] [role=status]')
-              .parentElement.getBoundingClientRect();
-            return Math.min(
-              Math.min(...parts.map((p) => p.left)),
-              bubble.left - Math.max(...parts.map((p) => p.right)),
-            );
-          }),
-        );
-        await page.waitForTimeout(200);
-      }
-      assert.ok(
-        Math.min(...gaps) >= 0,
-        `${name} runs into something: ${Math.min(...gaps).toFixed(1)}px`,
-      );
-      await page
-        .locator('[aria-label="Budget status"]')
-        .screenshot({ path: `${OUT}/46-outfit-${name}.png` });
-    }
-    await context.close();
-    await server.stop();
-  },
+  /* Three of them, so they can run at the same time. */
+  outfits1: () => outfitsMove(0),
+  outfits2: () => outfitsMove(1),
+  outfits3: () => outfitsMove(2),
 
   /** The longest date, the streak and the settings button share one row. */
   async longDate() {

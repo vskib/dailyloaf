@@ -1,11 +1,6 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useMemo, useState } from "react";
-import {
-  highestBadge,
-  outfitToWear,
-  streakBadges,
-  type Outfit,
-} from "./core/badges";
+import { outfitToWear, streakBadges, type Outfit } from "./core/badges";
 import { firstDay } from "./core/budget";
 import { streak } from "./core/insights";
 import type { PaymentStart, UtangStart } from "./core/chat";
@@ -114,9 +109,8 @@ export function App() {
   }, [expenses, wearing]);
 
   const wear = (outfit: Outfit) => {
-    const next = { outfit, highest: highestBadge(badges)?.days ?? 0 };
-    saveOutfitChoice(next);
-    setChoice(next);
+    saveOutfitChoice(outfit);
+    setChoice(outfit);
   };
   const go = (next: Tab) => {
     if (next !== tab) {
@@ -222,6 +216,7 @@ export function App() {
                     onBreakdown={() => go("dashboard")}
                     badges={badges}
                     onBadges={() => openSettings(true)}
+                    onWear={wear}
                   />
                 )}
                 {tab === "dashboard" && (

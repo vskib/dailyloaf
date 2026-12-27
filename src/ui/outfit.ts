@@ -1,6 +1,6 @@
-/** What Yuki wears. Kept in localStorage because it belongs to this phone; the badges themselves come from the records. */
+/** What the cat wears. Kept in localStorage because it belongs to this phone; the badges themselves come from the records. */
 import { createContext } from "react";
-import { isOutfit, type Outfit, type OutfitChoice } from "../core/badges";
+import { isOutfit, type Outfit } from "../core/badges";
 
 const CHOICE_KEY = "yuki-outfit";
 /** Read by the lock screen, which shows Yuki before any records are opened. */
@@ -8,14 +8,23 @@ const WORN_KEY = "yuki-wearing";
 
 export const OutfitContext = createContext<Outfit>("cap");
 
-export function readOutfitChoice(stored: string | null): OutfitChoice | null {
+/** Before there was a wardrobe, a new badge put its outfit on by itself, and a choice was saved with the highest badge there was. Such a
+ *  phone keeps what the cat wore last, so an update never changes its clothes. */
+export function readOutfitChoice(
+  stored: string | null,
+  worn: string | null,
+): Outfit | null {
+  const last = isOutfit(worn) ? worn : null;
   try {
-    const raw = JSON.parse(stored ?? "null") as Partial<OutfitChoice> | null;
-    return raw && isOutfit(raw.outfit) && Number.isSafeInteger(raw.highest)
-      ? { outfit: raw.outfit, highest: raw.highest! }
-      : null;
+    const raw = JSON.parse(stored ?? "null") as {
+      outfit?: unknown;
+      highest?: unknown;
+    } | null;
+    return raw && isOutfit(raw.outfit) && raw.highest === undefined
+      ? raw.outfit
+      : last;
   } catch {
-    return null;
+    return last;
   }
 }
 
@@ -34,9 +43,14 @@ function write(key: string, value: string) {
   }
 }
 
-export const loadOutfitChoice = () => readOutfitChoice(read(CHOICE_KEY));
-export const saveOutfitChoice = (choice: OutfitChoice) =>
-  write(CHOICE_KEY, JSON.stringify(choice));
+export const saveOutfitChoice = (outfit: Outfit) =>
+  write(CHOICE_KEY, JSON.stringify({ outfit }));
+export function loadOutfitChoice(): Outfit | null {
+  const choice = readOutfitChoice(read(CHOICE_KEY), read(WORN_KEY));
+  // Saved, because what is worn becomes the cap while a badge is gone.
+  if (choice) saveOutfitChoice(choice);
+  return choice;
+}
 export const noteWorn = (outfit: Outfit) => write(WORN_KEY, outfit);
 export function lastWorn(): Outfit {
   const worn = read(WORN_KEY);
