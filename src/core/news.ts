@@ -10,6 +10,14 @@ export interface News {
 /** Newest first. */
 export const NEWS: News[] = [
   {
+    id: "2026-12-27-chat",
+    lines: [
+      "The chat answers many more questions",
+      "Say “make it 50” or “delete that” to fix one",
+      "Ask on with “and yesterday?”",
+    ],
+  },
+  {
     id: "2026-12-27-titles",
     lines: ["Long titles split evenly over two lines"],
   },

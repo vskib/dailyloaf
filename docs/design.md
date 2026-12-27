@@ -61,6 +61,8 @@
 - Deleting an expense, money, a move, a bill or money being waited for happens at once, and the message offers Undo for 6 seconds. Each
   delete in `src/db.ts` gives back a function that puts back the same record: a move with its fee, a bill in its old place, and an expense
   under Other if its category is gone since. Goals, utang and imports still ask first, because they have no Undo.
+  Undo in the chat has no time limit, because the message stays on the screen. So it first checks that the expense is still as the chat
+  left it (`takeBack`), and otherwise leaves it alone. An import clears the chat, so nothing old can be put back into the new records.
 - A form closes when it is pulled down by its top (`useSwipeDown.ts`), and can be caught while it moves. Only the top pulls, so scrolling
   and the keypad are left alone. An Android phone's back closes what is open, one thing at a time, through the browser's `CloseWatcher`
   (`useBack.ts`). It was chosen over history entries, which get out of step when one form opens another. iPhones have no such button.
@@ -77,6 +79,15 @@
 - "Tell Yuki" logs and answers from typed text ("jeep 26, lunch 65 gcash", "can I buy shoes 450?"). The rules are plain
   code in `src/core/chat.ts`, with no AI or network. Anything uncertain is asked about, never saved: two prices in one
   expense, money coming in, moves between wallets, utang, and bills or goals already set aside. The conversation is not stored.
+  A message is read in this order: small talk, the answer to what the cat just asked, a change or a deletion, a follow-up, a question,
+  and then something to log. Each has a file of its own beside `chat.ts`.
+- A question is broken into what is asked, about what, and for which days (`questions.ts`), and `answers.ts` answers it with the same math as
+  the other pages. A follow-up like "and yesterday?" replaces only the parts it names. A question with a part that is not understood is not
+  answered without it, because an answer to another question is worse than none. In the chat "this week" is Monday to today, so that it does
+  not overlap "last week". The Dashboard shows the last 7 days.
+- The chat can change or delete expenses, and nothing else ("make it 50", "change lunch to 70", "delete that", in `corrections.ts`). "It" is
+  what the chat last logged or changed. A name means today's, and older ones or several are always asked about. What the next message can
+  refer to is kept with the messages (`ChatContext`), and a question from before midnight is not followed up.
   `src/core/phrases.ts` first turns number words, spoken wallet names and dates (English and Tagalog) into plain text.
 - Voice typing uses the phone's own speech service, which may send audio to Apple or Google; the app itself never
   does. The words wait in the box to be checked before sending. Where the service is missing or blocked, as it can be in
