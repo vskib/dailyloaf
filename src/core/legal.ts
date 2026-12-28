@@ -9,7 +9,7 @@ export interface LegalText {
 }
 
 /** Where to ask. */
-export const CONTACT_EMAIL = "imdevkib@yahoo.com";
+export const CONTACT_EMAIL = "iamdevkib@yahoo.com";
 
 export const PRIVACY: LegalText = {
   title: "Privacy policy",

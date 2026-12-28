@@ -1154,7 +1154,7 @@ const scenarios = {
         await text
           .getByRole("link", { name: "Loaf's Developer" })
           .getAttribute("href"),
-        "mailto:imdevkib@yahoo.com",
+        "mailto:iamdevkib@yahoo.com",
       );
       assert.ok(
         await text.evaluate((e) => e.scrollWidth <= e.clientWidth),
