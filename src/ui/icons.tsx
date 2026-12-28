@@ -51,6 +51,7 @@ import {
   Scissors,
   Search,
   Settings,
+  Share,
   Shapes,
   Share2,
   ShieldAlert,
@@ -59,6 +60,7 @@ import {
   ShoppingBag,
   Smartphone,
   Square,
+  SquarePlus,
   Sun,
   Tag,
   Target,
@@ -113,6 +115,7 @@ export const CashIcon: Icon = ({ size = 24, className }) => (
 
 // Named for what they mean here.
 export const AddIcon = icon(Plus);
+export const AddToHomeIcon = icon(SquarePlus);
 export const AlertIcon = icon(TriangleAlert);
 export const AverageIcon = icon(ChartColumn);
 export const BackIcon = icon(ChevronLeft);
@@ -144,6 +147,8 @@ export const HistoryIcon = icon(History);
 export const HomeIcon = icon(House);
 export const ImportIcon = icon(Upload);
 export const InfoIcon = icon(Info);
+/** The iPhone's own Share symbol. */
+export const IphoneShareIcon = icon(Share);
 export const KeyIcon = icon(KeyRound);
 export const KeypadIcon = icon(Grip);
 export const LaundryIcon = icon(WashingMachine);

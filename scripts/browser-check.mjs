@@ -754,6 +754,14 @@ async function outfitsMove(third) {
 const onToday = (pose) => `[aria-label="Budget status"] .${pose}`;
 const posing = (page) => page.locator(onToday("pose")).count();
 
+/** The guide that Safari on an iPhone shows. */
+const IPHONE =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1";
+const guideOn = (page) =>
+  page.getByRole("heading", { name: "Put LYS on your Home Screen" });
+const nicknameOn = (page) => page.getByLabel("What should I call you?");
+const skip = (page) => page.getByRole("button", { name: "Not now" });
+
 const scenarios = {
   async firstOpen() {
     const server = await serve();
@@ -812,6 +820,120 @@ const scenarios = {
     await page.clock.fastForward("04:00:00");
     await page.getByText("Good afternoon, Kai!", { exact: true }).waitFor();
     await context.close();
+    await server.stop();
+  },
+
+  /** Safari on an iPhone shows how to install LYS, once, and helps take the records along. Nobody else sees any of it. */
+  async install() {
+    const server = await serve();
+
+    // Someone new, on the smallest, the usual and the largest iPhone.
+    for (const [width, height] of [
+      [375, 667],
+      [390, 844],
+      [440, 956],
+    ]) {
+      const { page, context } = await open(server, "install", {
+        width,
+        height,
+        firstOpen: true,
+        userAgent: IPHONE,
+      });
+      await guideOn(page).waitFor();
+      assert.equal(await page.getByRole("listitem").count(), 3);
+      assert.equal(await page.getByText("Export backup").count(), 0);
+      assert.ok(await fitsAcross(page), `it fits ${width}px`);
+      const { bottom } = await skip(page).evaluate((e) =>
+        e.getBoundingClientRect().toJSON(),
+      );
+      assert.ok(bottom <= height, `all of it shows at ${width} x ${height}`);
+      await shot(page, `51-install-${width}`);
+      await skip(page).click();
+      await nicknameOn(page).waitFor();
+      await reopen(page);
+      await nicknameOn(page).waitFor();
+      assert.equal(await guideOn(page).count(), 0, "it shows once");
+      await context.close();
+    }
+    await server.stop();
+  },
+
+  /** With records and the app lock: nothing before the PIN, then the export comes first. */
+  async installRecords() {
+    const server = await serve();
+    const kept = await open(server, "installRecords", {
+      date: "2026-01-05T09:00:00",
+      userAgent: IPHONE,
+      init: () => {
+        if (!sessionStorage.getItem("guide"))
+          localStorage.setItem("yuki-install-seen", "1");
+      },
+    });
+    await settings(kept.page);
+    await openRow(kept.page, "Add to Home Screen");
+    assert.equal(await kept.page.getByText("Export backup").count(), 0);
+    await closeSettings(kept.page);
+    await load(kept.page, plan, [expense("a", "2026-01-05", 5000)]);
+    await kept.page.evaluate(() => {
+      sessionStorage.setItem("guide", "1");
+      localStorage.removeItem("yuki-install-seen");
+      localStorage.setItem(
+        "yuki-lock",
+        JSON.stringify({ salt: "AAAA", hash: "AAAA" }),
+      );
+    });
+    await reopen(kept.page);
+    await kept.page.getByText("is keeping this locked").waitFor();
+    assert.equal(await guideOn(kept.page).count(), 0, "not before the PIN");
+    await kept.page.evaluate(() => localStorage.removeItem("yuki-lock"));
+    await reopen(kept.page);
+    await guideOn(kept.page).waitFor();
+    await shot(kept.page, "52-install-records");
+    const [file] = await Promise.all([
+      kept.page.waitForEvent("download"),
+      kept.page.getByRole("button", { name: "Export backup" }).click(),
+    ]);
+    const saved = JSON.parse(await readFile(await file.path(), "utf8"));
+    assert.equal(saved.expenses.length, 1, "the backup has the records");
+    await skip(kept.page).click();
+    await kept.page.getByRole("navigation").waitFor();
+    await kept.context.close();
+    await server.stop();
+  },
+
+  /** Not for the installed app, nor for any other device. And it can be passed when storage is blocked. */
+  async installElsewhere() {
+    const server = await serve();
+    for (const options of [
+      {
+        userAgent: IPHONE,
+        init: () =>
+          Object.defineProperty(navigator, "standalone", { value: true }),
+      },
+      {},
+    ]) {
+      const { page, context } = await open(server, "installElsewhere", options);
+      await settings(page);
+      await page.getByRole("button", { name: /^Backup/ }).waitFor();
+      assert.equal(
+        await page.getByRole("button", { name: "Add to Home Screen" }).count(),
+        0,
+      );
+      await context.close();
+    }
+
+    const blocked = await open(server, "installElsewhere", {
+      firstOpen: true,
+      userAgent: IPHONE,
+      init: () => {
+        Storage.prototype.setItem = () => {
+          throw new DOMException("blocked", "SecurityError");
+        };
+      },
+    });
+    await skip(blocked.page).click();
+    await nicknameOn(blocked.page).waitFor();
+    await blocked.context.close();
     await server.stop();
   },
 

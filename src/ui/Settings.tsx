@@ -11,6 +11,7 @@ import { useCat } from "./cat";
 import { CategoriesSection } from "./CategoriesSection";
 import { Credits } from "./Credits";
 import {
+  AddToHomeIcon,
   BackIcon,
   BackupIcon,
   BadgeIcon,
@@ -22,6 +23,8 @@ import {
   TagIcon,
   ThemeIcon,
 } from "./icons";
+import { canInstall, hasRecords } from "./install";
+import { InstallSteps } from "./InstallGuide";
 import { lockIsOn } from "./lock";
 import { LockSection } from "./LockSection";
 import { MascotSection } from "./MascotSection";
@@ -55,6 +58,7 @@ const TITLES = {
   categories: "Categories",
   lock: "App lock",
   backup: "Backup",
+  install: "Add to Home Screen",
 };
 type Page = keyof typeof TITLES;
 
@@ -167,6 +171,9 @@ export function Settings({
                     icon={TagIcon}
                     value={own ? `${own} added` : undefined}
                   />
+                  {canInstall() && (
+                    <SettingsRow {...row("install")} icon={AddToHomeIcon} />
+                  )}
                 </SettingsGroup>
                 <SettingsGroup title="Privacy & data">
                   <SettingsRow
@@ -207,6 +214,9 @@ export function Settings({
               <CategoriesSection own={data.categories} />
             )}
             {page === "lock" && <LockSection />}
+            {page === "install" && (
+              <InstallSteps hasRecords={hasRecords(data)} />
+            )}
             {page === "backup" && (
               <BackupSection data={data} onImported={onImported} />
             )}

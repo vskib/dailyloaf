@@ -21,6 +21,13 @@ import { ExpenseForm } from "./ui/ExpenseSheet";
 import { GoalForm, NewGoalForm } from "./ui/Goals";
 import { History } from "./ui/History";
 import { IncomeForm } from "./ui/IncomeSheet";
+import {
+  canInstall,
+  hasRecords,
+  installSeen,
+  markInstallSeen,
+} from "./ui/install";
+import { InstallScreen } from "./ui/InstallGuide";
 import { MoneyScreen } from "./ui/MoneyScreen";
 import { markNewsSeen, newsSeen } from "./ui/news";
 import { NicknameScreen } from "./ui/Nickname";
@@ -91,6 +98,7 @@ export function App() {
   const [tour, setTour] = useState<boolean | null>(null);
   const [seen] = useState(tourSeen);
   const [news, setNews] = useState(() => !newsSeen());
+  const [guide, setGuide] = useState(() => canInstall() && !installSeen());
   const [choice, setChoice] = useState(loadOutfitChoice);
   const expenses = data?.expenses;
   const { best, badges } = useMemo(
@@ -176,6 +184,17 @@ export function App() {
   };
 
   if (!data) return null;
+  // Before the nickname, so that nobody starts their records in Safari and has to move them.
+  if (guide)
+    return (
+      <InstallScreen
+        hasRecords={hasRecords(data)}
+        onDone={() => {
+          markInstallSeen();
+          setGuide(false);
+        }}
+      />
+    );
   if (!data.nickname) return <NicknameScreen />;
   const isNew =
     !seen &&
