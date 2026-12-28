@@ -1,5 +1,6 @@
 import { createBackup } from "../core/backup";
 import { daysBetween, toLocalDate } from "../core/dates";
+import { protectBackup } from "../core/protect";
 import type { AppData } from "../core/types";
 import { getSnapshot } from "../db";
 
@@ -59,10 +60,12 @@ export function backupIsDue(
   );
 }
 
-export async function backupFile(): Promise<File> {
+/** Without a password, anyone who has the file can read it. */
+export async function backupFile(password: string | null): Promise<File> {
   const now = new Date();
+  const text = createBackup(await getSnapshot(), now);
   return new File(
-    [createBackup(await getSnapshot(), now)],
+    [password ? await protectBackup(text, password) : text],
     `budget-backup-${toLocalDate(now)}.json`,
     { type: "application/json" },
   );

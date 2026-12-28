@@ -295,6 +295,12 @@ const undo = async (page) => {
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await page.getByText("Put back", { exact: true }).waitFor();
 };
+/** Makes the backup a file that anyone can read. */
+const noPassword = async (page) => {
+  const ask = page.getByRole("dialog", { name: "Protect this backup?" });
+  await ask.getByRole("button", { name: "No password" }).click();
+  await ask.waitFor({ state: "detached" });
+};
 /** Says that the exported file is there, which only the user can know. */
 const fileSaved = async (page) => {
   const question = page.getByRole("alertdialog", {
@@ -952,7 +958,10 @@ const scenarios = {
     await shot(kept.page, "52-install-records");
     const [file] = await Promise.all([
       kept.page.waitForEvent("download"),
-      kept.page.getByRole("button", { name: "Export backup" }).click(),
+      kept.page
+        .getByRole("button", { name: "Export backup" })
+        .click()
+        .then(() => noPassword(kept.page)),
     ]);
     await fileSaved(kept.page);
     const saved = JSON.parse(await readFile(await file.path(), "utf8"));
@@ -2448,7 +2457,10 @@ const scenarios = {
     await settings(page, "Backup");
     const [file] = await Promise.all([
       page.waitForEvent("download"),
-      page.getByRole("button", { name: "Export" }).click(),
+      page
+        .getByRole("button", { name: "Export" })
+        .click()
+        .then(() => noPassword(page)),
     ]);
     await fileSaved(page);
     assert.equal(file.suggestedFilename(), "budget-backup-2026-01-05.json");
@@ -2503,6 +2515,110 @@ const scenarios = {
     await main(page, "₱154.50");
     await reopen(page);
     await main(page, "₱154.50");
+    await context.close();
+    await server.stop();
+  },
+
+  /** A backup with a password: made, refused with a wrong one, and opened. Then shared. */
+  async backupPassword() {
+    const server = await serve();
+    const { page, context } = await open(server, "backupPassword", {
+      date: "2026-01-05T09:00:00",
+      width: 320,
+      height: 568,
+      init: () => {
+        navigator.canShare = () => true;
+        navigator.share = async ({ files }) => {
+          window.sharedAfterTap = navigator.userActivation.isActive;
+          window.shared = await files[0].text();
+        };
+      },
+    });
+    await load(page, plan, [expense("a", "2026-01-05", 4550)]);
+    const before = await page.getByTestId("main-number").textContent();
+    await settings(page, "Backup");
+    const kept = () =>
+      page.evaluate(() => localStorage.getItem("yuki-last-backup"));
+    await page.evaluate(() => localStorage.removeItem("yuki-last-backup"));
+    const ask = page.getByRole("dialog", { name: "Protect this backup?" });
+    const type = async (first, second) => {
+      await ask.getByLabel("Password", { exact: true }).fill(first);
+      await ask.getByLabel("Type it again").fill(second);
+      await ask.getByRole("button", { name: "Protect", exact: true }).click();
+    };
+
+    await page.getByRole("button", { name: "Export" }).click();
+    await type("short", "short");
+    await ask.getByText("Use at least 8 characters.").waitFor();
+    await type("yuki likes tuna", "yuki likes tuba");
+    await ask.getByText("Those didn't match.").waitFor();
+    assert.ok(
+      await ask.evaluate(
+        (e) =>
+          e.scrollWidth <= e.clientWidth &&
+          e.getBoundingClientRect().bottom <= innerHeight,
+      ),
+      "the question fits a small phone",
+    );
+    await shot(page, "92-protect-backup");
+    await ask.getByRole("button", { name: "Cancel" }).click();
+    await ask.waitFor({ state: "detached" });
+    await page.getByRole("button", { name: "Export" }).click();
+    assert.equal(
+      await ask.getByLabel("Password", { exact: true }).inputValue(),
+      "",
+      "a cancelled password is forgotten",
+    );
+    const [file] = await Promise.all([
+      page.waitForEvent("download"),
+      type("yuki likes tuna", "yuki likes tuna"),
+    ]);
+    await fileSaved(page);
+    assert.notEqual(await kept(), null);
+    const text = await readFile(await file.path(), "utf8");
+    assert.ok(!/expenses|Food|4550|tuna/.test(text), "nothing can be read");
+
+    await closeSettings(page);
+    await add(page, "20", "School");
+    await settings(page, "Backup");
+    const choose = (body) =>
+      page.getByLabel("Backup file").setInputFiles({
+        name: "b.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(body),
+      });
+    await choose(text);
+    const unlock = page.getByRole("dialog", {
+      name: "This backup has a password",
+    });
+    const tryIt = async (password) => {
+      await unlock.getByLabel("Password").fill(password);
+      await unlock.getByRole("button", { name: "Open" }).click();
+    };
+    await tryIt("yuki likes tuba");
+    await unlock.getByText("That didn't open it.").waitFor();
+    assert.equal(await page.getByRole("alertdialog").count(), 0);
+    await shot(page, "93-wrong-password");
+    await tryIt("yuki likes tuna");
+    await replaceRecords(page);
+    await closeSettings(page);
+    await main(page, before);
+
+    await settings(page, "Backup");
+    await page.getByRole("button", { name: "Share a backup" }).click();
+    await type("yuki likes tuna", "yuki likes tuna");
+    await page.getByRole("button", { name: "Share the file" }).click();
+    await page.waitForFunction(() => window.shared);
+    assert.ok(await page.evaluate(() => window.sharedAfterTap));
+    assert.ok(JSON.parse(await page.evaluate(() => window.shared)).protected);
+    await page.evaluate(() => (window.shared = undefined));
+    await page.getByRole("button", { name: "Share a backup" }).click();
+    await noPassword(page);
+    await page.waitForFunction(() => window.shared);
+    assert.equal(
+      JSON.parse(await page.evaluate(() => window.shared)).expenses.length,
+      1,
+    );
     await context.close();
     await server.stop();
   },
@@ -4719,7 +4835,10 @@ const scenarios = {
     await settings(page, "Backup");
     const [file] = await Promise.all([
       page.waitForEvent("download"),
-      page.getByRole("button", { name: "Export" }).click(),
+      page
+        .getByRole("button", { name: "Export" })
+        .click()
+        .then(() => noPassword(page)),
     ]);
     await fileSaved(page);
     const saved = JSON.parse(await readFile(await file.path(), "utf8"));
@@ -6008,12 +6127,14 @@ const scenarios = {
       page.evaluate(() => localStorage.getItem("yuki-last-backup"));
     await page.evaluate(() => localStorage.removeItem("yuki-last-backup"));
     await page.getByRole("button", { name: "Export" }).click();
+    await noPassword(page);
     await question.getByText("budget-backup-2026-01-05.json").waitFor();
     await shot(page, "90-did-it-save");
     await question.getByRole("button", { name: "No" }).click();
     await page.getByText("you have no new backup yet").waitFor();
     assert.equal(await kept(), null, "a file that is not there is no backup");
     await page.getByRole("button", { name: "Export" }).click();
+    await noPassword(page);
     await fileSaved(page);
     await page.getByText("Last backup: Monday, January 5").waitFor();
     assert.notEqual(await kept(), null, "one that is there counts");

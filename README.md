@@ -40,7 +40,8 @@ The installed app and Safari keep separate records, so install first.
 ## Look after your records
 
 Clearing browser data or removing the app erases everything. Export a backup from Settings often
-and keep the file somewhere other than the phone. Backup files are not encrypted.
+and keep the file somewhere other than the phone. A backup can have a password, which
+cannot be recovered. Without one, anyone who has the file can read it.
 
 An iPhone may keep the old icon after an update. To get the new one, export a backup, add Loaf to the Home Screen again, import the
 backup there and check your records. Only then remove the old one, because removing it erases what is in it.

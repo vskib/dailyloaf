@@ -1,9 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { MAX_BACKUP_BYTES, parseBackup } from "../core/backup";
 import { formatDay } from "../core/dates";
+import {
+  canProtect,
+  isProtected as hasPassword,
+  openProtected,
+} from "../core/protect";
 import type { AppData } from "../core/types";
 import { replaceAll } from "../db";
-import { backupFile, lastBackupDay, markBackedUp } from "./backupFile";
+import { lastBackupDay, markBackedUp } from "./backupFile";
+import { UnlockDialog } from "./BackupPassword";
 import { Confirm } from "./Confirm";
 import {
   ExportIcon,
@@ -40,6 +46,8 @@ export function BackupSection({
 }) {
   const [errors, setErrors] = useState<string[]>([]);
   const [pending, setPending] = useState<AppData | null>(null);
+  /** A chosen file that waits for its password. */
+  const [secret, setSecret] = useState<string | null>(null);
   const [isProtected, setProtected] = useState<boolean | null>(null);
   const [last, setLast] = useState(lastBackupDay);
   const [shareable] = useState(canShareFiles);
@@ -51,34 +59,36 @@ export function BackupSection({
     void navigator.storage?.persisted?.().then(setProtected);
   }, [data]);
 
+  const check = (text: string) => {
+    const result = parseBackup(text);
+    if (result.ok) setPending(result.data);
+    else setErrors(result.errors);
+  };
   const choose = async (file: File | undefined) => {
     if (picker.current) picker.current.value = ""; // lets the same file be chosen again
     if (!file) return;
     setErrors([]);
-    if (file.size > MAX_BACKUP_BYTES)
+    // A protected file is a third larger than what is in it, which parseBackup measures.
+    if (file.size > MAX_BACKUP_BYTES * 1.4)
       return setErrors([
         "This file is too large to be a backup from this app.",
       ]);
     try {
-      const result = parseBackup(await file.text());
-      if (result.ok) setPending(result.data);
-      else setErrors(result.errors);
+      const text = await file.text();
+      if (!hasPassword(text)) check(text);
+      else if (canProtect()) setSecret(text);
+      else
+        setErrors([
+          "This backup has a password, which this browser can't open here. Open Loaf from its secure (https) address.",
+        ]);
     } catch {
       setErrors(["This file could not be opened."]);
     }
   };
 
-  const [exportFile, question] = useExport(() => setLast(lastBackupDay()));
-  const share = async () => {
-    try {
-      await navigator.share({ files: [await backupFile()] });
-      markBackedUp();
-      setLast(lastBackupDay());
-    } catch (error) {
-      if ((error as Error).name !== "AbortError")
-        toast("The backup could not be created. Try again.", "bad");
-    }
-  };
+  const [exportFile, questions, share] = useExport(() =>
+    setLast(lastBackupDay()),
+  );
 
   const button =
     "flex h-12 items-center justify-center gap-2 rounded-2xl bg-tint font-bold text-accent";
@@ -130,7 +140,7 @@ export function BackupSection({
           <button
             type="button"
             className={`${button} col-span-2`}
-            onClick={() => void share()}
+            onClick={share}
           >
             <ShareIcon size={20} /> Share a backup
           </button>
@@ -140,8 +150,8 @@ export function BackupSection({
         {last ? `Last backup: ${formatDay(last)}` : "No backup made yet."}
       </p>
       <p className="mt-1 text-sm text-soft">
-        A backup file is not encrypted. Anyone who has it can read your
-        expenses.
+        You can put a password on a backup. Without one, anyone who has the file
+        can read your records.
       </p>
       <input
         ref={picker}
@@ -166,7 +176,18 @@ export function BackupSection({
           </ul>
         </div>
       )}
-      {question}
+      {questions}
+      <UnlockDialog
+        open={secret !== null}
+        onClose={() => setSecret(null)}
+        onTry={async (password) => {
+          const text = await openProtected(secret!, password);
+          if (text === null) return false;
+          setSecret(null);
+          check(text);
+          return true;
+        }}
+      />
       <Confirm
         open={pending !== null}
         title="Replace all your records?"

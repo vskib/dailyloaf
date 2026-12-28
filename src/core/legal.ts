@@ -50,7 +50,7 @@ export const PRIVACY: LegalText = {
     {
       title: "What you share yourself",
       lines: [
-        "A backup file has all your records, including names and your photo, and is not encrypted. Anyone who has the file can read it.",
+        "A backup file has all your records, including names and your photo. If you put a password on it, the file is encrypted and opens only with that password, which Loaf doesn't keep. Without one, anyone who has the file can read it.",
         "A streak picture shows your cat, the number of days, and Loaf's name and address. It has no amounts, notes, nickname or photo of you.",
         "Both go only where you save or send them.",
       ],
