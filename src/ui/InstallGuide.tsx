@@ -63,9 +63,9 @@ export function InstallSteps({ hasRecords }: { hasRecords: boolean }) {
       </Card>
       {hasRecords && (
         <p className="px-1 text-sm text-soft">
-          Then open Loaf from your Home Screen and enter a nickname. In
-          Settings, tap Backup, then Import. Check that your records are there
-          before you clear anything here.
+          Then open Loaf from your Home Screen tap "I don't have any yet" and
+          enter a nickname. In Settings, tap Backup, then Import. Check that
+          your records are there before you clear anything here.
         </p>
       )}
     </div>

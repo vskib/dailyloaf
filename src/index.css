@@ -4,7 +4,7 @@
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
-/* Black, white and grey. Orange is only for today's slice of bread, the logo and what the cats wear. Other colors only say something: green for money coming in, red for what is
+/* Black, white and grey. Orange is only for today's slice of bread, Food in the ring, the logo and what the cats wear. Other colors only say something: green for money coming in, red for what is
    wrong or cannot be undone, and each wallet's logo. The open wallet's cards are the exception (see wallet.css). */
 :root {
   color-scheme: light;

@@ -14,8 +14,8 @@ export type Tab = "today" | "dashboard" | "history" | "money";
 /** From left to right, with the add button in the middle. */
 export const TABS: { id: Tab; label: string; icon: Icon }[] = [
   { id: "today", label: "Today", icon: HomeIcon },
-  { id: "history", label: "History", icon: HistoryIcon },
   { id: "dashboard", label: "Insights", icon: DashboardIcon },
+  { id: "history", label: "History", icon: HistoryIcon },
   { id: "money", label: "Money", icon: WalletIcon },
 ];
 

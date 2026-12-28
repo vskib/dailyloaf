@@ -1,4 +1,4 @@
-import { useContext, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { useCat } from "./cat";
 import { ShareIcon } from "./icons";
 import { OutfitContext } from "./outfit";
@@ -11,16 +11,24 @@ export function ShareStreak({ days }: { days: number }) {
   const { cat } = useCat();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  // Made before the tap: an iPhone only opens the share sheet right after one.
+  const picture = useRef<Promise<File>>(null);
+  useEffect(() => {
+    picture.current = streakPicture(days, outfit, cat);
+    picture.current.catch(() => {}); // said when it is tapped
+  }, [days, outfit, cat]);
   const share = async () => {
     if (busy) return;
     setBusy(true);
     try {
-      const how = await sharePicture(await streakPicture(days, outfit, cat));
+      const how = await sharePicture(await picture.current!);
       if (how === "saved") toast("Picture saved");
     } catch (error) {
       // Closing the share sheet is not a problem.
       if ((error as Error).name !== "AbortError")
-        toast("The picture could not be made. Try again.", "bad");
+        toast("The picture could not be shared. Try again.", "bad");
+      picture.current = streakPicture(days, outfit, cat);
+      picture.current.catch(() => {});
     } finally {
       setBusy(false);
     }

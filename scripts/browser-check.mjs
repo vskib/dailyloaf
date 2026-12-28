@@ -3755,7 +3755,7 @@ const scenarios = {
       "image/png",
     ]);
     await page.waitForTimeout(300);
-    assert.equal(await page.getByText("could not be made").count(), 0);
+    assert.equal(await page.getByText("could not be shared").count(), 0);
     await context.close();
     await server.stop();
   },
@@ -3879,7 +3879,7 @@ const scenarios = {
     assert.equal((await add.boundingBox()).y, y + 5, "and inside the bar");
     assert.deepEqual(
       await page.getByRole("navigation").getByRole("button").allInnerTexts(),
-      ["Today", "History", "Insights", "Money"],
+      ["Today", "Insights", "History", "Money"],
     );
     await shot(page, "73-home-light");
 
@@ -4937,6 +4937,17 @@ const scenarios = {
     const morning = await open(server, "scenes", {
       date: "2026-01-06T07:30:00",
       stretches: true,
+      // Noted by the page itself, because the cat is already on its way when this looks.
+      init: () => {
+        const look = () => {
+          const cat = document.querySelector(
+            '[aria-label="Budget status"] .p-walk',
+          );
+          if (cat) window.walkFrom = cat.getBoundingClientRect().left;
+          else requestAnimationFrame(look);
+        };
+        look();
+      },
     });
     {
       const { page, context } = morning;
@@ -4955,7 +4966,8 @@ const scenarios = {
           .locator('[aria-label="Budget status"] [role=status]')
           .evaluate((e) => e.parentElement.offsetLeft);
       const [from, side] = [await place(), await bubble()];
-      assert.ok(from > 300, `the walk starts off the screen, at ${from}`);
+      const start = await page.evaluate(() => window.walkFrom);
+      assert.ok(start >= 390, `the walk starts off the screen, at ${start}`);
       await page.waitForTimeout(1100);
       await page.screenshot({ path: `${OUT}/111-walk.png` });
       assert.ok((await place()) < from - 30, "the cat gets closer");
@@ -5375,8 +5387,8 @@ const scenarios = {
     for (const [name, side] of [
       ["Money", 1],
       ["History", -1],
-      ["Insights", 1],
-      ["History", -1],
+      ["Insights", -1],
+      ["History", 1],
     ]) {
       await page.evaluate(() => {
         window.sliding = null;

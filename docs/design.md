@@ -102,7 +102,7 @@
   all of that week was tracked. It uses the same rules as Insights, stores nothing, and is gone on Monday.
 - While a phone's keyboard is open, the chat fills exactly the part of the screen above it, following the view if the
   browser slides it, and shrinks the summary to one line. Sending keeps the keyboard open.
-- The bar at the bottom floats: dark glass in both themes, like the paw and the cat's face for the chat, with Today and History on the left, Insights and Money on the right, and
+- The bar at the bottom floats: dark glass in both themes, like the paw and the cat's face for the chat, with Today and Insights on the left, History and Money on the right, and
   a round white add button in its middle. Reading down a page folds the tabs into the button, so more of the
   page shows, and the button becomes a cat's paw. Tapping the paw brings the tabs and the plus back, and so does scrolling up a little or
   reaching either end of the page. The new page makes a short slide from the side its tab is on, without fading.
@@ -158,7 +158,7 @@ mascot, Yuki, is a cool light grey cat with sleepy blue eyes, an orange cap and 
 bold black lines. Luna is black with green eyes. Sumi is mostly white, with a black mask, tail and spots, a pink nose and ears, and brown eyes.
 They are the same drawing in other coats (`src/ui/coats.ts`). Black fur is charcoal with light lines on it, so the outline and the face
 still show in light and dark.
-The app is black, white and grey, in light and dark, with black main buttons that are white in the dark theme. Orange is only for today's slice of bread, the logo and what the cats wear. Other colors are only for what matters: each wallet's
+The app is black, white and grey, in light and dark, with black main buttons that are white in the dark theme. Orange is only for today's slice of bread, Food in the ring on Insights, the logo with the opening, and what the cats wear. Other colors are only for what matters: each wallet's
 logo, green for money coming in, blue, green and purple for the bills, savings and utang in all your money, and red for warnings, being
 overspent, overdue bills and deleting. The cards in the open wallet are the exception: each has the color of its app's logo. Categories are grey and told apart by icon and name, except
 in the ring on Insights, where each has a color because the parts touch. Each color and the next in the app's order were checked for color

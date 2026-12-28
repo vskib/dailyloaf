@@ -342,8 +342,8 @@ function TabsDemo() {
     <Tiles
       tiles={[
         [HomeIcon, "Today", "What you can spend"],
-        [HistoryIcon, "History", "Everything you logged"],
         [DashboardIcon, "Insights", "Where it all goes"],
+        [HistoryIcon, "History", "Everything you logged"],
         [WalletIcon, "Money", "Wallet, bills, goals"],
       ]}
     />
