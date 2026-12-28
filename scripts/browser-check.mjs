@@ -2511,6 +2511,7 @@ const scenarios = {
       await readFile(join("dist", "manifest.webmanifest"), "utf8"),
     );
     assert.equal(manifest.theme_color, "#f7f7f7");
+    assert.equal(manifest.orientation, undefined, "it can be turned");
     await context.close();
     await server.stop();
   },
@@ -2715,6 +2716,81 @@ const scenarios = {
       ["iPad", 820, 1180, 2],
       ["iPad on its side", 1180, 820, 2],
     ]);
+  },
+
+  /** A form on an iPad: it can be turned, and pulled down like on a phone. */
+  async tabletForms() {
+    const server = await serve();
+    const { page, context } = await open(server, "tabletForms", {
+      width: 820,
+      height: 1180,
+    });
+    await load(page, plan, [], oneGive);
+    const form = page.getByRole("dialog", { name: "Add expense" });
+    const settled = () =>
+      form.evaluate((e) =>
+        Promise.all(e.getAnimations().map((a) => a.finished)),
+      );
+    const centered = async (when) => {
+      const { width, height } = page.viewportSize();
+      await settled();
+      const box = await form.boundingBox();
+      assert.ok(
+        Math.abs(box.x + box.width / 2 - width / 2) < 2 &&
+          Math.abs(box.y + box.height / 2 - height / 2) < 2,
+        `the form is in the middle ${when}: ${JSON.stringify(box)}`,
+      );
+    };
+    const touch = await context.newCDPSession(page);
+    const pull = async (by) => {
+      const { x, y, width } = await form.boundingBox();
+      const send = (type, at) =>
+        touch.send("Input.dispatchTouchEvent", {
+          type,
+          touchPoints: at === undefined ? [] : [{ x: x + width / 2, y: at }],
+        });
+      await send("touchStart", y + 30);
+      for (let i = 1; i <= 8; i++) {
+        await send("touchMove", y + 30 + (by * i) / 8);
+        await page.waitForTimeout(16);
+      }
+      await page.waitForTimeout(150); // held still, so it is not a flick
+      const now = await form.boundingBox();
+      assert.ok(Math.abs(now.y - y - by) < 3, "the form follows the finger");
+      await send("touchEnd");
+    };
+    await page.getByRole("button", { name: "Add expense" }).click();
+    await form.getByLabel("Amount in pesos").fill("45");
+    await form.getByLabel("Note (optional)").fill("Lunch");
+    await centered("at first");
+    for (const [width, height] of [
+      [1180, 820],
+      [820, 1180],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await centered(`at ${width}x${height}`);
+      assert.equal(await form.getByLabel("Amount in pesos").inputValue(), "45");
+      assert.equal(
+        await form.getByLabel("Note (optional)").inputValue(),
+        "Lunch",
+      );
+    }
+    await pull(60);
+    await centered("after a small pull");
+    await pull(500);
+    await form.waitFor({ state: "detached" });
+
+    await page
+      .getByRole("button", { name: "Tell Yuki what you spent" })
+      .click();
+    const chat = page.getByRole("dialog");
+    await chat.waitFor();
+    await page.waitForTimeout(500);
+    const box = await chat.boundingBox();
+    assert.ok(box.y >= 0 && box.y + box.height <= 1180, "the chat fits");
+    await shot(page, "95-ipad-chat");
+    await context.close();
+    await server.stop();
   },
 
   /** A backup with a password: made, refused with a wrong one, and opened. Then shared. */

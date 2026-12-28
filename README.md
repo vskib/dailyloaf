@@ -27,7 +27,8 @@ This needs one setting, once: Settings, then Pages, then set Source to "Deploy f
 
 ## Install on your iPhone
 
-Loaf is made for iPhones. It is a web app, so it is not in the App Store. Other devices can open it too, but it is not tested on them.
+Loaf is made for iPhones. It is a web app, so it is not in the App Store. It also fits iPads and
+Android phones and tablets, but those sizes are checked only in a simulated browser, not on real devices.
 
 1. Open the link in Safari and tap Share. If you don't see it, tap the three dots first.
 2. Tap "Add to Home Screen", then "Add". If you see "Open as Web App", keep it on.

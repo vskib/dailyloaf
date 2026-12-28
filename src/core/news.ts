@@ -14,7 +14,7 @@ export const NEWS: News[] = [
     lines: [
       "You can put a password on your backups",
       "Two columns on iPads and open foldables",
-      "Saving is always in reach on small phones",
+      "Add expense stays in sight on small phones",
     ],
   },
   {
