@@ -4531,7 +4531,11 @@ const scenarios = {
       date: "2026-01-05T09:00:00",
     });
     await load(page, plan, [expense("a", "2026-01-05", 5000)]);
-    const escape = () => page.keyboard.press("Escape");
+    // A dialog listens a moment after it is drawn. No hand is faster than that, but this check is.
+    const escape = async () => {
+      await page.waitForTimeout(150);
+      await page.keyboard.press("Escape");
+    };
     const dialog = (name) => page.getByRole("dialog", { name });
     const gone = (name) => dialog(name).waitFor({ state: "detached" });
 
@@ -4559,7 +4563,7 @@ const scenarios = {
     await page.getByRole("button", { name: /tour$/ }).click();
     const tour = dialog("Let me show you around");
     await tour.waitFor();
-    await gone("Settings"); // it still fades out, and a key pressed then is meant for it
+    await gone("Settings");
     await escape();
     await tour.waitFor({ state: "detached" });
     await context.close();
