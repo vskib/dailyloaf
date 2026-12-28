@@ -26,17 +26,14 @@ export function ComingUp({
   const { bills: dated, total } = comingUp(bills);
   if (dated.length === 0) return null;
   return (
-    <section
-      aria-label="Coming up"
-      className="rounded-[20px] bg-card shadow-card px-3 pt-4 pb-2"
-    >
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-2">
-        <h2 className="text-lg font-bold">Coming up</h2>
+    <section aria-label="Coming up">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h2 className="text-[22px] font-bold">Coming up</h2>
         <span className="font-semibold text-soft">
           {formatMoney(total)} set aside
         </span>
       </div>
-      <ul>
+      <ul className="-mx-2 mt-1">
         {dated.slice(0, SHORT_LIST).map((bill) => {
           const { text, when } = dueSays(bill.due, today);
           return (

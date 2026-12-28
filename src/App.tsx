@@ -31,22 +31,22 @@ import { InstallScreen } from "./ui/InstallGuide";
 import { MoneyScreen } from "./ui/MoneyScreen";
 import { markNewsSeen, newsSeen } from "./ui/news";
 import { NicknameScreen } from "./ui/Nickname";
-import { appReady } from "./ui/opening";
+import { appReady, appStarted } from "./ui/opening";
 import {
   loadOutfitChoice,
   noteWorn,
   OutfitContext,
   saveOutfitChoice,
 } from "./ui/outfit";
-import type { MoneySection } from "./ui/QuickActions";
 import { CategoriesContext } from "./ui/categories";
+import { forgetDays } from "./ui/dayNotes";
 import { Settings } from "./ui/Settings";
 import { Sheet } from "./ui/Sheet";
+import { Start } from "./ui/Start";
 import { TabBar, TABS, type Tab } from "./ui/TabBar";
 import { Today } from "./ui/Today";
-import { TopBar } from "./ui/TopBar";
+import { ChatFace, TopButtons } from "./ui/TopBar";
 import { Tour } from "./ui/Tour";
-import { markTourSeen, tourSeen } from "./ui/tourSeen";
 import { NewUtangForm, UtangForm } from "./ui/Utang";
 import { OpenWallet } from "./ui/OpenWallet";
 import { BalanceForm, TransferForm } from "./ui/WalletSheets";
@@ -82,6 +82,10 @@ export function App() {
   useEffect(() => {
     if (loaded) appReady();
   }, [loaded]);
+  const named = Boolean(data?.nickname);
+  useEffect(() => {
+    if (named) appStarted();
+  }, [named]);
   const today = useToday();
   const [tab, setTab] = useState<Tab>("today");
   // Pages slide the same way as the highlight in the bar. Empty until the first switch, so opening the app stays still.
@@ -94,9 +98,9 @@ export function App() {
   const [settings, setSettings] = useState(false);
   const [atBadges, setAtBadges] = useState(false);
   const [chat, setChat] = useState<ChatMessage[]>([]);
-  // Null until the tour is opened or closed by hand; before that, only a new user sees it.
-  const [tour, setTour] = useState<boolean | null>(null);
-  const [seen] = useState(tourSeen);
+  const [tour, setTour] = useState(false);
+  /** Whether the cat's bubble on Today, which opens the chat, is in sight. */
+  const [bubble, setBubble] = useState(true);
   const [news, setNews] = useState(() => !newsSeen());
   const [guide, setGuide] = useState(() => canInstall() && !installSeen());
   const [choice, setChoice] = useState(loadOutfitChoice);
@@ -147,11 +151,11 @@ export function App() {
   };
   const addMoney = () => openWallet();
   const pay = (bill: Reserve) => show({ kind: "expense", bill });
-  const seeSection = (section: MoneySection) => {
+  const seeBills = () => {
     go("money");
     // The tab is hidden until the next drawing, so there is nothing to scroll to before that.
     requestAnimationFrame(() =>
-      document.getElementById(section)?.scrollIntoView(),
+      document.getElementById("bills")?.scrollIntoView(),
     );
   };
   const close = () => setOpen(false);
@@ -177,11 +181,6 @@ export function App() {
     markNewsSeen();
     setNews(false);
   };
-  const endTour = () => {
-    markTourSeen();
-    setTour(false);
-    endNews(); // to someone who just had the tour, everything is new
-  };
 
   if (!data) return null;
   // Before the nickname, so that nobody starts their records in Safari and has to move them.
@@ -195,14 +194,18 @@ export function App() {
         }}
       />
     );
-  if (!data.nickname) return <NicknameScreen />;
-  const isNew =
-    !seen &&
-    !data.plan &&
-    data.incomes.length === 0 &&
-    data.expenses.length === 0;
+  if (!data.nickname)
+    return hasRecords(data) ? (
+      <NicknameScreen />
+    ) : (
+      // To someone who just started, everything is new.
+      <Start data={data} today={today} onBegin={endNews} />
+    );
   // Money comes first: with none added yet there is nothing to log against.
   const canChat = firstDay(data) !== null;
+  const openChat = canChat
+    ? () => show({ kind: "chat", opened: true })
+    : undefined;
   const goal =
     form.kind === "goal" && data.plan?.goals?.find((g) => g.id === form.id);
   const dueBill =
@@ -212,14 +215,20 @@ export function App() {
   return (
     <CategoriesContext value={data.categories}>
       <OutfitContext value={wearing}>
-        <div
-          className={`mx-auto min-h-dvh max-w-md pt-[calc(env(safe-area-inset-top)+20px)] ${canChat ? "pb-[calc(env(safe-area-inset-bottom)+164px)]" : "pb-[calc(env(safe-area-inset-bottom)+108px)]"}`}
-        >
-          <TopBar
-            streak={tab === "today" ? days : 0}
-            onStreak={() => openSettings(true)}
-            onSettings={() => openSettings(false)}
-          />
+        <div className="mx-auto min-h-dvh max-w-md pt-[calc(env(safe-area-inset-top)+20px)] pb-[calc(env(safe-area-inset-bottom)+132px)]">
+          {tab !== "today" && (
+            <header
+              className={`flex min-h-11 items-center justify-between pl-5 ${canChat ? "pr-[78px]" : "pr-2.5"}`}
+            >
+              <h1 className="text-[28px] font-bold">
+                {TABS.find(({ id }) => id === tab)!.label}
+              </h1>
+              <TopButtons onSettings={() => openSettings(false)} />
+            </header>
+          )}
+          {openChat && (tab !== "today" || !bubble) && (
+            <ChatFace onChat={openChat} />
+          )}
           <main className="relative overflow-x-clip">
             {tab !== "money" && (
               <div key={tab} data-page className={slide}>
@@ -230,9 +239,12 @@ export function App() {
                     onEdit={edit}
                     onAddMoney={addMoney}
                     onPay={pay}
-                    onSection={seeSection}
-                    onMove={() => show({ kind: "transfer" })}
-                    onBreakdown={() => go("dashboard")}
+                    onBills={seeBills}
+                    shown={!settings && !tour}
+                    streak={days}
+                    onChat={openChat}
+                    onBubble={setBubble}
+                    onSettings={() => openSettings(false)}
                     badges={badges}
                     onBadges={() => openSettings(true)}
                     onWear={wear}
@@ -277,9 +289,6 @@ export function App() {
             tab={tab}
             onTab={go}
             onAdd={() => show({ kind: "expense" })}
-            onChat={
-              canChat ? () => show({ kind: "chat", opened: true }) : undefined
-            }
           />
 
           <Sheet
@@ -389,21 +398,24 @@ export function App() {
             onWear={wear}
             onClose={() => setSettings(false)}
             // The chat is about the old records, and its Undo must not put any of them into the new ones.
-            onImported={() => setChat([])}
+            onImported={() => {
+              setChat([]);
+              forgetDays();
+            }}
             onTour={() => {
               setSettings(false);
               setTour(true);
             }}
           />
           <Tour
-            open={tour ?? isNew}
-            onClose={endTour}
+            open={tour}
+            onClose={() => setTour(false)}
             onStart={() => {
-              endTour();
+              setTour(false);
               addMoney();
             }}
           />
-          <WhatsNew open={news && !(tour ?? isNew)} onClose={endNews} />
+          <WhatsNew open={news && !tour} onClose={endNews} />
         </div>
       </OutfitContext>
     </CategoriesContext>

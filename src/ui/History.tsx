@@ -76,7 +76,6 @@ export function History({
 
   return (
     <div className="px-4">
-      <h1 className="px-1 text-[28px] font-bold">History</h1>
       {expenses.length > 0 && (
         <div className="mt-3 grid grid-cols-3 gap-2">
           <label className="relative col-span-3">

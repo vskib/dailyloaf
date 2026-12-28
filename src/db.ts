@@ -310,6 +310,22 @@ export const addIncome = (
     return income.id;
   });
 
+/** A new user's first answers. All of them or none, so trying again never adds the money twice. */
+export const startUp = ({
+  income,
+  until,
+  nickname,
+}: {
+  income: IncomeFields;
+  until: string;
+  nickname: string;
+}): Promise<void> =>
+  db.transaction("rw", db.incomes, db.settings, async () => {
+    await addIncome(income);
+    await setPlan({ until });
+    await setNickname(nickname);
+  });
+
 export const updateExpense = (
   id: string,
   fields: ExpenseFields,

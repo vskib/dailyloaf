@@ -98,8 +98,7 @@ export function MoneyScreen({
   const tip = shown ? moneySays(data, today) : null;
 
   return (
-    <div className="space-y-4 px-4">
-      <h1 className="px-1 text-[28px] font-bold">Money</h1>
+    <div className="space-y-4 px-4 pt-3">
       {tip && <Guide tip={tip} />}
 
       <Wallets

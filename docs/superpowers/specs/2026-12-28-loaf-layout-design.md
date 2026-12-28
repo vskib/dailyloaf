@@ -9,10 +9,10 @@ can judge that.
 
 ## Approaches
 
-| Way | Trade-off |
-| --- | --- |
-| **A whole new home screen and bar (picked by the user)** | The most work, but the app gets a look of its own |
-| Only the new bar and chat | Quicker, but the home screen would still look like Tarsi's |
+| Way                                                      | Trade-off                                                  |
+| -------------------------------------------------------- | ---------------------------------------------------------- |
+| **A whole new home screen and bar (picked by the user)** | The most work, but the app gets a look of its own          |
+| Only the new bar and chat                                | Quicker, but the home screen would still look like Tarsi's |
 
 ## The bar, on every tab
 
@@ -34,12 +34,25 @@ can judge that.
 
 ## What moves
 
-| Now on Today | Goes to |
-| --- | --- |
-| Round shortcuts | Money, which has all of them. "Move money" and "Add money" are at its top |
-| Spending ring, money in and out | Insights, the new name of Dashboard |
-| Chat button above the bar | The bubble, and the cat's face at the top |
-| Settings and the streak in glass circles | The orange top, without circles. On other tabs, beside the title |
+| Now on Today                             | Goes to                                                                   |
+| ---------------------------------------- | ------------------------------------------------------------------------- |
+| Round shortcuts                          | Money, which has all of them. "Move money" and "Add money" are at its top |
+| Spending ring, money in and out          | Insights, the new name of Dashboard                                       |
+| Chat button above the bar                | The bubble, and the cat's face at the top                                 |
+| Settings and the streak in glass circles | The orange top, without circles. On other tabs, beside the title          |
+
+## What makes people want it (approved together with the layout)
+
+1. **A 10-second start** instead of the nickname and the 9-page tour. The cat asks how much there is and how long it should last, shows the loaf
+   being sliced with the amount for each day, then asks for a nickname. "Not yet" skips to the nickname. The tour stays in Settings. The money
+   counts as cash and can be moved later. All of it is saved together or not at all.
+2. **A daily moment.** Logging an expense takes a bite out of today's slice. The day after a day with something logged and money left, the cat
+   cheers and Today shows how much was left. That is the amount Today last showed, kept on the phone, never worked out again from a plan that
+   may have changed.
+3. **A picture to share,** from Streak badges and from a new badge: the chosen cat in its outfit, the days in a row and the app's address. It says
+   "days in a row", because that is what a streak counts. It never has an amount.
+
+Left out on purpose: countdowns, guilt and nagging.
 
 ## Look
 
@@ -49,7 +62,7 @@ can judge that.
 
 ## Checks
 
-- Unit tests: how many slices, how much of today's is left, overspent, the last day, no end date.
+- Unit tests: the first answers saved together, the leftover slice and when there is none, how many slices, how much of today's is left, overspent, the last day, no end date.
 - Browser checks: folding and coming back, the + in both states, the chat from the bubble and from the face, every moved feature in its new
   place, 320px to 440px, light and dark, reduced motion and a keyboard. The checks that name the old places are rewritten, not removed.
 

@@ -5,7 +5,7 @@ import logo from "../../scripts/logo.svg?raw";
 import { useCat } from "./cat";
 import { loadNews } from "./news";
 import { NewsList } from "./NewsList";
-import { opened } from "./opening";
+import { opened, started } from "./opening";
 import { openingArt } from "./openingArt";
 import { useToast } from "./Toast";
 import { isPutAway, readLater, saveLater, UpdateContext } from "./update";
@@ -41,7 +41,10 @@ export function UpdatePopup({ children }: { children: ReactNode }) {
     updateServiceWorker,
   } = useRegisterSW({
     // It shows only briefly, so not while the opening animation covers it.
-    onOfflineReady: () => void opened.then(() => toast("Ready to use offline")),
+    onOfflineReady: () =>
+      void Promise.all([opened, started]).then(() =>
+        toast("Ready to use offline"),
+      ),
     onRegisteredSW: (_, registered) => {
       registration.current = registered;
       // `ready` is already true when an even newer version replaces the one that waits.

@@ -13,6 +13,13 @@ const ready = new Promise<void>((done) => {
 /** Call when the first screen is drawn, whichever it is: the app, the nickname, the lock or an error. */
 export const appReady = () => markReady();
 
+let markStarted = () => {};
+/** Settles once there is a nickname, so that a message does not cover the first questions. */
+export const started = new Promise<void>((done) => {
+  markStarted = done;
+});
+export const appStarted = () => markStarted();
+
 async function play(splash: HTMLElement) {
   const tapped = new Promise<void>((done) => {
     splash.addEventListener("click", () => done());

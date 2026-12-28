@@ -22,6 +22,11 @@
   /* Behind white icons. */
   --c-tile: #3a3a3a;
   --c-lock: #9b9b9b;
+  /* The bar at the bottom, which is dark in both themes, and the bread. */
+  --c-bar: #23212a;
+  --c-crust: #c9762a;
+  --c-crumb: #ffe3b5;
+  --c-eaten: #e6e2dc;
   --c-glass: rgb(255 255 255 / 0.66);
   --glass-blur: blur(5px) saturate(1.6);
   --c-glass-line: rgb(255 255 255 / 0.85);
@@ -44,6 +49,10 @@
   --c-good: #c6dc52;
   --c-tile: #4d4d4d;
   --c-lock: #505050;
+  --c-bar: #34313d;
+  --c-crust: #b56620;
+  --c-crumb: #f3d09a;
+  --c-eaten: #333038;
   --c-glass: rgb(36 36 36 / 0.6);
   /* Dimmed too, so white amounts behind an icon do not hide it. */
   --glass-blur: blur(5px) saturate(1.6) brightness(0.85);
@@ -66,6 +75,7 @@
   --color-bad-tint: var(--c-bad-tint);
   --color-good: var(--c-good);
   --color-tile: var(--c-tile);
+  --color-bar: var(--c-bar);
   --color-collar: #f47a14;
   --color-collar-ink: #2a1408;
   --font-sans: "Figtree Variable", system-ui, sans-serif;

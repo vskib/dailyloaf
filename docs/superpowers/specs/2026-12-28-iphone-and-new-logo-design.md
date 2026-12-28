@@ -9,11 +9,11 @@
 
 ## Approaches
 
-| Way | Trade-off |
-| --- | --- |
-| Icon only | Smallest, but the opening would show a different logo than the icon just tapped |
-| **Icon and opening (picked by the user)** | They match. The opening always shows this cat, not the chosen one |
-| Everywhere | Most consistent, but the update message loses its peeking cat, and this cat has no face |
+| Way                                       | Trade-off                                                                               |
+| ----------------------------------------- | --------------------------------------------------------------------------------------- |
+| Icon only                                 | Smallest, but the opening would show a different logo than the icon just tapped         |
+| **Icon and opening (picked by the user)** | They match. The opening always shows this cat, not the chosen one                       |
+| Everywhere                                | Most consistent, but the update message loses its peeking cat, and this cat has no face |
 
 For other devices the user picked "design for iPhone, but don't block others" over a page that turns them away.
 

@@ -2,13 +2,17 @@ import { motion } from "motion/react";
 import { useEffect, useState, type FormEvent } from "react";
 import { validateNickname } from "../core/forms";
 import { setNickname } from "../db";
+import { Ask, primary, quiet } from "./Ask";
 import { useCat } from "./cat";
-import { Mascot } from "./Mascot";
 import { Card } from "./Section";
 import { useOnce } from "./useOnce";
 
 /** The nickname box's text and error, and saving it. `done` is what to say after a save, if anything. */
-function useNickname(saved: string, done?: (name: string) => string) {
+function useNickname(
+  saved: string,
+  done?: (name: string) => string,
+  save: (name: string) => Promise<unknown> = setNickname,
+) {
   const [text, setText] = useState(saved);
   const [error, setError] = useState<string>();
   const once = useOnce();
@@ -23,7 +27,7 @@ function useNickname(saved: string, done?: (name: string) => string) {
     setError(result.ok ? undefined : result.errors.nickname);
     if (!result.ok) return;
     setText(result.value);
-    void once(() => setNickname(result.value), done?.(result.value));
+    void once(() => save(result.value), done?.(result.value));
   };
   const box = {
     value: text,
@@ -48,64 +52,51 @@ function useNickname(saved: string, done?: (name: string) => string) {
   return { submit, box, problem };
 }
 
-/** Shown before anything else until there is a nickname. */
-export function NicknameScreen() {
-  const { submit, box, problem } = useNickname("");
+/** Asks for the nickname, last of all, and until there is one. */
+export function NicknameScreen({
+  save,
+  onBack,
+}: {
+  /** Saves more than the nickname, when there were questions before it. */
+  save?: (name: string) => Promise<unknown>;
+  onBack?: () => void;
+}) {
+  const { submit, box, problem } = useNickname("", undefined, save);
   const cat = useCat();
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col pt-[calc(env(safe-area-inset-top)+24px)] pb-[calc(env(safe-area-inset-bottom)+16px)]">
-      <div className="relative flex h-44 shrink-0 items-end justify-center">
-        <div className="absolute inset-x-0 bottom-0 h-28 bg-collar" />
-        <motion.div
-          initial={{ y: 160 }}
-          animate={{ y: [160, -18, 0] }}
-          transition={{ duration: 0.7, ease: "easeOut" }}
-          className="relative"
-        >
-          <Mascot
-            pose="wave"
-            className="mb-1 w-40 [&_svg]:block [&_svg]:overflow-visible"
-          />
-        </motion.div>
-      </div>
-      <form onSubmit={submit} noValidate className="flex flex-1 flex-col px-4">
-        <div className="relative mt-5 rounded-[26px] bg-card px-5 py-4 text-center shadow-soft">
-          <span
-            aria-hidden
-            className="absolute -top-1.5 left-1/2 size-4 -translate-x-1/2 rotate-45 rounded-[3px] bg-card"
-          />
-          <h1 className="text-2xl leading-tight font-bold">
-            Hi, I'm {cat.name}!
-          </h1>
-          <label
-            htmlFor="nickname"
-            className="mt-1.5 block leading-snug text-soft"
+    <Ask
+      question={`I'm ${cat.name}. And you?`}
+      note="Your nickname stays on this phone and in your backups."
+      moved={Boolean(onBack)}
+    >
+      <form onSubmit={submit} noValidate className="flex flex-1 flex-col">
+        <label htmlFor="nickname" className="font-semibold">
+          What should I call you?
+        </label>
+        <input
+          id="nickname"
+          placeholder="Your nickname"
+          className="field mt-2 w-full !bg-card shadow-card"
+          {...box}
+        />
+        {problem}
+        <p className="mt-2 text-sm text-soft">You can change it in Settings.</p>
+        <div className="mt-auto pt-6">
+          <motion.button
+            type="submit"
+            whileTap={{ scale: 0.96 }}
+            className={primary}
           >
-            What should I call you?
-          </label>
+            That's me
+          </motion.button>
+          {onBack && (
+            <button type="button" onClick={onBack} className={`mt-1 ${quiet}`}>
+              Back
+            </button>
+          )}
         </div>
-        <div className="mt-4 mb-6">
-          <input
-            id="nickname"
-            placeholder="Your nickname"
-            className="field w-full !bg-card shadow-soft"
-            {...box}
-          />
-          {problem}
-          <p className="mt-2 px-1 text-sm text-soft">
-            It stays on this phone and in your backups. You can change it in
-            Settings.
-          </p>
-        </div>
-        <motion.button
-          type="submit"
-          whileTap={{ scale: 0.96 }}
-          className="mt-auto h-14 w-full shrink-0 rounded-full bg-collar font-display text-lg font-bold text-collar-ink"
-        >
-          That's me
-        </motion.button>
       </form>
-    </main>
+    </Ask>
   );
 }
 

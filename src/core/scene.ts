@@ -7,13 +7,13 @@ export function nextScene(now: {
   opening: boolean;
   /** The cat had its stretch this morning. */
   stretched: boolean;
-  /** A badge was earned today, and not cheered for yet. */
-  newBadge: boolean;
+  /** There is something to cheer for today, like a badge, and it was not done yet. */
+  party: boolean;
   worried: boolean;
   /** The phone asks for less motion. */
   calm: boolean;
 }): Scene | null {
-  if (now.newBadge && !now.worried) return "cheer";
+  if (now.party && !now.worried) return "cheer";
   if (now.calm) return null;
   if (now.hour >= 5 && now.hour < 12 && !now.stretched && !now.worried)
     return "stretch";

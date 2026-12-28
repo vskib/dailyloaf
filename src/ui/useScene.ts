@@ -7,8 +7,8 @@ import { useClock } from "./useToday";
 
 /** The day of the last morning stretch. */
 const KEY = "yuki-stretched";
-/** How far off the screen the cat starts, and how long the walk takes at the speed its feet move. */
-export const WALK = { from: -170, seconds: 2.6 };
+/** How far off the right of the screen the cat starts, and how long the walk takes at the speed its feet move. */
+export const WALK = { from: 190, seconds: 2.6 };
 /** Each one ends where the drawing is at rest: a walk when it arrives, two leaps, one stretch. */
 const LASTS: Record<Scene, number> = {
   walk: WALK.seconds * 1000,
@@ -19,7 +19,7 @@ const LASTS: Record<Scene, number> = {
 // Today is drawn again after every other tab, so these last until the app closes.
 let arrived = false;
 let stretchedOn: string | null = null;
-const cheered = new Set<number>();
+const cheered = new Set<number | string>();
 
 function stretchDay(): string | null {
   try {
@@ -38,8 +38,8 @@ function noteStretch(day: string) {
 }
 const lateNow = (now: Date) => (isLate(now) ? "late" : "");
 
-/** The cat's position on Today, or nothing when it just sits. `badge` is the one earned today, if any. */
-export function useScene(badge: number | undefined, worried: boolean) {
+/** The cat's position on Today, or nothing when it just sits. `party` names what there is to cheer for today, if anything. */
+export function useScene(party: number | string | undefined, worried: boolean) {
   const calm = useReducedMotion() ?? false;
   const late = useClock(lateNow) !== "";
   // Out of sight until the opening animation is over.
@@ -57,12 +57,12 @@ export function useScene(badge: number | undefined, worried: boolean) {
         hour: now.getHours(),
         opening: !arrived,
         stretched: stretchDay() === today,
-        newBadge: badge !== undefined && !cheered.has(badge),
+        party: party !== undefined && !cheered.has(party),
         worried,
         calm,
       });
       arrived = true;
-      if (next === "cheer") cheered.add(badge!);
+      if (next === "cheer") cheered.add(party!);
       if (next === "stretch") noteStretch(today);
       setScene((was) => next ?? (was === "waiting" ? null : was));
     };
@@ -73,7 +73,7 @@ export function useScene(badge: number | undefined, worried: boolean) {
       gone = true;
       document.removeEventListener("visibilitychange", start);
     };
-  }, [badge, worried, calm]);
+  }, [party, worried, calm]);
 
   useEffect(() => {
     if (!scene || scene === "waiting") return;

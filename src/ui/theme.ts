@@ -21,7 +21,10 @@ function load(): ThemeChoice {
 let current: ThemeChoice = "system";
 export const themeChoice = () => current;
 
+/** The color at the top of the app, the same as --color-collar. */
+export const ORANGE = "#f47a14";
 let barIsOurs = false;
+let top: string | null = null;
 
 function apply() {
   const dark = isDark(
@@ -34,8 +37,14 @@ function apply() {
   document
     .querySelectorAll('meta[name="theme-color"]')
     .forEach((meta) =>
-      meta.setAttribute("content", dark ? "#0d0d0d" : "#f7f7f7"),
+      meta.setAttribute("content", top ?? (dark ? "#0d0d0d" : "#f7f7f7")),
     );
+}
+
+/** Gives the status bar the color of the top of a page, or the page's own again with null. */
+export function colorTop(color: string | null) {
+  top = color;
+  apply();
 }
 
 export function chooseTheme(choice: ThemeChoice) {

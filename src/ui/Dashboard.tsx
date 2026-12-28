@@ -17,6 +17,7 @@ import { Guide } from "./Guide";
 import { WaitingIcon } from "./icons";
 import { Mascot } from "./Mascot";
 import { PopIcon } from "./PopIcon";
+import { Ring, ringColor } from "./Ring";
 import { WalletBadge } from "./wallets";
 
 const RANGES = [7, 30];
@@ -48,8 +49,7 @@ export function Dashboard({ data, today, onWallet }: Props) {
   const change = report.total - report.previousTotal;
 
   return (
-    <div className="space-y-4 px-4">
-      <h1 className="px-1 text-[28px] font-bold">Dashboard</h1>
+    <div className="space-y-4 px-4 pt-3">
       {tip && <Guide tip={tip} />}
 
       <section className="rounded-[20px] bg-card shadow-card p-5">
@@ -124,10 +124,13 @@ export function Dashboard({ data, today, onWallet }: Props) {
           </div>
         ) : (
           <>
-            <p className="mt-3 font-display text-4xl font-bold">
-              {formatMoney(report.total)}
-            </p>
-            <p className="text-soft">
+            <div className="mt-3 flex items-center justify-between gap-4">
+              <p className="min-w-0 font-display text-4xl font-bold break-words">
+                {formatMoney(report.total)}
+              </p>
+              <Ring categories={report.categories} />
+            </div>
+            <p className="mt-1 text-soft">
               About {formatMoney(report.average)} a day.{" "}
               {report.hasPrevious &&
                 (change === 0
@@ -148,6 +151,11 @@ export function Dashboard({ data, today, onWallet }: Props) {
                     {/* A huge amount moves under the name instead of widening the page. */}
                     <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
                       <span className="font-semibold">
+                        <span
+                          aria-hidden
+                          data-color
+                          className={`mr-1.5 inline-block size-2.5 rounded-full ${ringColor(category)}`}
+                        />
                         {category}{" "}
                         <span className="text-sm font-normal text-soft">
                           {percent}%

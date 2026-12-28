@@ -28,6 +28,7 @@ import {
   replaceAll,
   setBillDue,
   setNickname,
+  startUp,
   setPlan,
   takeBack,
   updateCategory,
@@ -81,6 +82,22 @@ it("adding money never sets or changes the last day", async () => {
   expect(await getSnapshot()).toMatchObject({
     plan: { until: "2026-01-14" },
     incomes: [{ amount: 50000 }, { amount: 50000 }],
+  });
+});
+it("saves a new user's first answers together, or none of them", async () => {
+  await expect(
+    startUp({
+      income: money,
+      until: "2026-01-14",
+      nickname: (() => "not text") as unknown as string, // cannot be stored
+    }),
+  ).rejects.toThrow();
+  expect(await getSnapshot()).toMatchObject({ plan: null, incomes: [] });
+  await startUp({ income: money, until: "2026-01-14", nickname: "Kai" });
+  expect(await getSnapshot()).toMatchObject({
+    nickname: "Kai",
+    plan: { until: "2026-01-14" },
+    incomes: [{ amount: 50000 }],
   });
 });
 it("says so when the record being edited is gone", async () => {

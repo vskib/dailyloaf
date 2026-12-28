@@ -5,6 +5,7 @@ import { badgeArt } from "./badgeArt";
 import { useCat } from "./cat";
 import { BadgeIcon } from "./icons";
 import { OutfitContext } from "./outfit";
+import { ShareStreak } from "./ShareStreak";
 
 const plural = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
 
@@ -96,6 +97,11 @@ export function StreakBadges({ badges, best, current, onWear }: Props) {
         {earned > 0 && ` Tap a badge you've earned to change ${name}'s outfit.`}
       </p>
       <p className="text-sm text-soft">Everyday outfits are in Mascot.</p>
+      {current > 1 && (
+        <div className="mt-3">
+          <ShareStreak days={current} />
+        </div>
+      )}
     </section>
   );
 }
@@ -103,10 +109,12 @@ export function StreakBadges({ badges, best, current, onWear }: Props) {
 /** On Today, only on the day a badge is first earned. */
 export function NewBadge({
   badge,
+  streak,
   onSee,
   onWear,
 }: {
   badge: Badge;
+  streak: number;
   onSee: () => void;
   onWear: (outfit: Outfit) => void;
 }) {
@@ -151,6 +159,7 @@ export function NewBadge({
           >
             <BadgeIcon size={18} /> See badges
           </button>
+          {streak > 1 && <ShareStreak days={streak} />}
         </div>
       </div>
     </motion.section>

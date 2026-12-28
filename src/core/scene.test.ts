@@ -5,7 +5,7 @@ const now = {
   hour: 14,
   opening: false,
   stretched: false,
-  newBadge: false,
+  party: false,
   worried: false,
   calm: false,
 };
@@ -25,19 +25,19 @@ describe("nextScene", () => {
     expect(nextScene({ ...again, opening: true })).toBe("walk");
   });
   it("cheers for a new badge before anything else", () => {
-    expect(nextScene({ ...now, hour: 8, opening: true, newBadge: true })).toBe(
+    expect(nextScene({ ...now, hour: 8, opening: true, party: true })).toBe(
       "cheer",
     );
   });
   it("only walks in when the budget is in trouble", () => {
-    const worried = { ...now, hour: 8, newBadge: true, worried: true };
+    const worried = { ...now, hour: 8, party: true, worried: true };
     expect(nextScene(worried)).toBeNull();
     expect(nextScene({ ...worried, opening: true })).toBe("walk");
   });
   it("neither walks nor stretches when the phone asks for less motion", () => {
     const calm = { ...now, hour: 8, opening: true, calm: true };
     expect(nextScene(calm)).toBeNull();
-    expect(nextScene({ ...calm, newBadge: true })).toBe("cheer");
+    expect(nextScene({ ...calm, party: true })).toBe("cheer");
   });
 });
 

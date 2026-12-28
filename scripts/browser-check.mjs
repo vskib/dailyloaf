@@ -145,9 +145,8 @@ async function open(
   });
   if (!firstOpen)
     await context.addInitScript(() => {
-      localStorage.setItem("yuki-tour-seen", "1");
       localStorage.setItem("yuki-news-seen", "1");
-    }); // they would cover the app
+    }); // it would cover the app
   if (!date) await context.addInitScript(moveClock, TO_NOON);
   // Most of the dated checks start in the morning, when the cat would stretch first.
   if (date && !stretches)
@@ -201,7 +200,19 @@ async function reopen(page) {
   await openingOver(page);
 }
 
-async function giveNickname(page, nickname) {
+/** The first questions, for someone without money yet. With `money`, those are answered too, and it lasts 7 days. */
+async function giveNickname(page, nickname, money) {
+  const later = page.getByRole("button", { name: "I don't have any yet" });
+  const name = page.getByLabel("What should I call you?");
+  await later.or(name).waitFor();
+  if (money) {
+    await page.getByLabel("Amount in pesos").fill(money);
+    await page.getByRole("button", { name: "Next" }).click();
+    await page
+      .getByRole("heading", { name: "How long should it last?" })
+      .waitFor();
+    await page.getByRole("button", { name: "Next" }).click();
+  } else if (await later.count()) await later.click();
   await page.getByLabel("What should I call you?").fill(nickname);
   await page.getByRole("button", { name: "That's me" }).click();
 }
@@ -220,7 +231,7 @@ const closeSettings = async (page) => {
   await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
   await page.getByRole("dialog").waitFor({ state: "detached" });
 };
-/** The tabs shrink to one button while reading down a page. The page reacts to a scroll a moment later, so this looks until
+/** The tabs fold into the add button while reading down a page. The page reacts to a scroll a moment later, so this looks until
  *  they have stayed for a while. */
 const showTabs = async (page) => {
   const small = page.getByRole("button", { name: "Show the tabs" });
@@ -234,7 +245,7 @@ const showTabs = async (page) => {
         ),
     );
     if (await small.count()) {
-      await small.click();
+      await small.press("Enter"); // only a keyboard or a screen reader finds it
       calm = -1;
     }
   }
@@ -1083,7 +1094,7 @@ const scenarios = {
       height: 640,
       colorScheme: "dark",
     });
-    for (const name of ["Dashboard", "History", "Money", "Today"]) {
+    for (const name of ["Insights", "History", "Money", "Today"]) {
       await tab(page, name);
       await settings(page);
       assert.ok(await fitsAcross(page), "Settings scrolls sideways at 320px");
@@ -1432,7 +1443,7 @@ const scenarios = {
     await looks(DARK, "dark", "follows a dark phone at first");
     // The cat sleeps on the empty pages, straight on the page color.
     const sleeping = async (stroke, when) => {
-      for (const name of ["Dashboard", "History"]) {
+      for (const name of ["Insights", "History"]) {
         await tab(page, name);
         const strokes = await page
           .locator("main .p-sleep .yk-z path")
@@ -1533,7 +1544,7 @@ const scenarios = {
     // Nothing earned, and an expense dated tomorrow does not help.
     await load(page, plan, days("2026-01-12", 3));
     assert.equal(await news.count(), 0);
-    await tab(page, "Dashboard");
+    await tab(page, "Insights");
     assert.equal(
       await card.count(),
       0,
@@ -2275,7 +2286,7 @@ const scenarios = {
     await say("how much did I spend today");
     await log.getByText("You spent ₱246.00 today.").waitFor();
     await page.getByRole("button", { name: "Close" }).click();
-    for (const name of ["Dashboard", "History", "Money"]) {
+    for (const name of ["Insights", "History", "Money"]) {
       await tab(page, name);
       await page.getByRole("button", { name: /Tell Yuki/ }).waitFor();
     }
@@ -2677,12 +2688,12 @@ const scenarios = {
           height,
         });
         const tip = page.getByLabel("Yuki's tip");
-        await tab(page, "Dashboard");
+        await tab(page, "Insights");
         await page.locator("main .p-sleep").waitFor();
         assert.equal(await tip.count(), 0, "no tip without records");
 
         await load(page, plan, []);
-        await tab(page, "Dashboard");
+        await tab(page, "Insights");
         await tip.getByText("Log what you buy").waitFor();
         assert.equal(await page.locator("main .yk").count(), 1, "one Yuki");
         await load(
@@ -2704,7 +2715,7 @@ const scenarios = {
           ],
         );
         for (const [name, text] of [
-          ["Dashboard", "Let's slow down"],
+          ["Insights", "Let's slow down"],
           ["Money", "due tomorrow"],
         ]) {
           await tab(page, name);
@@ -2742,7 +2753,7 @@ const scenarios = {
         await tip.waitFor({ state: "detached" });
 
         await load(page, plan, [expense("a", "2026-01-05", 2600)]);
-        for (const name of ["Dashboard", "Money", "History"]) {
+        for (const name of ["Insights", "Money", "History"]) {
           await tab(page, name);
           await page.getByRole("heading", { name, exact: true }).waitFor();
           assert.equal(
@@ -3504,7 +3515,7 @@ const scenarios = {
     await tab(page, "Money");
     const sheet = page.getByRole("dialog");
     // The rows of the Dashboard still ask for the balance directly.
-    await tab(page, "Dashboard");
+    await tab(page, "Insights");
     await page.getByRole("button", { name: /^GCash/ }).click();
     await page.getByRole("dialog", { name: "How much is in GCash?" }).waitFor();
     await type(page, "850");
@@ -3626,7 +3637,7 @@ const scenarios = {
       };
       for (const [name, scroll] of [
         ...[0, 40, 80, 120, 700].map((y) => ["Money", y]),
-        ...[0, 200, 420].map((y) => ["Dashboard", y]),
+        ...[0, 200, 420].map((y) => ["Insights", y]),
         ...[0, 60, 260, 340, 420].map((y) => ["Today", y]),
       ]) {
         await tab(page, name);
@@ -3727,7 +3738,7 @@ const scenarios = {
       });
     for (const scheme of ["light", "dark"]) {
       await page.emulateMedia({ colorScheme: scheme });
-      for (const name of ["Today", "Dashboard", "History", "Money"]) {
+      for (const name of ["Today", "Insights", "History", "Money"]) {
         await tab(page, name);
         await page.waitForTimeout(400);
         assert.deepEqual(await colorful(), [], `${name} in ${scheme}`);
@@ -3890,7 +3901,7 @@ const scenarios = {
       await tab(page, "Today");
     }
     await spending.click();
-    await page.getByRole("heading", { name: "Dashboard" }).waitFor();
+    await page.getByRole("heading", { name: "Insights" }).waitFor();
     await tab(page, "Today");
 
     await page.emulateMedia({ colorScheme: "dark" });
@@ -4132,7 +4143,7 @@ const scenarios = {
     });
     await replaceRecords(page);
     await closeSettings(page);
-    for (const name of ["Today", "Dashboard", "History"]) {
+    for (const name of ["Today", "Insights", "History"]) {
       await tab(page, name);
       assert.ok(await fitsAcross(page), `${name} scrolls sideways at 320px`);
     }
@@ -4237,7 +4248,7 @@ const scenarios = {
     await shot(page, "52-utang-held");
     await finishMoney(page, "");
     await main(page, "₱180.00");
-    await tab(page, "Dashboard");
+    await tab(page, "Insights");
     await page.getByRole("term").filter({ hasText: "Utang" }).waitFor();
     await page.waitForFunction(
       () => !document.querySelector(".z-\\[60\\] > div"),
@@ -4298,7 +4309,7 @@ const scenarios = {
     await page.getByRole("button", { name: /Utang: Ben/ }).waitFor();
 
     await page.setViewportSize({ width: 320, height: 640 });
-    for (const name of ["Today", "Dashboard", "Money"]) {
+    for (const name of ["Today", "Insights", "Money"]) {
       await tab(page, name);
       assert.ok(await fitsAcross(page), `${name} fits a small phone`);
     }
@@ -4324,7 +4335,7 @@ const scenarios = {
     await page.getByRole("button", { name: /^Jeep/ }).click();
     await page.getByRole("listitem").filter({ hasText: "Jeep" }).waitFor();
     await shot(page, "18-add-again");
-    await tab(page, "Dashboard");
+    await tab(page, "Insights");
     const fact = (name, value) =>
       page
         .locator("section")
@@ -4703,7 +4714,7 @@ const scenarios = {
     await button.waitFor();
     await page.waitForTimeout(700);
     assert.equal(await popup.count(), 0, "nor does opening the app again");
-    for (const name of ["Dashboard", "History", "Money", "Today"]) {
+    for (const name of ["Insights", "History", "Money", "Today"]) {
       await tab(page, name);
       const clear = await button.evaluate((e) => {
         const box = e.getBoundingClientRect();
@@ -5313,7 +5324,7 @@ const scenarios = {
     await highlight.evaluate((e) =>
       e.getAnimations().forEach((a) => a.finish()),
     );
-    for (const name of ["Money", "History", "Dashboard", "Today"]) {
+    for (const name of ["Money", "History", "Insights", "Today"]) {
       await tab(page, name);
       await page.waitForTimeout(500);
       const off =
@@ -5337,7 +5348,7 @@ const scenarios = {
     for (const [name, side] of [
       ["Money", 1],
       ["History", -1],
-      ["Dashboard", -1],
+      ["Insights", -1],
       ["History", 1],
     ]) {
       await page.evaluate(() => {
@@ -5428,8 +5439,8 @@ const scenarios = {
     await shot(page, "11-dark-today");
     await tab(page, "History");
     await fits("History");
-    await tab(page, "Dashboard");
-    await fits("Dashboard");
+    await tab(page, "Insights");
+    await fits("Insights");
     await shot(page, "23-dark-dashboard");
     await tab(page, "Money");
     await fits("Money");
