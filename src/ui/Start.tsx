@@ -54,7 +54,7 @@ export function Start({
         onBack={() => to(income ? "days" : "money")}
         save={
           income
-            ? (nickname) => startUp({ income, until, nickname })
+            ? (profile) => startUp({ income, until, ...profile })
             : undefined
         }
       />

@@ -10,6 +10,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: News[] = [
   {
+    id: "2026-12-29-profile-photo",
+    lines: [
+      "Add your photo in Settings, under Profile",
+      "The chat shows your photo and the cat's face",
+    ],
+  },
+  {
     id: "2026-12-29-three-days",
     lines: [
       "Insights waits 3 days to say if money will last",

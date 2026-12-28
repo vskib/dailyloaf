@@ -21,6 +21,7 @@ import {
   validateNickname,
 } from "./forms";
 import { isKept, isMoney } from "./money";
+import { isPhoto } from "./photo";
 import {
   FIRST_WALLETS,
   isAccountColor,
@@ -69,6 +70,7 @@ export const createBackup = (data: AppData, now: Date): string =>
       version: VERSION,
       exportedAt: now.toISOString(),
       nickname: data.nickname,
+      photo: data.photo,
       categories: data.categories,
       accounts: accountsToKeep(data),
       plan: data.plan,
@@ -422,12 +424,15 @@ export function parseBackup(text: string): BackupResult {
       ? null
       : validateNickname(typeof raw.nickname === "string" ? raw.nickname : "");
   if (name && !name.ok) errors.push("The nickname is not valid.");
+  const photo = isPhoto(raw.photo) ? raw.photo : undefined;
+  if (raw.photo !== undefined && !photo) errors.push("The photo is not valid.");
   return errors.length
     ? { ok: false, errors }
     : {
         ok: true,
         data: {
           ...(name?.ok && { nickname: name.value }),
+          ...(photo && { photo }),
           ...(categories && { categories }),
           ...(accounts && { accounts }),
           plan,
