@@ -3597,15 +3597,25 @@ const scenarios = {
                 );
               return 0.2126 * x + 0.7152 * y + 0.0722 * z;
             };
-            const back = light(
-              getComputedStyle(document.querySelector(on)).backgroundColor,
+            // Through glass there can be anything behind, from black to white.
+            const [r, g, b, a = 1] = getComputedStyle(
+              document.querySelector(on),
+            )
+              .backgroundColor.match(/[\d.]+/g)
+              .map(Number);
+            const backs = [0, 255].map((behind) =>
+              light([r, g, b].map((c) => c * a + behind * (1 - a)).join(" ")),
             );
-            const found = [...document.querySelectorAll(inside)].map((e) => {
-              const front = light(getComputedStyle(e).color);
-              return (
-                (Math.max(front, back) + 0.05) / (Math.min(front, back) + 0.05)
-              );
-            });
+            const found = [...document.querySelectorAll(inside)].flatMap(
+              (e) => {
+                const front = light(getComputedStyle(e).color);
+                return backs.map(
+                  (back) =>
+                    (Math.max(front, back) + 0.05) /
+                    (Math.min(front, back) + 0.05),
+                );
+              },
+            );
             return found.length ? Math.min(...found) : 0;
           },
           [inside, on],
@@ -3695,6 +3705,15 @@ const scenarios = {
     await load(page, plan, week);
     const button = page.getByRole("button", { name: "Share my streak" });
     assert.ok(await fitsAcross(page), "Today scrolls sideways at 320px");
+    const card = page.getByRole("region", { name: "New badge" });
+    const [inner, outer] = [
+      await button.boundingBox(),
+      await card.boundingBox(),
+    ];
+    assert.ok(
+      inner.x + inner.width <= outer.x + outer.width - 12,
+      "the button stays inside its card at 320px",
+    );
     await page.evaluate(() => {
       navigator.canShare = () => false;
     });
@@ -3857,7 +3876,7 @@ const scenarios = {
       Math.abs((await middle(add)) - 393 / 2) < 1,
       "plus is in the middle",
     );
-    assert.equal((await add.boundingBox()).y, y + 7, "and inside the bar");
+    assert.equal((await add.boundingBox()).y, y + 5, "and inside the bar");
     assert.deepEqual(
       await page.getByRole("navigation").getByRole("button").allInnerTexts(),
       ["Today", "History", "Insights", "Money"],

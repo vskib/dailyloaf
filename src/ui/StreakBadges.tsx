@@ -126,41 +126,43 @@ export function NewBadge({
       initial={{ scale: 0.9, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
       transition={{ type: "spring", stiffness: 380, damping: 20 }}
-      className="flex items-center gap-3 rounded-[20px] bg-card shadow-card p-4"
+      className="rounded-[20px] bg-card shadow-card p-4"
     >
-      <BadgeArt badge={badge} className="w-24 shrink-0" />
-      <div className="min-w-0">
-        <h2 className="text-lg leading-tight font-bold">
-          {badge.days} days in a row!
-        </h2>
-        <p role="status" className="mt-1 text-soft">
-          You earned the rare {badge.name} outfit.
-          {wearing && " I'm wearing it now."}
-        </p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {!wearing && (
-            <button
-              type="button"
-              onClick={() => {
-                onWear(badge.outfit);
-                // This button goes away, and a keyboard would lose its place.
-                see.current?.focus();
-              }}
-              className="h-11 rounded-full bg-fill px-4 font-display font-bold whitespace-nowrap text-on-fill"
-            >
-              Wear it
-            </button>
-          )}
-          <button
-            ref={see}
-            type="button"
-            onClick={onSee}
-            className="flex h-11 items-center gap-2 rounded-full bg-tint px-4 font-display font-bold whitespace-nowrap text-accent"
-          >
-            <BadgeIcon size={18} /> See badges
-          </button>
-          {streak > 1 && <ShareStreak days={streak} />}
+      <div className="flex items-center gap-3">
+        <BadgeArt badge={badge} className="w-24 shrink-0" />
+        <div className="min-w-0">
+          <h2 className="text-lg leading-tight font-bold">
+            {badge.days} days in a row!
+          </h2>
+          <p role="status" className="mt-1 text-soft">
+            You earned the rare {badge.name} outfit.
+            {wearing && " I'm wearing it now."}
+          </p>
         </div>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {!wearing && (
+          <button
+            type="button"
+            onClick={() => {
+              onWear(badge.outfit);
+              // This button goes away, and a keyboard would lose its place.
+              see.current?.focus();
+            }}
+            className="h-11 rounded-full bg-fill px-4 font-display font-bold whitespace-nowrap text-on-fill"
+          >
+            Wear it
+          </button>
+        )}
+        <button
+          ref={see}
+          type="button"
+          onClick={onSee}
+          className="flex h-11 items-center gap-2 rounded-full bg-tint px-4 font-display font-bold whitespace-nowrap text-accent"
+        >
+          <BadgeIcon size={18} /> See badges
+        </button>
+        {streak > 1 && <ShareStreak days={streak} />}
       </div>
     </motion.section>
   );

@@ -79,7 +79,7 @@ export function TabBar({
       <span
         data-pill
         aria-hidden
-        className={`absolute inset-0 rounded-[26px] bg-bar shadow-[0_10px_28px_rgb(0_0_0/0.2)] transition-[scale,opacity] ${EASE} ${small ? "scale-x-[0.18] scale-y-75 opacity-0" : ""}`}
+        className={`absolute inset-0 glass rounded-[26px] transition-[scale,opacity] ${EASE} ${small ? "scale-x-[0.18] scale-y-75 opacity-0" : ""}`}
       />
       <nav
         aria-label="Main"
@@ -95,7 +95,7 @@ export function TabBar({
               aria-current={on ? "page" : undefined}
               onClick={() => onTab(id)}
               style={small ? { translate: FOLD[i], scale: "0.3" } : undefined}
-              className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-[20px] text-xs leading-none font-semibold transition-[translate,scale,opacity,color] focus-visible:outline-white ${EASE} ${i === 2 ? "col-start-4" : ""} ${small ? "opacity-0" : "pointer-events-auto"} ${on ? "text-white" : "text-[#a6a6a6]"}`}
+              className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-[20px] text-xs leading-none font-semibold transition-[translate,scale,opacity,color] focus-visible:outline-white ${EASE} ${i === 2 ? "col-start-4" : ""} ${small ? "opacity-0" : "pointer-events-auto"} ${on ? "text-white" : "text-[#d2d2d2]"}`}
             >
               <PopIcon icon={icon} size={22} />
               {label}
@@ -110,12 +110,11 @@ export function TabBar({
         whileTap={{ scale: 0.88 }}
         transition={{ type: "spring", stiffness: 500, damping: 14 }}
         onClick={small ? showTabs : onAdd}
-        // The ring is the bar's color, so the button still stands out when the bar is folded away.
-        className={`pointer-events-auto absolute top-[7px] left-1/2 -ml-[26px] grid size-[52px] place-items-center rounded-full ring-[7px] ring-bar transition-colors duration-200 focus-visible:outline-white ${small ? "bg-bar text-white" : "bg-white text-black"}`}
+        className={`pointer-events-auto absolute top-[5px] left-1/2 -ml-[28px] grid size-[56px] place-items-center rounded-full focus-visible:outline-white ${small ? "glass text-white" : "bg-white text-black"}`}
       >
         <PopIcon
           icon={small ? PawIcon : AddIcon}
-          size={small ? 36 : 26}
+          size={small ? 34 : 27}
           pop={small}
         />
       </motion.button>
