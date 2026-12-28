@@ -11,7 +11,6 @@ import { PICTURES } from "./categories";
 import { Confirm } from "./Confirm";
 import { CloseIcon } from "./icons";
 import { PopIcon } from "./PopIcon";
-import { useBack } from "./useBack";
 import { useOnce } from "./useOnce";
 
 interface FormProps {
@@ -28,7 +27,6 @@ export function CategoryDialog({
   open,
   ...form
 }: FormProps & { open: boolean }) {
-  useBack(open, form.onClose);
   return (
     <Dialog.Root open={open} onOpenChange={(next) => !next && form.onClose()}>
       <Dialog.Portal>

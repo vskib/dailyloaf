@@ -37,10 +37,13 @@
 - Insights compare with the earlier stretch only when all of it was tracked.
 - Version 2 plans and backups keep their bills and savings; the old schedule is dropped.
 - Backups are rebuilt field by field, so unknown fields are dropped.
+- LYS is designed for iPhones and stays a web app. Other devices are not blocked, only not designed for. In an iPhone's browser it first
+  shows how to add it to the Home Screen (`InstallGuide.tsx`), before the nickname, because Safari and the installed app keep separate
+  records. Someone who already has records there is asked to export a backup first.
 - App updates ask before reloading. The app looks for one each time it is returned to, and every hour while open, because one on the
   home screen is rarely started again. The message sits on top of everything, the lock screen included. "Later" puts it away until the next day or an even newer version, and an orange button beside
   Settings brings it back on any tab.
-  It looks like the logo: Yuki peeks over the wallet, and the wallet's strap is the Update button, which says "Updating…" until the app reloads.
+  Yuki peeks over the wallet, and the wallet's strap is the Update button, which says "Updating…" until the app reloads.
   It waits for the opening animation.
 - The update message says what is new. It is drawn by the old version, which cannot know that, so it reads `news.json` from the app's site
   and shows what its own list does not have. Without a connection it shows no list. **Every update needs an entry in
@@ -48,7 +51,7 @@
 - Whoever used the app before that sees a "What's new" sheet once. Someone new does not.
 - Money sits in wallets (Cash, GCash, Maya, GoTyme, MariBank). Moving it never changes the budget; a move's fee is
   logged as an expense and is removed if the move is undone.
-- On the Money tab is one wallet, the orange one from the logo. Tapping it pops up a card for each wallet, and money goes into the card
+- On the Money tab is one wallet, the orange one from the update message. Tapping it pops up a card for each wallet, and money goes into the card
   that is tapped. Every "Add money" opens it. It is a full-screen dialog (`OpenWallet.tsx`) that starts where the closed one lies
   (`ClosedWallet.tsx`); how it looks and moves is in `wallet.css`. Money already added is changed in a form with small icons, and
   spending, moving money and utang use those too. The Dashboard keeps plain rows, because it is for reading.
@@ -67,8 +70,7 @@
   Undo in the chat has no time limit, because the message stays on the screen. So it first checks that the expense is still as the chat
   left it (`takeBack`), and otherwise leaves it alone. An import clears the chat, so nothing old can be put back into the new records.
 - A form closes when it is pulled down by its top (`useSwipeDown.ts`), and can be caught while it moves. Only the top pulls, so scrolling
-  and the keypad are left alone. An Android phone's back closes what is open, one thing at a time, through the browser's `CloseWatcher`
-  (`useBack.ts`). It was chosen over history entries, which get out of step when one form opens another. iPhones have no such button.
+  and the keypad are left alone.
 - Titles that need two lines are split evenly (`text-wrap: balance` on every heading).
 - Amounts under one another use digits of one width, so they line up. Large single amounts keep the normal digits, which look better.
 - Money put in a savings goal is held back like bills. Buying the goal logs the expense and removes the
@@ -139,7 +141,7 @@
 - Today opens with the date in small letters and a greeting by nickname and time of day. Yuki's bubble has only the budget message.
 - The date and the greeting get smaller when they are a little too wide for one line (`src/ui/FitText.tsx`). They wrap only when they
   would become too small to read.
-- The manifest's `theme_color` is the light page color, because Android also paints the bar with its own buttons in it. It is one
+- The manifest's `theme_color` is the light page color, because some phones paint their own bars in it. It is one
   fixed color, so it cannot follow the dark theme.
 - A nine-step tour led by Yuki opens on its own only when there are no records and it has not been seen.
   It can be replayed from Settings.
@@ -172,8 +174,8 @@ Open eyes follow a finger, and a tap is a pet.
 The parts are drawn as separate groups in `catArt.ts` and animated in `index.css`. Each mood is one short scene on one clock: wind up,
 act, settle, rest. What a paw holds uses the same keyframes and elbow as the arm, so it cannot come loose.
 The artwork is SVG in `src/ui/catArt.ts`, the clothes in `everydayOutfits.ts` and `rareOutfits.ts` and the badges in `badgeArt.ts`. An outfit works in every mood and position. What it needs to fit a cat that is not sitting is in `poseWear.ts`.
-The app icon is Luna, Yuki and Sumi peeking over an orange wallet, on cream. It is drawn in `scripts/icon.svg`, and `npm run icons` redraws every size of it.
-The logo inside the app is Yuki alone peeking over the wallet, on near-black. It is drawn in `scripts/logo.svg`.
-While the app opens, that logo comes to life, with the chosen cat in it (`openingCoats` in `openingArt.ts`): the wallet lands, two paws grab it and Yuki pops up. It takes about 2.9 seconds, plays only when
-the app is opened afresh, and a tap skips it. It is part of the page, so it shows before the app's code has loaded, and Yuki idles until there is a
+The app icon is a sitting cat whose tail makes the L of LYS, beside a coin, on orange. It is drawn in `scripts/icon.svg`, and `npm run icons` redraws every size of it.
+The update message has Yuki alone peeking over the wallet, drawn in `scripts/logo.svg`, in the coat of the chosen cat (`peekCoats` in `openingArt.ts`).
+While the app opens, the icon puts itself together on the same orange: the cat sits down, its tail sweeps out and the coin drops in. It takes about 2.3 seconds, plays only when
+the app is opened afresh, and a tap skips it. It is part of the page, so it shows before the app's code has loaded, and the cat idles until there is a
 screen to show. The phone's Face ID or fingerprint prompt waits for it, and reduced motion gets the still logo.

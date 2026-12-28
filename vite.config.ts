@@ -81,7 +81,7 @@ export default defineConfig({
         scope: ".",
         display: "standalone",
         orientation: "portrait",
-        // The page's own color, because Android also paints the bar with its buttons in it, below the app.
+        // The page's own color.
         theme_color: "#f7f7f7",
         background_color: "#f47a14", // the opening animation's, which comes next
         icons: [

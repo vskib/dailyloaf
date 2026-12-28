@@ -9,7 +9,6 @@ import { opened } from "./opening";
 import { openingArt } from "./openingArt";
 import { useToast } from "./Toast";
 import { isPutAway, readLater, saveLater, UpdateContext } from "./update";
-import { useBack } from "./useBack";
 import { useToday } from "./useToday";
 
 const HOUR_MS = 3_600_000;
@@ -121,7 +120,6 @@ export function UpdatePopup({ children }: { children: ReactNode }) {
     news !== null &&
     appShows &&
     (asked || !isPutAway(later, today, news));
-  useBack(offered, putAway);
 
   return (
     <UpdateContext value={offer}>

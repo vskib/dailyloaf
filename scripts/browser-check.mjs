@@ -471,22 +471,6 @@ const fakeView = () => {
 async function atWallet(server, name) {
   const { page, context } = await open(server, name, {
     date: "2026-01-05T09:00:00",
-    init: () => {
-      const open = [];
-      window.CloseWatcher = class {
-        constructor() {
-          open.push(this);
-        }
-        destroy() {
-          if (open.includes(this)) open.splice(open.indexOf(this), 1);
-        }
-      };
-      window.goBack = () => {
-        const last = open.pop();
-        last?.onclose?.(new Event("close"));
-        return Boolean(last);
-      };
-    },
   });
   // Its money is counted as cash.
   await load(page, plan, []);
@@ -1972,7 +1956,7 @@ const scenarios = {
       assert.ok(await fitsAcross(page), `Today scrolls sideways at ${width}px`);
     }
     await shot(page, "41-narrow-phone");
-    // Android colors the bar with its own buttons from the manifest, so it has to match the page.
+    // Some phones color their own bars from the manifest, so it has to match the page.
     const manifest = JSON.parse(
       await readFile(join("dist", "manifest.webmanifest"), "utf8"),
     );
@@ -3213,8 +3197,8 @@ const scenarios = {
     assert.equal(await typed(), "25");
     await sheet.getByRole("button", { name: "Fix balance" }).click();
     await titled("How much is in Maya?").waitFor();
-    // Back on a phone, and Escape, go one step at a time.
-    assert.ok(await page.evaluate(() => window.goBack()));
+    // Escape goes one step at a time.
+    await page.keyboard.press("Escape");
     await titled("Add money to Maya").waitFor();
     assert.equal(await typed(), "25");
     assert.equal(
@@ -3223,13 +3207,8 @@ const scenarios = {
     );
     await page.keyboard.press("Escape");
     await titled("Where does it go?").waitFor();
-    assert.ok(await page.evaluate(() => window.goBack()));
+    await page.keyboard.press("Escape");
     await gone();
-    assert.equal(
-      await page.evaluate(() => window.goBack()),
-      false,
-      "the wallet left nothing behind",
-    );
     await closed.click();
     await pickCard(page, "Maya");
     assert.equal(await typed(), "");
@@ -4545,61 +4524,43 @@ const scenarios = {
     await server.stop();
   },
 
-  /** Back on an Android phone closes one thing at a time. This browser has no such button, so what it calls is faked. */
-  async back() {
+  /** Escape closes one thing at a time, for whoever uses a keyboard. */
+  async escape() {
     const server = await serve();
-    const { page, context } = await open(server, "back", {
+    const { page, context } = await open(server, "escape", {
       date: "2026-01-05T09:00:00",
-      init: () => {
-        const open = [];
-        window.CloseWatcher = class {
-          constructor() {
-            open.push(this);
-          }
-          destroy() {
-            if (open.includes(this)) open.splice(open.indexOf(this), 1);
-          }
-        };
-        /** False when nothing is open, so the phone would leave the app. */
-        window.goBack = () => {
-          const last = open.pop();
-          last?.onclose?.(new Event("close"));
-          return Boolean(last);
-        };
-      },
     });
     await load(page, plan, [expense("a", "2026-01-05", 5000)]);
-    const back = () => page.evaluate(() => window.goBack());
+    const escape = () => page.keyboard.press("Escape");
     const dialog = (name) => page.getByRole("dialog", { name });
     const gone = (name) => dialog(name).waitFor({ state: "detached" });
-    assert.equal(await back(), false, "nothing is open");
 
     await page.getByRole("button", { name: "Add expense" }).click();
     await dialog("Add expense").waitFor();
     await page.getByRole("button", { name: "New category" }).click();
     await dialog("New category").waitFor();
-    assert.ok(await back());
+    await escape();
     await gone("New category");
-    await dialog("Add expense").waitFor();
-    assert.ok(await back());
+    assert.equal(await dialog("Add expense").count(), 1, "the form stays");
+    await escape();
     await gone("Add expense");
-    assert.equal(await back(), false, "the form left nothing behind");
 
     await settings(page, "Backup");
-    assert.ok(await back());
+    await escape();
     await dialog("Settings").waitFor();
     await openRow(page, "Credits");
-    assert.ok(await back());
+    await escape();
     await gone("Credits");
-    assert.ok(await back());
+    assert.equal(await dialog("Settings").count(), 1, "Settings stays");
+    await escape();
     await gone("Settings");
-    assert.equal(await back(), false, "Settings left nothing behind");
 
-    // Closed by its own button, a form also leaves nothing behind.
-    await page.getByRole("button", { name: "Add expense" }).click();
-    await page.getByRole("button", { name: "Close" }).click();
-    await gone("Add expense");
-    assert.equal(await back(), false, "a closed form left nothing behind");
+    await settings(page);
+    await page.getByRole("button", { name: /tour$/ }).click();
+    const tour = dialog("Let me show you around");
+    await tour.waitFor();
+    await escape();
+    await tour.waitFor({ state: "detached" });
     await context.close();
     await server.stop();
   },

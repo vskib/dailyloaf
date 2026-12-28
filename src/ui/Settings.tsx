@@ -33,7 +33,6 @@ import { SettingsGroup, SettingsRow } from "./SettingsRow";
 import { StreakBadges } from "./StreakBadges";
 import { themeChoice } from "./theme";
 import { THEME_NAMES, ThemeSection } from "./ThemeSection";
-import { useBack } from "./useBack";
 
 interface Props {
   open: boolean;
@@ -86,9 +85,6 @@ export function Settings({
     setWasOpen(open);
     if (open) setPage(atBadges ? "badges" : null);
   }
-
-  useBack(open, onClose);
-  useBack(open && page !== null, () => setPage(null));
 
   const screen = useRef<HTMLDivElement>(null);
   const back = useRef<HTMLButtonElement>(null);

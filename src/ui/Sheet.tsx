@@ -1,7 +1,6 @@
 import { Dialog } from "radix-ui";
 import type { ReactNode } from "react";
 import { CloseIcon, DeleteIcon } from "./icons";
-import { useBack } from "./useBack";
 import { useKeyboard } from "./useKeyboard";
 import { useSwipeDown } from "./useSwipeDown";
 
@@ -21,7 +20,6 @@ export function Sheet({
 }: SheetProps) {
   const area = useKeyboard(open && aboveKeyboard);
   const swipe = useSwipeDown(open, onClose);
-  useBack(open, onClose);
   return (
     <Dialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <Dialog.Portal>

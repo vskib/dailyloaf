@@ -18,7 +18,6 @@ import { PinPad } from "./PinPad";
 import { PopIcon } from "./PopIcon";
 import { Card } from "./Section";
 import { useToast } from "./Toast";
-import { useBack } from "./useBack";
 
 type Stage = "current" | "new" | "repeat" | "biometrics" | "off";
 
@@ -103,7 +102,6 @@ export function LockSection() {
     show(null);
   };
 
-  useBack(stage !== null, () => show(null));
   const button =
     "mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-tint px-4 py-2 leading-tight font-bold text-accent";
   return (

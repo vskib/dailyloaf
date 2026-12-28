@@ -13,7 +13,6 @@ import { FitText } from "./FitText";
 import { CloseIcon } from "./icons";
 import { MoneyBody, moneyDraft } from "./IncomeSheet";
 import { useToast } from "./Toast";
-import { useBack } from "./useBack";
 import { useCounted } from "./useCounted";
 import { useSwipeDown } from "./useSwipeDown";
 import { cardStyle, WalletBadge } from "./wallets";
@@ -87,9 +86,6 @@ export function OpenWallet({
     if (stage === "cards" || added !== undefined) shut();
     else go(stage === "balance" ? "amount" : "cards");
   };
-  useBack(isOut, back);
-  useBack(forming, back);
-  useBack(stage === "balance", back);
   const swipe = useSwipeDown(forming, back);
 
   useEffect(() => {
@@ -149,7 +145,6 @@ export function OpenWallet({
           style={{ "--home": home } as React.CSSProperties}
           onInteractOutside={(e) => e.preventDefault()}
           onEscapeKeyDown={(e) => {
-            // Said to be handled, or the browser would ask useBack to close something as well.
             e.preventDefault();
             back();
           }}

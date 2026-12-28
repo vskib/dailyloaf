@@ -1,6 +1,5 @@
 import { AlertDialog } from "radix-ui";
 import type { ReactNode } from "react";
-import { useBack } from "./useBack";
 
 interface Props {
   open: boolean;
@@ -19,7 +18,6 @@ export function Confirm({
   onConfirm,
   onCancel,
 }: Props) {
-  useBack(open, onCancel);
   return (
     <AlertDialog.Root open={open} onOpenChange={(next) => !next && onCancel()}>
       <AlertDialog.Portal>

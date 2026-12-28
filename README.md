@@ -10,7 +10,7 @@ npm install
 npm run dev            # development
 npm test               # money, dates, budget, import and storage tests, in two timezones
 npm run build          # type check and production build
-npm run check:browser  # after a build: phone-size checks in Microsoft Edge
+npm run check:browser  # after a build: iPhone-size checks in Microsoft Edge, or in the browser named by BROWSER_PATH
 npm run icons          # redraw the app icons (drawn in scripts/icon.svg)
 ```
 
@@ -21,15 +21,22 @@ If anything fails, the published app stays as it was. When it is a browser check
 This needs one setting, once: Settings, then Pages, then set Source to "GitHub Actions".
 If a run failed before that was set, re-run it from the Actions tab.
 
-## Install on your phone
+## Install on your iPhone
 
-- **Android (Chrome):** open the link, tap the menu, then "Add to Home screen" and "Install".
-- **iPhone (Safari):** open the link, tap Share, then "Add to Home Screen".
+LYS is made for iPhones. It is a web app, so it is not in the App Store. Other devices can open it too, but it is not tested on them.
+
+1. Open the link in Safari and tap Share. If you don't see it, tap the three dots first.
+2. Tap "Add to Home Screen", then "Add". If you see "Open as Web App", keep it on.
+
+The app shows these steps too, and keeps them in Settings.
 
 Open the installed app once while online, wait for "Ready to use offline", and add your money there.
-On iPhone the installed app and Safari keep separate records, so install first.
+The installed app and Safari keep separate records, so install first.
 
 ## Look after your records
 
 Clearing browser data or removing the app erases everything. Export a backup from Settings often
 and keep the file somewhere other than the phone. Backup files are not encrypted.
+
+An iPhone may keep the old icon after an update. To get the new one, export a backup, add LYS to the Home Screen again, import the
+backup there and check your records. Only then remove the old one, because removing it erases what is in it.
