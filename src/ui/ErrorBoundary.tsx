@@ -29,7 +29,7 @@ export class ErrorBoundary extends Component<
         <button
           type="button"
           onClick={() => location.reload()}
-          className="mt-5 h-12 rounded-full bg-collar px-6 font-bold text-collar-ink"
+          className="mt-5 h-12 rounded-full bg-fill px-6 font-bold text-on-fill"
         >
           Reload
         </button>

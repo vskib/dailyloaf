@@ -56,7 +56,7 @@ export function PinPad({
             key={i}
             animate={{ scale: i < pin.length ? 1.2 : 1 }}
             transition={{ type: "spring", stiffness: 600, damping: 14 }}
-            className={`size-3.5 rounded-full ${i < pin.length ? "bg-collar" : "bg-line"}`}
+            className={`size-3.5 rounded-full ${i < pin.length ? "bg-fill" : "bg-line"}`}
           />
         ))}
       </div>

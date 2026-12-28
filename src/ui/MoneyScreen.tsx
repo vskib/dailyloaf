@@ -429,7 +429,7 @@ function Reserves({
             <button
               type="submit"
               aria-label={`Add to ${title.toLowerCase()}`}
-              className="grid size-12 place-items-center rounded-2xl bg-collar text-collar-ink"
+              className="grid size-12 place-items-center rounded-2xl bg-fill text-on-fill"
             >
               <PopIcon icon={AddIcon} size={22} pop={items.length} />
             </button>
@@ -528,7 +528,7 @@ function Savings({ saved }: { saved: number }) {
         />
         <button
           type="submit"
-          className="h-12 rounded-2xl bg-collar px-6 font-bold text-collar-ink"
+          className="h-12 rounded-2xl bg-fill px-6 font-bold text-on-fill"
         >
           Save
         </button>

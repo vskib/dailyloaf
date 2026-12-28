@@ -197,7 +197,7 @@ function Split({
     {
       label: "To spend",
       amount: budget.moneyLeft,
-      color: "bg-[#f47a14] dark:bg-[#e06c0c]",
+      color: "bg-fill",
     },
     {
       label: "Bills",
@@ -326,7 +326,7 @@ function DayBars({ days }: { days: SpendingReport["days"] }) {
             className="flex h-full flex-1 items-end justify-center"
           >
             <motion.span
-              className={`w-[calc(100%-2px)] max-w-6 rounded-t-[4px] ${i === selected ? "bg-accent" : "bg-collar/45"}`}
+              className={`w-[calc(100%-2px)] max-w-6 rounded-t-[4px] ${i === selected ? "bg-accent" : "bg-fill/45"}`}
               initial={{ height: 0 }}
               animate={{
                 height: amount

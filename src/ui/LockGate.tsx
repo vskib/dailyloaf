@@ -114,7 +114,7 @@ function LockScreen({ onUnlock }: { onUnlock: () => void }) {
         <button
           type="button"
           onClick={() => void scan(false)}
-          className="mt-5 flex h-13 w-full max-w-72 items-center justify-center gap-2 rounded-full bg-collar px-4 font-bold text-collar-ink"
+          className="mt-5 flex h-13 w-full max-w-72 items-center justify-center gap-2 rounded-full bg-fill px-4 font-bold text-on-fill"
         >
           <PopIcon icon={ScanIcon} size={22} /> Use {biometricsName}
         </button>

@@ -1,7 +1,7 @@
 // Drives the production build (npm run build first) in Microsoft Edge at phone width.
 // It is served from a subpath, like GitHub Pages. Run with: npm run check:browser
 import assert from "node:assert/strict";
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { availableParallelism } from "node:os";
 import { extname, join, normalize } from "node:path";
@@ -421,13 +421,21 @@ async function load(page, p, expenses, incomes = oneGive) {
   await tab(page, "Today");
 }
 const picker = (page) => page.getByRole("group", { name: "How long" });
-async function addMoney(page, digits, note) {
-  await page
+/** Today only has this button while there is no money yet. Says whether it had to go to the Money tab for it. */
+async function tapAddMoney(page) {
+  const button = page
     .getByRole("main")
-    .getByRole("button", { name: "Add money" })
-    .click();
+    .getByRole("button", { name: "Add money" });
+  const away = !(await button.count());
+  if (away) await tab(page, "Money");
+  await button.click();
+  return away;
+}
+async function addMoney(page, digits, note) {
+  const away = await tapAddMoney(page);
   await pickCard(page, "Cash");
   await finishMoney(page, digits, note);
+  if (away) await tab(page, "Today");
 }
 /** Taps a card of the open wallet. Taps do not count right after it opens. */
 async function pickCard(page, wallet) {
@@ -447,10 +455,7 @@ async function finishMoney(page, digits, note) {
 
 /** What the form for money says before anything is added. */
 async function addMoneyPreview(page, digits, text) {
-  await page
-    .getByRole("main")
-    .getByRole("button", { name: "Add money" })
-    .click();
+  const away = await tapAddMoney(page);
   await pickCard(page, "Cash");
   const sheet = page.getByRole("dialog");
   await type(page, digits);
@@ -458,6 +463,7 @@ async function addMoneyPreview(page, digits, text) {
   await sheet.getByRole("button", { name: "Back" }).click();
   await sheet.getByRole("button", { name: "Close" }).click();
   await sheet.waitFor({ state: "hidden" });
+  if (away) await tab(page, "Today");
 }
 
 // A phone keyboard covers the page without shrinking it, and the browser may also slide the view up to the message box.
@@ -726,8 +732,8 @@ async function outfitsMove(third) {
             .querySelector('[aria-label="Budget status"] [role=status]')
             .parentElement.getBoundingClientRect();
           return Math.min(
-            Math.min(...parts.map((p) => p.left)),
-            bubble.left - Math.max(...parts.map((p) => p.right)),
+            innerWidth - Math.max(...parts.map((p) => p.right)),
+            Math.min(...parts.map((p) => p.left)) - bubble.right,
           );
         }),
       );
@@ -754,63 +760,85 @@ const IPHONE =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1";
 const guideOn = (page) =>
   page.getByRole("heading", { name: "Put Loaf on your Home Screen" });
-const nicknameOn = (page) => page.getByLabel("What should I call you?");
+const startOn = (page) =>
+  page.getByRole("heading", { name: "How much money do you have?" });
 const skip = (page) => page.getByRole("button", { name: "Not now" });
 
 const scenarios = {
+  /** Someone new: three questions, and nothing is saved before the last one. */
   async firstOpen() {
     const server = await serve();
     const { page, context } = await open(server, "firstOpen", {
       date: "2026-01-05T09:00:00",
       firstOpen: true,
     });
+    const next = page.getByRole("button", { name: "Next" });
+    const back = page.getByRole("button", { name: "Back" });
     const ask = page.getByLabel("What should I call you?");
-    await ask.waitFor();
+    await startOn(page).waitFor();
     assert.equal(
       await page.getByRole("navigation").count(),
       0,
-      "nothing else is there until a nickname is chosen",
+      "nothing else is there until the questions are answered",
     );
-    await shot(page, "24-nickname");
+    await shot(page, "24-start-money");
+    await next.click();
+    await page.getByText("Enter an amount.").waitFor();
+    await type(page, "700");
+    await next.click();
+    const lasts = page.getByRole("heading", {
+      name: "How long should it last?",
+    });
+    await lasts.waitFor();
+    assert.ok(
+      await lasts.evaluate((e) => e === document.activeElement),
+      "a screen reader is taken to the next question",
+    );
+    await page.getByRole("status").getByText("₱100.00").waitFor();
+    await shot(page, "24-start-days");
+    await page.getByLabel("Or until").fill("2026-01-01");
+    await next.click();
+    await page.getByText("Choose today or a later day.").waitFor();
+    await page.getByRole("button", { name: "14 days" }).click();
+    await page.getByRole("status").getByText("₱50.00").waitFor();
+    await page.getByText("and 7 more after Sun").waitFor();
+    await next.click();
+    await ask.waitFor();
+    await shot(page, "25-start-name");
     await page.getByRole("button", { name: "That's me" }).click();
     await page.getByText("Enter a nickname.").waitFor();
     await ask.fill("x".repeat(21));
     await ask.press("Enter");
     await page.getByText("Keep it to 20 characters or fewer.").waitFor();
+
+    // Going back keeps the answers, and leaving now has saved nothing.
+    await back.click();
+    await page.getByRole("status").getByText("₱50.00").waitFor();
+    await back.click();
+    assert.equal(await page.getByLabel("Amount in pesos").inputValue(), "700");
+    await reopen(page);
+    await startOn(page).waitFor();
+
+    await type(page, "700");
+    await next.click();
+    await next.click();
     await ask.fill("  Kai ");
-    await ask.press("Enter");
-    const tour = page.getByRole("dialog", { name: "Let me show you around" });
-    await tour.waitFor();
-    await shot(page, "25-tour");
-    // On a small phone this title takes two lines, and neither is much shorter than the other.
-    await page.setViewportSize({ width: 320, height: 640 });
-    await tour.getByRole("button", { name: "Show me" }).click();
-    const step = page.getByRole("dialog", {
-      name: "Add money when you get it",
-    });
-    await step.waitFor();
-    await shot(page, "80-tour-title");
-    const lines = await step
-      .getByRole("heading", { name: "Add money when you get it" })
-      .evaluate((e) => {
-        const text = document.createRange();
-        text.selectNodeContents(e);
-        return [...text.getClientRects()].map((r) => Math.round(r.width));
-      });
-    assert.equal(lines.length, 2, `the title's lines: ${lines}`);
-    assert.ok(
-      Math.min(...lines) > Math.max(...lines) * 0.6,
-      `the title's lines are uneven: ${lines}`,
-    );
-    await page.setViewportSize({ width: 390, height: 844 });
-    await step.getByRole("button", { name: "Skip" }).click();
+    await page.getByRole("button", { name: "That's me" }).dblclick();
     await page.getByText("Good morning, Kai!", { exact: true }).waitFor();
+    await main(page, "₱100.00");
+    await page.getByText("7 slices left").waitFor();
+    await tab(page, "Money");
+    await page
+      .getByTestId("wallet-total")
+      .filter({ hasText: "₱700.00" }) // a double tap does not add it twice
+      .waitFor();
+    await tab(page, "Today");
     await reopen(page);
     await page.getByText("Good morning, Kai!", { exact: true }).waitFor();
     assert.equal(
-      (await ask.count()) + (await page.getByRole("dialog").count()),
+      (await startOn(page).count()) + (await page.getByRole("dialog").count()),
       0,
-      "neither the question nor the tour comes back",
+      "neither the questions nor anything else comes up",
     );
     await page.clock.fastForward("04:00:00");
     await page.getByText("Good afternoon, Kai!", { exact: true }).waitFor();
@@ -844,9 +872,9 @@ const scenarios = {
       assert.ok(bottom <= height, `all of it shows at ${width} x ${height}`);
       await shot(page, `51-install-${width}`);
       await skip(page).click();
-      await nicknameOn(page).waitFor();
+      await startOn(page).waitFor();
       await reopen(page);
-      await nicknameOn(page).waitFor();
+      await startOn(page).waitFor();
       assert.equal(await guideOn(page).count(), 0, "it shows once");
       await context.close();
     }
@@ -927,7 +955,7 @@ const scenarios = {
       },
     });
     await skip(blocked.page).click();
-    await nicknameOn(blocked.page).waitFor();
+    await startOn(blocked.page).waitFor();
     await blocked.context.close();
     await server.stop();
   },
@@ -939,7 +967,6 @@ const scenarios = {
       firstOpen: true,
     });
     await giveNickname(page, "Kai");
-    await page.getByRole("button", { name: "Skip" }).click();
     await load(page, plan, [expense("e", "2026-01-05", 4500, "Food", "Lunch")]); // this backup has no nickname
     await page.getByText("Good evening, Kai!", { exact: true }).waitFor();
 
@@ -947,7 +974,6 @@ const scenarios = {
     await page.evaluate(
       () =>
         new Promise((done, fail) => {
-          localStorage.removeItem("yuki-tour-seen");
           const request = indexedDB.open("self-daily-budget-planner");
           request.onerror = fail;
           request.onsuccess = () => {
@@ -961,13 +987,10 @@ const scenarios = {
         }),
     );
     await reopen(page);
+    await page.getByLabel("What should I call you?").waitFor();
+    assert.equal(await startOn(page).count(), 0, "the money is already known");
     await giveNickname(page, "Yan");
     await page.getByText("Good evening, Yan!", { exact: true }).waitFor();
-    assert.equal(
-      await page.getByRole("dialog").count(),
-      0,
-      "the tour does not open for someone with records",
-    );
     await page.getByText("Lunch").first().waitFor();
     await main(page, "₱55.00");
 
@@ -1276,8 +1299,8 @@ const scenarios = {
     await reopen(page);
     const time = await page.evaluate(() => window.playedFor);
     assert.ok(time >= 2280, `it is seen to the end, but left at ${time}ms`);
-    assert.deepEqual(await bars(), ["#f7f7f7", "#f7f7f7"]);
-    await page.getByLabel("What should I call you?").waitFor();
+    assert.deepEqual(await bars(), ["#1c1c1c", "#1c1c1c"]);
+    await startOn(page).waitFor();
 
     // A slow start: the logo stays as long as the app needs.
     let release;
@@ -1302,27 +1325,31 @@ const scenarios = {
     assert.ok(kept < 400, `it leaves once the app is there, not ${kept}ms on`);
     await page.unroute("**/assets/*.js");
 
-    // A tap skips it, and does not reach the tour that has opened underneath.
+    // A tap skips it, and does not reach the button underneath.
     await giveNickname(page, "Kai");
-    const tour = page.getByRole("dialog", { name: "Let me show you around" });
-    await tour.waitFor();
+    await page.getByRole("navigation").waitFor();
+    const gear = page.getByRole("button", { name: "Settings" });
     await page.evaluate(() => sessionStorage.setItem("hold-opening", "1"));
     await page.reload();
-    await tour.waitFor();
+    await gear.waitFor();
+    const under = await gear.boundingBox();
     assert.equal(
       await page.locator("#opening:not(.out)").count(),
       1,
       "still playing when it is tapped",
     );
-    await page.touchscreen.tap(195, 20);
+    await page.touchscreen.tap(under.x + 22, under.y + 22);
     assert.equal(
       await page.locator("#opening:not(.out)").count(),
       0,
       "a tap skips it",
     );
     await openingOver(page);
-    assert.ok(await tour.isVisible(), "the tap did not close the tour");
-    await tour.getByRole("button", { name: "Skip" }).click();
+    assert.equal(
+      await page.getByRole("dialog").count(),
+      0,
+      "the tap did not open Settings",
+    );
     await page.evaluate(() => sessionStorage.removeItem("hold-opening"));
 
     // With the app lock, the phone's own prompt waits for the animation. The passkey is a stand-in.
@@ -1422,7 +1449,8 @@ const scenarios = {
     });
     const LIGHT = "rgb(247, 247, 247)",
       DARK = "rgb(13, 13, 13)";
-    const looks = async (color, scheme, when) => {
+    /** Today is dark up to the phone's own status bar. Everything else has the color of the page there. */
+    const looks = async (color, scheme, when, onToday = false) => {
       const seen = await page.evaluate(() => {
         const style = getComputedStyle(document.documentElement);
         return [
@@ -1433,14 +1461,21 @@ const scenarios = {
           ),
         ];
       });
-      const bar = color === DARK ? "#0d0d0d" : "#f7f7f7";
+      const bar =
+        color === DARK
+          ? onToday
+            ? "#262626"
+            : "#0d0d0d"
+          : onToday
+            ? "#1c1c1c"
+            : "#f7f7f7";
       assert.deepEqual(seen, [color, scheme, bar, bar], when);
     };
     const choice = (name) =>
       page
         .getByRole("group", { name: "Appearance" })
         .getByRole("button", { name, exact: true });
-    await looks(DARK, "dark", "follows a dark phone at first");
+    await looks(DARK, "dark", "follows a dark phone at first", true);
     // The cat sleeps on the empty pages, straight on the page color.
     const sleeping = async (stroke, when) => {
       for (const name of ["Insights", "History"]) {
@@ -1487,7 +1522,7 @@ const scenarios = {
     );
     await reopen(page);
     await page.getByRole("navigation").waitFor();
-    await looks(LIGHT, "light", "light is kept");
+    await looks(LIGHT, "light", "light is kept", true);
 
     await settings(page, "Appearance");
     assert.equal(await choice("Light").getAttribute("aria-pressed"), "true");
@@ -1548,13 +1583,13 @@ const scenarios = {
     assert.equal(
       await card.count(),
       0,
-      "the badges are in Settings, not on the Dashboard",
+      "the badges are in Settings, not in Insights",
     );
     await settings(page, "Streak badges");
     await card.getByText("0 of 6").waitFor();
     await card.getByText("1 more day in a row for the next badge.").waitFor();
     assert.equal(
-      await card.getByRole("button").count(),
+      await card.getByRole("button", { name: /^wear the|: wear/ }).count(),
       0,
       "there is nothing to choose yet",
     );
@@ -1825,7 +1860,7 @@ const scenarios = {
     const everywhere = async () => {
       await tab(page, "Today");
       const today = page.getByRole("region", { name: "Budget status" });
-      await today.getByText("Luna", { exact: true }).waitFor();
+      await today.getByText("Tell Luna what you spent").waitFor();
       await drawn("Luna", '[aria-label="Budget status"]');
       await tab(page, "Money");
       await page.getByLabel("Luna's tip").waitFor();
@@ -1882,10 +1917,10 @@ const scenarios = {
       firstOpen: true,
       init: () => localStorage.setItem("yuki-cat", "sumi"),
     });
-    await fresh.page.getByText("Hi, I'm Sumi!").waitFor();
+    await startOn(fresh.page).waitFor();
     assert.ok(
       (await fresh.page.locator("main .yk").innerHTML()).includes(EARS.Sumi),
-      "Sumi asks for the nickname",
+      "Sumi asks the questions",
     );
     await fresh.context.close();
     await server.stop();
@@ -1912,12 +1947,9 @@ const scenarios = {
     );
     for (const width of [320, 360, 390]) {
       await page.setViewportSize({ width, height: 640 });
-      const date = page.getByRole("heading", {
-        name: "Wednesday, September 30",
-      });
-      if (width >= 360)
-        assert.ok(await onOneLine(date), `the longest date fits at ${width}px`);
-      const heading = await date.boundingBox();
+      const heading = await page
+        .getByRole("heading", { level: 1 })
+        .boundingBox();
       const streak = await page
         .getByText("days in a row logged")
         .locator("..")
@@ -1927,8 +1959,7 @@ const scenarios = {
         .boundingBox();
       assert.ok(
         streak.x + streak.width <= button.x &&
-          heading.y >= streak.y + streak.height &&
-          heading.y >= button.y + button.height,
+          heading.x + heading.width <= streak.x,
         `Today's header overlaps at ${width}px`,
       );
       assert.ok(await fitsAcross(page), `Today scrolls sideways at ${width}px`);
@@ -1947,12 +1978,10 @@ const scenarios = {
       height: 760,
       nickname: "James",
     });
-    const date = page.getByRole("heading", { name: "Saturday, December 26" });
     const hello = page.getByText("Good afternoon, James!");
     for (const width of [360, 390, 360]) {
       await page.setViewportSize({ width, height: 760 });
       await bubbleShown(page);
-      assert.ok(await onOneLine(date), `the date fits at ${width}px`);
       assert.ok(await onOneLine(hello), `the greeting fits at ${width}px`);
       const gap = await page.evaluate(
         () =>
@@ -1985,13 +2014,10 @@ const scenarios = {
       colorScheme: "dark",
       firstOpen: true,
     });
-    await page
-      .getByRole("button", { name: "That's me" })
-      .scrollIntoViewIfNeeded();
+    await startOn(page).waitFor();
     assert.ok(await fitsAcross(page), "the question scrolls sideways at 320px");
-    await shot(page, "28-small-nickname");
+    await shot(page, "28-small-start");
     await giveNickname(page, "W".repeat(20));
-    await page.getByRole("button", { name: "Skip" }).click();
     await page.getByText("Good afternoon, WWW").waitFor();
     await shot(page, "29-long-nickname");
     assert.ok(
@@ -2019,7 +2045,6 @@ const scenarios = {
       date: "2026-01-05T09:00:00",
     });
     await page.getByText("Add the money you have").waitFor();
-    await page.getByText("Yuki", { exact: true }).waitFor();
     await shot(page, "1-first-open");
     await page.getByRole("button", { name: "Add money" }).click();
     await pickCard(page, "Cash");
@@ -2294,19 +2319,14 @@ const scenarios = {
     // The end of the longest tab is not hidden behind the bar.
     const clear = await page.evaluate(() => {
       scrollTo(0, document.body.scrollHeight);
-      const bar = document
-        .querySelector('[aria-label^="Tell Yuki"]')
-        .getBoundingClientRect();
+      const bar = document.querySelector("[data-bar]").getBoundingClientRect();
       const last = [...document.querySelectorAll("main button")]
         .filter((b) => b.offsetParent)
         .at(-1)
         .getBoundingClientRect();
       return bar.top - last.bottom;
     });
-    assert.ok(
-      clear >= 0,
-      `the chat button covers the last button by ${-clear}px`,
-    );
+    assert.ok(clear >= 0, `the bar covers the last button by ${-clear}px`);
     await context.close();
     await server.stop();
   },
@@ -2673,7 +2693,7 @@ const scenarios = {
     await server.stop();
   },
 
-  // Yuki's tip on Dashboard, History and Money, only when there is something to say.
+  // Yuki's tip on Insights, History and Money, only when there is something to say.
   async tips() {
     const server = await serve();
     const sizes = [
@@ -2806,7 +2826,7 @@ const scenarios = {
 
     await page.clock.setSystemTime(new Date("2026-01-08T09:00:00+08:00"));
     await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
-    await page.getByRole("heading", { name: "Thursday, January 8" }).waitFor();
+    await page.getByText("Left for 11 days, until Jan 18").waitFor();
     await tab(page, "Money");
     await page.getByRole("button", { name: "Arrived: 2nd give" }).click();
     await pickCard(page, "Cash");
@@ -3365,6 +3385,8 @@ const scenarios = {
     });
     const sheet = page.getByRole("dialog");
     await giveNickname(page, "Kai");
+    await settings(page);
+    await page.getByRole("button", { name: "Yuki's tour" }).click();
     // The tour, as it looks once each of its pages has finished moving. On the smallest phone nothing sticks out.
     const titles = [
       "Let me show you around",
@@ -3422,6 +3444,8 @@ const scenarios = {
     const asked = () =>
       page.getByRole("dialog", { name: "Where does it go?" }).waitFor();
     await giveNickname(page, "Kai");
+    await settings(page);
+    await page.getByRole("button", { name: "Yuki's tour" }).click();
     for (;;) {
       const next = sheet.getByRole("button", {
         name: /^(Show me|Next|Add my money)$/,
@@ -3514,7 +3538,7 @@ const scenarios = {
     await load(page, plan, []);
     await tab(page, "Money");
     const sheet = page.getByRole("dialog");
-    // The rows of the Dashboard still ask for the balance directly.
+    // The rows of Insights still ask for the balance directly.
     await tab(page, "Insights");
     await page.getByRole("button", { name: /^GCash/ }).click();
     await page.getByRole("dialog", { name: "How much is in GCash?" }).waitFor();
@@ -3551,134 +3575,168 @@ const scenarios = {
     await server.stop();
   },
 
-  /** The bar and the round buttons are glass. Their icons and names stay readable over the most colorful parts of the app. */
-  async glass() {
+  /** Every icon and name on the bar and on the colored top of Today can be read, in both themes and over the budget. */
+  async contrast() {
     const server = await serve();
-    const light = ([r, g, b]) => {
-      const [x, y, z] = [r, g, b]
-        .map((c) => c / 255)
-        .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-      return 0.2126 * x + 0.7152 * y + 0.0722 * z;
-    };
     const look = async (scheme) => {
-      // Short enough for the wallet cards to pass under the bar.
-      const { page, context } = await open(server, `glass-${scheme}`, {
+      const { page, context } = await open(server, `contrast-${scheme}`, {
         date: "2026-01-05T09:00:00",
-        height: 460,
         colorScheme: scheme,
       });
-      await load(page, plan, [
-        expense("a", "2026-01-05", 5000),
-        expense("b", "2026-01-05", 4000, "Transport"),
-        expense("c", "2026-01-05", 3000, "Boarding"),
-      ]);
-      await tab(page, "Money");
-      await page.waitForTimeout(3500); // the message about the backup is gone
-      assert.equal(
-        await page.evaluate(
-          () =>
-            [...document.querySelectorAll("*")].filter(
-              (e) =>
-                getComputedStyle(e).backdropFilter.includes("blur") &&
-                !e.parentElement.closest(".glass"),
-            ).length,
-        ),
-        3,
-        "the bar, the chat button and Settings are glass, and none is inside another",
-      );
-      const worst = { icon: { ratio: 99 }, name: { ratio: 99 } };
-      /** Compares every icon and name on the glass with each point of what is behind it. */
-      const measure = async (where) => {
-        const parts = await page
-          .locator(
-            '[data-bar] nav:not([inert]) button, [data-bar] button[aria-label^="Tell Yuki"], [aria-label="Show the tabs"], [aria-label="Settings"]',
-          )
-          .evaluateAll((list) =>
-            list.flatMap((button) => {
-              const place = (what, of, wears = of) => {
-                const color = getComputedStyle(wears)
-                  .color.match(/\d+/g)
-                  .map(Number);
-                const { x, y, width, height } = of.getBoundingClientRect();
-                return { what, color, x, y, width, height };
-              };
-              const found = [place("icon", button.querySelector("svg"))];
-              const name = [...button.childNodes].find((n) => n.nodeType === 3);
-              if (name) {
-                const text = document.createRange();
-                text.selectNodeContents(name);
-                found.push(place("name", text, button));
-              }
-              return found;
-            }),
-          );
-        // What is behind them, without the icons and names themselves.
-        const image = await page.screenshot({
-          style:
-            "[data-bar] button, [data-bar] button *, [aria-label=Settings] { color: transparent !important }",
-        });
-        for (const { what, color, ...box } of parts) {
-          const { data, info } = await sharp(image)
-            .extract({
-              left: Math.round(box.x * 2),
-              top: Math.round(box.y * 2),
-              width: Math.round(box.width * 2),
-              height: Math.round(box.height * 2),
-            })
-            .raw()
-            .toBuffer({ resolveWithObject: true });
-          for (let i = 0; i < data.length; i += info.channels) {
-            const [a, b] = [light(color), light(data.subarray(i, i + 3))];
-            const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-            if (ratio < worst[what].ratio) worst[what] = { ratio, where };
-          }
-        }
-        return parts.filter(({ what }) => what === "name").length;
-      };
-      for (const [name, scroll] of [
-        ...[0, 40, 80, 120, 700].map((y) => ["Money", y]),
-        ...[0, 200, 420].map((y) => ["Insights", y]),
-        ...[0, 60, 260, 340, 420].map((y) => ["Today", y]),
-      ]) {
-        await tab(page, name);
-        await page.evaluate((y) => window.scrollTo(0, y), scroll);
-        await page.waitForTimeout(150);
-        await showTabs(page);
-        await page.waitForTimeout(450); // the page and the highlight have stopped
-        assert.equal(await measure(`${name} at ${scroll}px`), 4, "four names");
-        if (name === "Money" && scroll === 40)
-          await shot(page, `71-glass-${scheme}`);
-      }
-      // The small bar, over the wallet cards and over the ring.
-      for (const [name, from, to] of [
-        ["Money", 40, 200],
-        ["Today", 260, 460],
-      ]) {
-        await tab(page, name);
-        await page.evaluate((y) => window.scrollTo(0, y), from);
-        await page.waitForTimeout(600);
-        for (let y = from + 40; y <= to; y += 40) {
-          await page.evaluate((y) => window.scrollTo(0, y), y);
-          await page.getByRole("button", { name: "Show the tabs" }).waitFor();
-          await page.waitForTimeout(450);
-          assert.equal(await measure(`${name} at ${y}px, small bar`), 0);
-        }
-      }
-      await context.close();
-      return worst;
-    };
-    const schemes = ["light", "dark"];
-    const results = await Promise.all(schemes.map(look));
-    results.forEach((worst, i) => {
-      for (const what of ["icon", "name"])
-        console.log(
-          `      weakest ${what} on the glass, ${schemes[i]}: ${worst[what].ratio.toFixed(2)} on ${worst[what].where}`,
+      const weakest = (inside, on) =>
+        page.evaluate(
+          ([inside, on]) => {
+            const light = (color) => {
+              const [x, y, z] = color
+                .match(/[\d.]+/g)
+                .slice(0, 3)
+                .map((c) => c / 255)
+                .map((c) =>
+                  c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4,
+                );
+              return 0.2126 * x + 0.7152 * y + 0.0722 * z;
+            };
+            const back = light(
+              getComputedStyle(document.querySelector(on)).backgroundColor,
+            );
+            const found = [...document.querySelectorAll(inside)].map((e) => {
+              const front = light(getComputedStyle(e).color);
+              return (
+                (Math.max(front, back) + 0.05) / (Math.min(front, back) + 0.05)
+              );
+            });
+            return found.length ? Math.min(...found) : 0;
+          },
+          [inside, on],
         );
+      const readable = async (when) => {
+        await page.waitForTimeout(700); // colors have stopped changing
+        for (const [what, inside, on] of [
+          ["the bar", "[data-bar] nav button", "[data-pill]"],
+          ["the top", "header h1, header h2, header h2 ~ p", "header"],
+          ["the top's buttons", "header > div:first-child button", "header"],
+        ]) {
+          const ratio = await weakest(inside, on);
+          assert.ok(ratio >= 4.5, `${what} in ${scheme}, ${when}: ${ratio}`);
+        }
+      };
+      await load(page, plan, [expense("a", "2026-01-05", 5000)]);
+      await readable("on track");
+      await load(page, plan, [expense("a", "2026-01-05", 150000)]);
+      await page.getByText("Over the money you got by").waitFor();
+      await readable("over the budget");
+      await shot(page, `71-over-${scheme}`);
+      await context.close();
+    };
+    await Promise.all(["light", "dark"].map(look));
+    await server.stop();
+  },
+
+  /** What was left yesterday is a slice today, once a day, with a cheer. */
+  async leftover() {
+    const server = await serve();
+    const { page, context } = await open(server, "leftover", {
+      date: "2026-01-05T09:00:00",
     });
-    results.forEach((worst, i) => {
-      assert.ok(worst.icon.ratio >= 3, `icons are readable in ${schemes[i]}`);
-      assert.ok(worst.name.ratio >= 4.5, `names are readable in ${schemes[i]}`);
+    const card = page.getByRole("region", { name: "Yesterday" });
+    const nextDay = async (day) => {
+      await page.clock.setSystemTime(new Date(`${day}T13:00:00+08:00`));
+      await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
+    };
+    await load(page, plan, []);
+    await add(page, "60", "Food");
+    await main(page, "₱40.00");
+    assert.equal(await card.count(), 0, "today is not over");
+    await nextDay("2026-01-06");
+    await card.getByText("Yesterday ended with ₱40.00 to spare.").waitFor();
+    await page.locator(onToday("p-cheer")).waitFor();
+    await main(page, "₱104.44"); // 940 over 9 days
+    await shot(page, "26-leftover");
+    await seated(page);
+    await tab(page, "Money");
+    await tab(page, "Today");
+    await card.waitFor();
+    await page.waitForTimeout(300);
+    assert.equal(await posing(page), 0, "one cheer for a slice");
+
+    // Something forgotten and logged for yesterday uses it up.
+    await add(page, "40", "Food", { date: "2026-01-05" });
+    await card.waitFor({ state: "detached" });
+
+    // Nothing is left of a day that went over.
+    await add(page, "500", "Food");
+    await page.getByText("Over today's limit by").waitFor();
+    await nextDay("2026-01-07");
+    await page.getByText("8 slices left").waitFor();
+    assert.equal(await card.count(), 0, "nothing was left");
+
+    // Other records have no yesterday.
+    await add(page, "10", "Food");
+    await nextDay("2026-01-08");
+    await card.waitFor();
+    await load(page, plan, []);
+    assert.equal(await card.count(), 0, "the notes were about other records");
+    await context.close();
+    await server.stop();
+  },
+
+  /** A picture of the streak, through the phone's share sheet or as a file. */
+  async share() {
+    const server = await serve();
+    const { page, context } = await open(server, "share", {
+      date: "2026-01-11T09:00:00",
+      width: 320,
+      height: 640,
     });
+    const week = Array.from({ length: 7 }, (_, i) =>
+      expense(`w${i}`, `2026-01-${String(5 + i).padStart(2, "0")}`, 1000),
+    );
+    await load(page, plan, week);
+    const button = page.getByRole("button", { name: "Share my streak" });
+    assert.ok(await fitsAcross(page), "Today scrolls sideways at 320px");
+    await page.evaluate(() => {
+      navigator.canShare = () => false;
+    });
+    const [file] = await Promise.all([
+      page.waitForEvent("download"),
+      button.click(),
+    ]);
+    assert.equal(file.suggestedFilename(), "loaf-7-days.png");
+    const picture = await readFile(await file.path());
+    await writeFile(join(OUT, "27-share.png"), picture);
+    const { width, height, channels } = await sharp(picture).metadata();
+    assert.deepEqual([width, height], [1080, 1350]);
+    const { data, info } = await sharp(picture)
+      .extract({ left: 400, top: 700, width: 500, height: 400 })
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const shades = new Set();
+    for (let i = 0; i < data.length; i += info.channels)
+      shades.add(`${data[i] >> 4},${data[i + 1] >> 4},${data[i + 2] >> 4}`);
+    assert.ok(shades.size > 20, `the cat is in it, ${channels} channels`);
+    await page.getByText("Picture saved").waitFor();
+
+    // With a share sheet: it gets the same picture, and closing it says nothing.
+    await page.evaluate(() => {
+      navigator.canShare = () => true;
+      navigator.share = async ({ files }) => {
+        window.shared = [files[0].name, files[0].type];
+        throw new DOMException("closed", "AbortError");
+      };
+    });
+    await settings(page, "Streak badges");
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Share my streak" })
+      .click();
+    await page.waitForFunction(() => window.shared);
+    assert.deepEqual(await page.evaluate(() => window.shared), [
+      "loaf-7-days.png",
+      "image/png",
+    ]);
+    await page.waitForTimeout(300);
+    assert.equal(await page.getByText("could not be made").count(), 0);
+    await context.close();
     await server.stop();
   },
 
@@ -3784,48 +3842,46 @@ const scenarios = {
 
     const pill = page.locator("[data-pill]");
     const add = page.getByRole("button", { name: "Add expense" });
-    /** Their places once they have stopped changing size. Asking for the animations also finds one that is about to start, which
-     *  two equal measurements would miss on a busy computer. */
-    const settled = async () => {
-      await page.waitForFunction(
-        () =>
-          !document
-            .querySelector("[data-bar]")
-            .getAnimations({ subtree: true })
-            .some((a) => a instanceof CSSTransition),
-      );
-      return [await pill.boundingBox(), await add.boundingBox()];
-    };
-    let [bar, plus] = await settled();
+    const { x, y, width, height } = await pill.boundingBox();
     assert.deepEqual(
-      [bar.x, bar.height, 852 - bar.y - bar.height],
-      [20, 56, 20],
-      "the bar's place and size",
+      [x, width, height, 852 - y - height],
+      [16, 361, 66, 20],
+      "the bar floats, with the same space around it",
     );
-    assert.deepEqual([plus.width, plus.height], [56, 56]);
-    assert.ok(Math.abs(plus.x - bar.x - bar.width - 8) < 1, "a gap of 8");
-    assert.ok(Math.abs(plus.x + plus.width - 373) < 1, "the same side margin");
+    const middle = async (part) => {
+      const box = await part.boundingBox();
+      return box.x + box.width / 2;
+    };
+    assert.ok(
+      Math.abs((await middle(add)) - 393 / 2) < 1,
+      "plus is in the middle",
+    );
+    assert.equal((await add.boundingBox()).y, y + 7, "and inside the bar");
+    assert.deepEqual(
+      await page.getByRole("navigation").getByRole("button").allInnerTexts(),
+      ["Today", "History", "Insights", "Money"],
+    );
     await shot(page, "73-home-light");
 
-    // Reading down shrinks the bar; scrolling up a little or tapping it brings the tabs back.
+    // Reading down folds the tabs into the add button; scrolling up a little brings them back.
     const small = page.getByRole("button", { name: "Show the tabs" });
     const scroll = (by) => page.mouse.wheel(0, by);
+    await page.setViewportSize({ width: 393, height: 560 }); // more of the page is out of sight
     await page.mouse.move(200, 400);
     await scroll(200);
     await small.waitFor();
-    [bar, plus] = await settled();
-    assert.deepEqual(
-      [bar.width, bar.height, plus.width, plus.height],
-      [48, 48, 48, 48],
+    assert.equal(
+      await page.getByRole("navigation").evaluate((e) => e.inert),
+      true,
+      "tabs that cannot be seen cannot be reached",
     );
+    assert.ok(Math.abs((await middle(add)) - 393 / 2) < 1, "plus stays");
     await shot(page, "74-home-small-bar");
     await scroll(-60);
     await small.waitFor({ state: "detached" });
     await scroll(60);
-    await small.click();
+    await small.press("Enter");
     await small.waitFor({ state: "detached" });
-    [bar] = await settled();
-    assert.equal(bar.height, 56);
     await scroll(80);
     await small.waitFor();
     await add.click();
@@ -3837,12 +3893,13 @@ const scenarios = {
     await page.evaluate(() => window.scrollTo(0, 0));
     await small.waitFor({ state: "detached" });
 
-    // An iPhone lets the page go past its end and springs back. That is not scrolling up. (Pretended: this browser never does it.)
+    // At the end of a page there is nothing left to read, so the tabs are back. An iPhone lets the page go past its end and
+    // springs back, which changes nothing. (Pretended: this browser never does it.)
     await page.waitForTimeout(600);
-    await page.evaluate(() =>
-      window.scrollTo(0, document.documentElement.scrollHeight),
-    );
+    await scroll(150);
     await small.waitFor();
+    await scroll(5000);
+    await small.waitFor({ state: "detached" });
     await page.evaluate(async () => {
       const end = window.scrollY;
       for (const past of [40, 80, 40, 0]) {
@@ -3856,52 +3913,51 @@ const scenarios = {
       delete window.scrollY;
     });
     await page.waitForTimeout(200);
-    assert.equal(await small.count(), 1, "the bounce leaves the bar small");
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await small.waitFor({ state: "detached" });
+    assert.equal(await small.count(), 0, "the bounce leaves the tabs there");
 
-    // The ring and the money in and out cover the same days.
-    const flow = page.getByRole("region", { name: "In and out" });
+    // The bubble opens the chat. Once it is out of sight, the cat's face does, in a corner that stays free.
+    const face = page.getByRole("button", {
+      name: "Tell Yuki what you spent",
+    });
+    const onTop = async () => (await face.first().boundingBox()).height === 54;
+    await page.waitForTimeout(400); // it has popped up
+    assert.ok(await onTop(), "the face is there at the end of the page");
+    await page.setViewportSize({ width: 393, height: 852 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForFunction(
+      () => document.querySelectorAll('[aria-label^="Tell Yuki"]').length === 0,
+    );
+    assert.equal(await face.count(), 1, "one way to the chat at a time");
+    await tab(page, "Insights");
+    const place = (part) =>
+      part.evaluate((e) => e.getBoundingClientRect().toJSON());
+    const [corner, gear] = [
+      await place(face),
+      await place(page.getByRole("button", { name: "Settings" })),
+    ];
+    assert.ok(gear.right <= corner.left, "Settings is beside the face");
+
+    // The slices say how today is going.
+    await tab(page, "Today");
+    const slices = () =>
+      page
+        .locator("[data-slice]")
+        .evaluateAll((list) => list.map((e) => e.dataset.slice));
+    assert.equal((await slices()).length, 7);
+    assert.ok(Number((await slices())[0]) < 1, "some of today is eaten");
+    await page.getByText("and 3 more after Mon").waitFor();
+
+    // The ring in Insights has the same parts as its list.
+    await tab(page, "Insights");
     const parts = () =>
       page
         .locator("[data-part]")
         .evaluateAll((list) => list.map((e) => e.dataset.part));
-    await flow.getByText("₱500.00").waitFor();
-    await flow.getByText("₱100.00").waitFor();
     assert.deepEqual(await parts(), ["Food", "Transport", "School"]);
-    const spending = page.getByRole("button", { name: /See breakdown/ });
-    assert.match(
-      (await spending.innerText()).replace(/\s+/g, " "),
-      /Food 45% Transport 30% School 25%/,
+    await page.getByRole("button", { name: "30 days" }).click();
+    await page.waitForFunction(
+      () => document.querySelectorAll("[data-part]").length === 4,
     );
-    await flow.getByRole("button", { name: "Look back 30 days" }).click();
-    await flow.getByText("₱2,500.00").waitFor();
-    await flow.getByText("₱200.00").waitFor();
-    assert.equal((await parts()).length, 4);
-
-    // The shortcuts.
-    const go = (name) =>
-      page.getByRole("main").getByRole("button", { name, exact: true }).click();
-    const sheet = page.getByRole("dialog");
-    await go("Move money");
-    await sheet.getByRole("heading", { name: "Move money" }).waitFor();
-    await sheet.getByRole("button", { name: "Close" }).click();
-    await sheet.waitFor({ state: "hidden" });
-    for (const [name, id] of [
-      ["Bills", "bills"],
-      ["Utang", "utang"],
-      ["Goals", "goals"],
-    ]) {
-      await go(name);
-      await page.waitForTimeout(500);
-      const { top, bottom } = await page
-        .locator(`#${id}`)
-        .evaluate((e) => e.getBoundingClientRect().toJSON());
-      assert.ok(top >= 60 && bottom > 0 && top < 700, `${name} is at ${top}px`);
-      await tab(page, "Today");
-    }
-    await spending.click();
-    await page.getByRole("heading", { name: "Insights" }).waitFor();
     await tab(page, "Today");
 
     await page.emulateMedia({ colorScheme: "dark" });
@@ -3918,29 +3974,6 @@ const scenarios = {
     assert.deepEqual(cut, [], "every tab's name fits at 320px");
     await shot(page, "76-home-320");
 
-    // Nothing in the two cards sticks out of them, with a part that is everything too.
-    const outside = () =>
-      page.evaluate(() => {
-        const cards = [
-          document.querySelector("[data-part]").closest("button"),
-          document.querySelector('[aria-label="In and out"]'),
-        ];
-        return cards.flatMap((card) => {
-          const edge = card.getBoundingClientRect().right - 8;
-          return [...card.querySelectorAll("*")]
-            .filter((e) => e.getBoundingClientRect().right > edge)
-            .map((e) => e.textContent);
-        });
-      });
-    const everyWidth = async (what) => {
-      for (const width of [320, 360, 375, 389, 390, 412]) {
-        await page.setViewportSize({ width, height: 640 });
-        await page.waitForTimeout(150);
-        assert.deepEqual(await outside(), [], `${what} at ${width}px`);
-      }
-      await page.setViewportSize({ width: 320, height: 640 });
-    };
-    await everyWidth("four categories");
     await page.evaluate(() => window.scrollTo(0, 420));
     await shot(page, "77-home-320-down");
     await load(
@@ -3949,7 +3982,14 @@ const scenarios = {
       [expense("a", "2026-01-20", 123456789, "Food", "Lunch")],
       [money("i", "2026-01-18", 987654321)],
     );
-    await everyWidth("one category and long amounts");
+    for (const width of [320, 360, 375, 390, 412, 440]) {
+      await page.setViewportSize({ width, height: 640 });
+      await page.waitForTimeout(150);
+      for (const name of ["Insights", "Today"]) {
+        await tab(page, name);
+        assert.ok(await fitsAcross(page), `${name} fits ${width}px`);
+      }
+    }
     await context.close();
     await server.stop();
   },
@@ -4011,9 +4051,11 @@ const scenarios = {
         .locator("[data-part]")
         .evaluateAll((list) => list.map((e) => e.dataset.part));
     await main(page, "₱25.00");
+    await tab(page, "Insights");
     assert.deepEqual(await parts(), ["Food", "Laundry", "Other"]);
-    assert.ok(await fitsAcross(page), "Today scrolls sideways at 320px");
+    assert.ok(await fitsAcross(page), "Insights scrolls sideways at 320px");
     await shot(page, "92-ring");
+    await tab(page, "Today");
 
     // Yuki knows it.
     await page.getByRole("button", { name: /^Tell Yuki/ }).click();
@@ -4237,16 +4279,14 @@ const scenarios = {
     await closed();
     await main(page, "₱130.00"); // 1000 - 200 + 500, all of it to use
 
-    await page
-      .getByRole("main")
-      .getByRole("button", { name: "Add money" })
-      .click();
+    await tapAddMoney(page);
     await pickCard(page, "Cash");
     await type(page, "1000");
     await sheet.getByText("₱500.00 of this is held to pay back Ana.").waitFor();
     await sheet.getByText("About ₱180.00 a day until Jan 15, 2026").waitFor();
     await shot(page, "52-utang-held");
     await finishMoney(page, "");
+    await tab(page, "Today");
     await main(page, "₱180.00");
     await tab(page, "Insights");
     await page.getByRole("term").filter({ hasText: "Utang" }).waitFor();
@@ -4821,7 +4861,6 @@ const scenarios = {
       assert.equal(await sheet.count(), 0, why);
     };
     await giveNickname(page, "Kai");
-    await page.getByRole("button", { name: "Skip" }).click();
     await page.getByRole("navigation").waitFor();
     await never("everything is new to someone new, so nothing is announced");
     await reopen(page);
@@ -4879,14 +4918,19 @@ const scenarios = {
           .locator('[aria-label="Budget status"] [role=status]')
           .evaluate((e) => e.parentElement.offsetLeft);
       const [from, side] = [await place(), await bubble()];
-      assert.ok(from < 0, `the walk starts off the screen, at ${from}`);
+      assert.ok(from > 300, `the walk starts off the screen, at ${from}`);
       await page.waitForTimeout(1100);
       await page.screenshot({ path: `${OUT}/111-walk.png` });
-      assert.ok((await place()) > from + 30, "the cat gets closer");
+      assert.ok((await place()) < from - 30, "the cat gets closer");
       assert.equal(await bubble(), side, "the bubble stays in its place");
       assert.ok(await fitsAcross(page), "the walk makes the page scroll");
       await seated(page);
-      assert.ok((await place()) >= 0, "the cat arrives");
+      // It is wider for a moment as it lands, so the drawing itself is measured after that.
+      await page.waitForTimeout(700);
+      const end = await page
+        .locator('[aria-label="Budget status"] .yk')
+        .evaluate((e) => e.getBoundingClientRect().right);
+      assert.ok(end <= 390 && end > 350, `the cat arrives, at ${end}`);
       await tab(page, "Money");
       await tab(page, "Today");
       await page.waitForTimeout(300);
@@ -4940,7 +4984,7 @@ const scenarios = {
       assert.ok(
         (await page
           .locator(onToday("p-cheer"))
-          .evaluate((e) => e.getBoundingClientRect().left)) >= 0,
+          .evaluate((e) => e.getBoundingClientRect().right)) <= 330,
         "the cat cheers in its place, even when that cuts the walk short",
       );
       await page.waitForTimeout(600);
@@ -5015,7 +5059,6 @@ const scenarios = {
         reducedMotion: "reduce",
         firstOpen: true,
         init: () => {
-          localStorage.setItem("yuki-tour-seen", "1");
           localStorage.setItem("yuki-news-seen", "1");
           window.poses = [];
           new MutationObserver(() => {
@@ -5053,8 +5096,8 @@ const scenarios = {
             .querySelector('[aria-label="Budget status"] [role=status]')
             .parentElement.getBoundingClientRect();
           return Math.min(
-            Math.min(...parts.map((p) => p.left)),
-            bubble.left - Math.max(...parts.map((p) => p.right)),
+            innerWidth - Math.max(...parts.map((p) => p.right)),
+            Math.min(...parts.map((p) => p.left)) - bubble.right,
           );
         }),
       );
@@ -5175,7 +5218,11 @@ const scenarios = {
     );
     await page.clock.runFor(150_000);
     await page.clock.resume();
-    await page.locator("h1", { hasText: "Monday, January 5" }).waitFor();
+    await page.waitForFunction(
+      () =>
+        document.querySelector("[role=dialog] input[type=date]").value ===
+        "2026-01-05",
+    );
     assert.equal(
       await page.getByRole("dialog").getByLabel("Date").inputValue(),
       "2026-01-05",
@@ -5216,7 +5263,6 @@ const scenarios = {
     // Reopening after days in the background must refresh without waiting for a timer.
     await page.clock.setSystemTime(new Date("2026-01-15T08:00:00+08:00"));
     await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
-    await page.getByRole("heading", { name: "Thursday, January 15" }).waitFor();
     await load(page, plan, [expense("a", "2026-01-08", 40000)]);
     await page
       .getByText("You have ₱600.00. Tell me how long it should last.")
@@ -5288,68 +5334,12 @@ const scenarios = {
         .map((e) => `${e.tagName} ${e.style.cssText}`),
     );
     assert.deepEqual(stuck, [], "every animation finishes");
-    // The highlight in the bar glides from tab to tab and lands behind the chosen icon.
-    const highlight = page.locator("nav [data-highlight]");
-    const middle = async (part) => {
-      const { x, width } = await part.boundingBox();
-      return x + width / 2;
-    };
-    const nav = page.getByRole("navigation");
-    const from = await middle(highlight);
-    const to = await middle(nav.getByRole("button", { name: "Money" }));
-    await highlight.evaluate((e) =>
-      e.addEventListener(
-        "transitionrun",
-        () =>
-          e.getAnimations().forEach((a) => {
-            a.pause();
-            a.currentTime = 80;
-          }),
-        { once: true },
-      ),
-    );
-    await tab(page, "Money");
-    await page.waitForFunction(() =>
-      document
-        .querySelector("nav [data-highlight]")
-        .getAnimations()
-        .some((a) => a.playState === "paused"),
-    );
-    const between = await middle(highlight);
-    assert.ok(
-      between > from + 5 && between < to - 5,
-      `the highlight glides, but was at ${between} between ${from} and ${to}`,
-    );
-    await page.screenshot({ path: `${OUT}/15-glide.png` });
-    await highlight.evaluate((e) =>
-      e.getAnimations().forEach((a) => a.finish()),
-    );
-    for (const name of ["Money", "History", "Insights", "Today"]) {
-      await tab(page, name);
-      await page.waitForTimeout(500);
-      const off =
-        (await middle(highlight)) -
-        (await middle(nav.getByRole("button", { name })));
-      assert.ok(Math.abs(off) < 1, `the highlight misses ${name} by ${off}px`);
-    }
-    // The icons change color at once. Only the highlight moves.
-    const fading = await page.evaluate(() => {
-      const names = new Set();
-      document.querySelectorAll("nav button, nav button *").forEach(
-        (e) =>
-          getComputedStyle(e)
-            .transitionDuration.split(", ")
-            .some((time) => parseFloat(time) > 0) && names.add(e.tagName),
-      );
-      return [...names];
-    });
-    assert.deepEqual(fading, [], "the icons in the bar do not fade");
-    // The page slides in the same way as the highlight, and never makes the screen scroll sideways.
+    // The page slides in from the side its tab is on, and never makes the screen scroll sideways.
     for (const [name, side] of [
       ["Money", 1],
       ["History", -1],
-      ["Insights", -1],
-      ["History", 1],
+      ["Insights", 1],
+      ["History", -1],
     ]) {
       await page.evaluate(() => {
         window.sliding = null;
@@ -5435,6 +5425,11 @@ const scenarios = {
       page
         .getByTestId("main-number")
         .evaluate((e) => e.scrollWidth <= e.clientWidth);
+    // It is measured again when the font's last letters have arrived.
+    await page.waitForFunction(() => {
+      const e = document.querySelector('[data-testid="main-number"] *');
+      return e.scrollWidth <= e.clientWidth;
+    });
     assert.ok(await numberFits(), "a huge amount fits its card");
     await shot(page, "11-dark-today");
     await tab(page, "History");

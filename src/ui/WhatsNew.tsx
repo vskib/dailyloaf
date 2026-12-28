@@ -31,7 +31,7 @@ export function WhatsNew({
       <button
         type="button"
         onClick={onClose}
-        className="mt-6 h-14 w-full rounded-full bg-collar font-display text-lg font-bold text-collar-ink"
+        className="mt-6 h-14 w-full rounded-full bg-fill font-display text-lg font-bold text-on-fill"
       >
         Got it
       </button>

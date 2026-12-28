@@ -1,5 +1,6 @@
 import { motion } from "motion/react";
 import {
+  AddIcon,
   DashboardIcon,
   HistoryIcon,
   HomeIcon,
@@ -23,7 +24,7 @@ const EASE =
 /** How far each tab goes to be inside the add button, in its own widths. */
 const FOLD = ["165%", "80%", "-80%", "-165%"];
 
-/** A floating bar with the cat-eared add button in its middle. Reading down the page folds the tabs into the button; scrolling up a
+/** A floating bar with a round add button in its middle. Reading down the page folds the tabs into the button; scrolling up a
  *  little or reaching either end of the page brings them back. */
 export function TabBar({
   tab,
@@ -59,7 +60,7 @@ export function TabBar({
               aria-current={on ? "page" : undefined}
               onClick={() => onTab(id)}
               style={small ? { translate: FOLD[i], scale: "0.3" } : undefined}
-              className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-[20px] text-xs leading-none font-semibold transition-[translate,scale,opacity,color] focus-visible:outline-[#ffa35c] ${EASE} ${i === 2 ? "col-start-4" : ""} ${small ? "opacity-0" : "pointer-events-auto"} ${on ? "text-[#ffa35c]" : "text-white"}`}
+              className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-[20px] text-xs leading-none font-semibold transition-[translate,scale,opacity,color] focus-visible:outline-white ${EASE} ${i === 2 ? "col-start-4" : ""} ${small ? "opacity-0" : "pointer-events-auto"} ${on ? "text-white" : "text-[#a6a6a6]"}`}
             >
               <PopIcon icon={icon} size={22} />
               {label}
@@ -73,26 +74,10 @@ export function TabBar({
         whileTap={{ scale: 0.88 }}
         transition={{ type: "spring", stiffness: 500, damping: 14 }}
         onClick={onAdd}
-        className="pointer-events-auto absolute -top-[22px] left-1/2 -ml-9 h-[78px] w-[72px] rounded-[30px]"
+        // The ring is the bar's color, so the button still stands out when the bar is folded away.
+        className="pointer-events-auto absolute top-[7px] left-1/2 -ml-[26px] grid size-[52px] place-items-center rounded-full bg-white text-black ring-[7px] ring-bar focus-visible:outline-white"
       >
-        <svg
-          viewBox="0 0 72 78"
-          aria-hidden
-          className={`block size-full transition-[filter] ${EASE} ${small ? "drop-shadow-[0_6px_9px_rgb(0_0_0/0.3)]" : ""}`}
-        >
-          <path
-            d="M8 36 9 9Q10 2 16 6L29 14H43L56 6Q62 2 63 9L64 36A29 29 0 1 1 8 36Z"
-            className="fill-collar stroke-bar"
-            strokeWidth="4"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M36 31V57M23 44H49"
-            className="stroke-collar-ink"
-            strokeWidth="6"
-            strokeLinecap="round"
-          />
-        </svg>
+        <AddIcon size={26} />
       </motion.button>
       {/* For a keyboard or a screen reader, which do not scroll. */}
       {small && (

@@ -27,12 +27,12 @@ export function Slices({ days, more, left, empty }: Loaf) {
                   <clipPath id={id}>
                     <path d={SLICE} />
                   </clipPath>
-                  <path d={SLICE} className="fill-collar" />
+                  <path d={SLICE} className="fill-today" />
                   <g clipPath={`url(#${id})`}>
                     {/* What is eaten, with the marks of teeth along its edge. */}
                     <g
-                      style={{ transform: `translateY(${edge}px)` }}
-                      className="fill-(--c-eaten) transition-transform duration-700 ease-[cubic-bezier(0.3,1.4,0.5,1)] motion-reduce:transition-none"
+                      style={{ translate: `0 ${edge}px` }}
+                      className="fill-(--c-eaten) transition-[translate] duration-700 ease-[cubic-bezier(0.3,1.4,0.5,1)] motion-reduce:transition-none"
                     >
                       <path d="M-4-90H64V-4H-4Z" />
                       {[4, 16, 28, 40, 52].map((x) => (

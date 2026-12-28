@@ -12,9 +12,9 @@ export const NEWS: News[] = [
   {
     id: "2026-12-28-iphone-logo",
     lines: [
-      "The app is now called Loaf",
-      "New logo and opening: a cat that sits like an L",
-      "On iPhone: steps to add it to your Home Screen",
+      "The app is now called Loaf, with a new logo",
+      "New black and white look, with days as slices",
+      "Share a picture of your streak",
     ],
   },
   {

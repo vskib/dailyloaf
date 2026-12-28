@@ -39,7 +39,7 @@ import { WalletPicker } from "./wallets";
 type Kind = UtangRecord["kind"];
 
 const mainButton =
-  "mt-3 h-14 w-full rounded-full bg-collar font-display text-lg font-bold text-collar-ink";
+  "mt-3 h-14 w-full rounded-full bg-fill font-display text-lg font-bold text-on-fill";
 const softButton =
   "flex h-12 items-center justify-center gap-2 rounded-2xl bg-tint font-bold text-accent";
 
@@ -230,7 +230,7 @@ export function NewUtangForm({
             type="button"
             aria-pressed={kind === k}
             onClick={() => setKind(k)}
-            className="h-11 rounded-full bg-well font-semibold aria-pressed:bg-collar aria-pressed:text-collar-ink"
+            className="h-11 rounded-full bg-well font-semibold aria-pressed:bg-fill aria-pressed:text-on-fill"
           >
             I {k}
           </button>

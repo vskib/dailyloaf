@@ -170,7 +170,7 @@ function Pages({ onClose, onStart }: Omit<Props, "open">) {
       </div>
 
       <div className="relative flex h-44 shrink-0 items-end justify-center">
-        <div className="absolute inset-x-0 bottom-0 h-28 bg-collar" />
+        <div className="absolute inset-x-0 bottom-0 h-28 bg-hero" />
         {/* Hops each time the page changes. */}
         <motion.div
           key={step}
@@ -242,7 +242,7 @@ function Pages({ onClose, onStart }: Omit<Props, "open">) {
               key={title}
               animate={{ width: i === step ? 26 : 8 }}
               transition={{ type: "spring", stiffness: 420, damping: 28 }}
-              className={`h-2 rounded-full ${i === step ? "bg-collar" : "bg-line"}`}
+              className={`h-2 rounded-full ${i === step ? "bg-fill" : "bg-line"}`}
             />
           ))}
         </div>
@@ -260,7 +260,7 @@ function Pages({ onClose, onStart }: Omit<Props, "open">) {
             type="button"
             whileTap={{ scale: 0.96 }}
             onClick={() => (last ? onStart() : go(1))}
-            className="h-14 flex-1 rounded-full bg-collar font-display text-lg font-bold text-collar-ink"
+            className="h-14 flex-1 rounded-full bg-fill font-display text-lg font-bold text-on-fill"
           >
             {last ? "Add my money" : step === 0 ? "Show me" : "Next"}
           </motion.button>
@@ -426,7 +426,7 @@ function DailyDemo() {
               damping: 16,
               delay: 0.3 + i * 0.09,
             }}
-            className={`flex-1 rounded-t-lg ${i === 0 ? "bg-collar" : "bg-collar/35"}`}
+            className={`flex-1 rounded-t-lg ${i === 0 ? "bg-fill" : "bg-fill/35"}`}
           />
         ))}
       </div>
@@ -458,7 +458,7 @@ function DaysDemo() {
               <motion.span
                 animate={{ height: done ? (less ? 50 : 100) : 85 }}
                 transition={{ type: "spring", stiffness: 260, damping: 18 }}
-                className={`my-1 block rounded-t-lg ${less ? "bg-collar/35" : "bg-collar"}`}
+                className={`my-1 block rounded-t-lg ${less ? "bg-fill/35" : "bg-fill"}`}
               />
               <span className="block text-soft">{day}</span>
             </span>
@@ -483,7 +483,7 @@ function ChatDemo() {
         <motion.p
           key={text}
           {...pop(0)}
-          className={`w-fit max-w-[90%] rounded-[18px] px-3.5 py-2 text-[15px] leading-snug font-semibold ${i % 2 ? "bg-well" : "self-end bg-collar text-collar-ink"}`}
+          className={`w-fit max-w-[90%] rounded-[18px] px-3.5 py-2 text-[15px] leading-snug font-semibold ${i % 2 ? "bg-well" : "self-end bg-fill text-on-fill"}`}
         >
           {text}
         </motion.p>
@@ -521,7 +521,7 @@ function SpendDemo() {
             repeat: 1,
             repeatDelay: 0.65,
           }}
-          className="grid size-14 place-items-center rounded-full bg-collar text-collar-ink"
+          className="grid size-14 place-items-center rounded-full bg-fill text-on-fill"
         >
           <AddIcon size={28} />
         </motion.span>
@@ -573,7 +573,7 @@ function PlanDemo() {
           {reached ? (
             <motion.span
               {...pop(0)}
-              className="grid size-9 place-items-center rounded-full bg-collar text-collar-ink"
+              className="grid size-9 place-items-center rounded-full bg-fill text-on-fill"
             >
               <CheckIcon size={20} />
             </motion.span>
@@ -586,7 +586,7 @@ function PlanDemo() {
             initial={{ width: "0%" }}
             animate={{ width: "100%" }}
             transition={{ duration: 1, delay: 0.7, ease: "easeInOut" }}
-            className="h-full rounded-full bg-collar"
+            className="h-full rounded-full bg-fill"
           />
         </div>
       </motion.div>
@@ -615,7 +615,7 @@ function SafeDemo() {
         <PhoneIcon size={44} />
         <motion.span
           {...pop(0.65)}
-          className="absolute -right-3 -bottom-2 grid size-10 place-items-center rounded-full bg-collar text-collar-ink"
+          className="absolute -right-3 -bottom-2 grid size-10 place-items-center rounded-full bg-fill text-on-fill"
         >
           <ShieldIcon size={22} />
         </motion.span>
@@ -624,7 +624,7 @@ function SafeDemo() {
         initial={{ width: 0 }}
         animate={{ width: 44 }}
         transition={{ delay: 1, duration: 0.5 }}
-        className="h-1.5 rounded-full bg-collar"
+        className="h-1.5 rounded-full bg-fill"
       />
       <motion.span
         {...pop(1.4)}

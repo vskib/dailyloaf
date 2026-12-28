@@ -22,7 +22,7 @@ interface Props {
 }
 
 const submitButton =
-  "mt-3 h-14 w-full shrink-0 rounded-full bg-collar font-display text-lg font-bold text-collar-ink";
+  "mt-3 h-14 w-full shrink-0 rounded-full bg-fill font-display text-lg font-bold text-on-fill";
 
 /** Tells the app what a wallet really holds. The difference becomes money or spending. */
 export function BalanceForm(props: Props & { wallet: Wallet }) {

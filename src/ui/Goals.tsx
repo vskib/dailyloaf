@@ -19,13 +19,13 @@ import { SheetHeader } from "./Sheet";
 import { useOnce } from "./useOnce";
 
 const mainButton =
-  "h-14 w-full rounded-full bg-collar font-display text-lg font-bold text-collar-ink";
+  "h-14 w-full rounded-full bg-fill font-display text-lg font-bold text-on-fill";
 
 function Progress({ goal }: { goal: Goal }) {
   return (
     <div className="h-2.5 overflow-hidden rounded-full bg-well" aria-hidden>
       <motion.div
-        className="h-full rounded-full bg-collar"
+        className="h-full rounded-full bg-fill"
         initial={{ width: 0 }}
         animate={{
           width: `${Math.min(100, (goal.saved * 100) / goal.target)}%`,

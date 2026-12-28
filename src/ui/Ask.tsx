@@ -1,9 +1,9 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Mascot } from "./Mascot";
-import { colorTop, ORANGE } from "./theme";
+import { colorTop } from "./theme";
 
 export const primary =
-  "h-14 w-full shrink-0 rounded-full bg-collar font-display text-lg font-bold text-collar-ink";
+  "h-14 w-full shrink-0 rounded-full bg-fill font-display text-lg font-bold text-on-fill";
 export const quiet = "h-11 w-full rounded-full font-semibold text-soft";
 
 /** The question on the color of the app, with the cat looking over the edge of the page. */
@@ -24,12 +24,12 @@ export function Ask({
     if (moved) title.current?.focus();
   }, [moved]);
   useEffect(() => {
-    colorTop(ORANGE);
+    colorTop("hero");
     return () => colorTop(null);
   }, []);
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col">
-      <header className="flex items-end justify-between gap-2 bg-collar pt-[calc(env(safe-area-inset-top)+20px)] pr-3 pb-[30px] pl-5 text-collar-ink">
+      <header className="flex items-end justify-between gap-2 bg-hero pt-[calc(env(safe-area-inset-top)+20px)] pr-3 pb-[30px] pl-5 text-white">
         <div className="min-w-0 pb-5">
           <h1
             ref={title}

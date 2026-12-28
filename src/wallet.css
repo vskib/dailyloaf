@@ -1,5 +1,5 @@
-/* The wallet from the logo, closed on the Money tab (ClosedWallet.tsx) and open over the page (OpenWallet.tsx). It is the same in light and
-   dark, like the logo. Everything is placed from the top edge of the pocket, and --i counts the cards from the back. */
+/* The wallet, closed on the Money tab (ClosedWallet.tsx) and open over the page (OpenWallet.tsx). It is the same in light and
+   dark. Everything is placed from the top edge of the pocket, and --i counts the cards from the back. */
 .wallet {
   --edge: #1c1a1e;
   --width: min(320px, 100vw - 72px);
@@ -22,7 +22,7 @@
   height: 120px;
   border: 5px solid var(--edge);
   border-radius: 28px 28px 0 0;
-  background: #c55c06;
+  background: #333333;
 }
 .wallet-pocket {
   top: 0;
@@ -31,7 +31,7 @@
   height: 172px;
   border: 5px solid var(--edge);
   border-radius: 26px;
-  background: #f47a14;
+  background: #4a4a4a;
   transform-origin: 50% 100%;
 }
 /* The stitching. */
@@ -41,7 +41,7 @@
   inset: 11px 18px auto;
   height: 3px;
   border-radius: 9px;
-  background: #ffb273;
+  background: #8a8a8a;
 }
 /* It sticks out over the wallet's right edge, as in the logo. */
 .wallet-strap {
@@ -51,7 +51,7 @@
   height: 50px;
   border: 5px solid var(--edge);
   border-radius: 26px 5px 5px 26px;
-  background: #ff9440;
+  background: #6a6a6a;
 }
 .wallet-strap::before {
   content: "";

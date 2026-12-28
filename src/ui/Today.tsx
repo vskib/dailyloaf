@@ -31,13 +31,12 @@ import { UntilEditor } from "./MoneyScreen";
 import { PopIcon } from "./PopIcon";
 import { LeftoverArt, Slices } from "./Slices";
 import { NewBadge } from "./StreakBadges";
-import { colorTop, ORANGE } from "./theme";
+import { colorTop } from "./theme";
 import { TopButtons } from "./TopBar";
 import { useOnce } from "./useOnce";
 import { useScene, WALK } from "./useScene";
 import { useClock } from "./useToday";
 
-const RED = "#bf2237";
 const heading = "text-[22px] leading-tight font-bold";
 
 interface Props {
@@ -105,11 +104,11 @@ export function Today({
   const active = budget.status === "active" ? budget : null;
   const left = active && !overspend(active) ? Math.max(0, active.safeToday) : 0;
   useEffect(() => {
-    if (active) noteDay(today, left);
+    if (active) noteDay({ day: today, left, spent: active.spentToday });
   }, [active, today, left]);
   useEffect(() => {
     if (!shown) return;
-    colorTop(worried ? RED : ORANGE);
+    colorTop(worried ? "over" : "hero");
     return () => colorTop(null);
   }, [shown, worried]);
 
@@ -130,8 +129,7 @@ export function Today({
   return (
     <>
       <header
-        style={{ backgroundColor: worried ? RED : ORANGE }}
-        className={`-mt-[calc(env(safe-area-inset-top)+20px)] pt-[calc(env(safe-area-inset-top)+14px)] pb-[34px] transition-colors duration-500 ${worried ? "text-white" : "text-collar-ink"}`}
+        className={`on-dark text-white -mt-[calc(env(safe-area-inset-top)+20px)] pt-[calc(env(safe-area-inset-top)+14px)] pb-[34px] transition-colors duration-500 ${worried ? "bg-[#bf2237]" : "bg-hero"}`}
       >
         <div className="flex min-h-11 items-center justify-between gap-2 pr-2.5 pl-5">
           <FitText
@@ -165,7 +163,7 @@ export function Today({
               delay: 0.08,
             }}
             style={{ originX: 1 }}
-            className="relative mb-6 min-w-0 flex-1 rounded-[22px] rounded-br-[5px] bg-card px-4 py-3 text-ink"
+            className="relative mb-6 min-w-0 flex-1 rounded-[22px] rounded-br-[5px] bg-bubble px-4 py-3 text-ink"
           >
             <p
               role="status"
@@ -188,9 +186,9 @@ export function Today({
           <motion.div
             // A new one at the end, so a walk that is cut short does not slide on.
             key={walking ? "walking" : "here"}
-            className="relative w-36 shrink-0"
+            className={`relative w-36 shrink-0 ${pose ? "top-1.5" : "top-11"}`}
             initial={false}
-            animate={{ x: away ? WALK.from : 0, y: pose ? 6 : 44 }}
+            animate={{ x: away ? WALK.from : 0 }}
             transition={
               walking && !away
                 ? { duration: WALK.seconds, ease: "linear" }
@@ -243,7 +241,7 @@ export function Today({
           <button
             type="button"
             onClick={onAddMoney}
-            className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-collar font-display text-lg font-bold text-collar-ink"
+            className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-fill font-display text-lg font-bold text-on-fill"
           >
             <PopIcon icon={CashIcon} pop={incomes.length} /> Add money
           </button>

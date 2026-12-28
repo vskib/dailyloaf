@@ -8,7 +8,7 @@ import { OutfitContext } from "./outfit";
 import { Card } from "./Section";
 
 const TILE =
-  "flex min-w-0 flex-col items-stretch rounded-2xl border-3 border-transparent bg-well px-1 pt-3 pb-2 text-center font-semibold aria-pressed:border-collar";
+  "flex min-w-0 flex-col items-stretch rounded-2xl border-3 border-transparent bg-well px-1 pt-3 pb-2 text-center font-semibold aria-pressed:border-fill";
 
 /** The chosen cat in an outfit, standing still. The drawing is a fixed string from catArt.ts and never contains anything the user typed. */
 function Worn({ outfit }: { outfit: Everyday }) {

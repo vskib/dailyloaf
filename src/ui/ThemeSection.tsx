@@ -32,7 +32,7 @@ export function ThemeSection() {
               chooseTheme(id);
               setChoice(id);
             }}
-            className="flex h-16 flex-col items-center justify-center gap-1 rounded-2xl bg-well text-sm font-semibold aria-pressed:bg-collar aria-pressed:text-collar-ink"
+            className="flex h-16 flex-col items-center justify-center gap-1 rounded-2xl bg-well text-sm font-semibold aria-pressed:bg-fill aria-pressed:text-on-fill"
           >
             <PopIcon icon={icon} size={20} pop={choice === id} /> {label}
           </button>

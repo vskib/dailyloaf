@@ -128,7 +128,7 @@ function CategoryForm({ own, editing, onClose, onSaved }: FormProps) {
       </RadioGroup.Root>
       <button
         type="submit"
-        className="mt-6 h-14 w-full rounded-full bg-collar font-display text-lg font-bold text-collar-ink"
+        className="mt-6 h-14 w-full rounded-full bg-fill font-display text-lg font-bold text-on-fill"
       >
         {editing ? "Save changes" : "Add category"}
       </button>

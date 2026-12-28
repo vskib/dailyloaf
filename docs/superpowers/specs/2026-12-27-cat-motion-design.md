@@ -13,17 +13,17 @@ all on the small cat above the keyboard.
 
 ## What the user sees
 
-| Mood    | The scene                                                                   |
-| ------- | --------------------------------------------------------------------------- |
-| Cool    | gives a side-eye, lifts the chin, taps a foot four times, rests             |
-| Happy   | crouches, flings the peso, watches it spin, catches it with a bounce, rests |
-| Love    | holds out the heart, which beats twice, and sways                           |
-| Wave    | winds up and waves wide with smiling eyes                                   |
-| Think   | leans into the paw, taps the chin twice, tries the other side               |
-| Listen  | leans in, turns one ear and then the other, nods twice                      |
-| Alert   | jumps off the ground, lands heavily, checks both sides                      |
-| Worried | sinks, sobs and shakes the empty wallet until a moth flies out              |
-| Asleep  | the head sinks lower and lower, then jerks back up                          |
+| Mood    | The scene                                                                     |
+| ------- | ----------------------------------------------------------------------------- |
+| Cool    | gives a side-eye, lifts the chin, taps a foot four times, rests               |
+| Happy   | crouches, flings the peso, watches it spin, catches it with a bounce, rests   |
+| Love    | holds out the heart, which beats twice, and sways                             |
+| Wave    | winds up and waves wide with smiling eyes                                     |
+| Think   | leans into the paw, taps the chin twice, tries the other side                 |
+| Listen  | leans in, turns one ear and then the other, nods twice                        |
+| Alert   | jumps off the ground, lands heavily, checks both sides                        |
+| Worried | sinks, sobs and shakes the empty wallet until a moth flies out                |
+| Asleep  | the head sinks lower and lower, then jerks back up                            |
 
 A pet pushes the head up into the hand. Talking has syllables of different sizes. While typing, the eyes run along the lines. Arriving in
 a new mood is a drop, a squash and a spring up, with the ears and tail catching up.

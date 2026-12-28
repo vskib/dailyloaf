@@ -64,7 +64,7 @@ export function StreakBadges({ badges, best, current, onWear }: Props) {
                 aria-pressed={wearing === badge.outfit}
                 aria-label={`${badge.days}-day badge: wear the ${badge.name} outfit`}
                 onClick={() => onWear(badge.outfit)}
-                className="block w-full rounded-2xl border-3 border-transparent p-1 text-center text-sm font-semibold aria-pressed:border-collar"
+                className="block w-full rounded-2xl border-3 border-transparent p-1 text-center text-sm font-semibold aria-pressed:border-fill"
               >
                 <BadgeArt badge={badge} />
                 <span className="mt-0.5 block">{badge.name}</span>
@@ -82,7 +82,7 @@ export function StreakBadges({ badges, best, current, onWear }: Props) {
       {next && (
         <div aria-hidden className="mt-4 h-2 rounded-full bg-well">
           <div
-            className="h-2 rounded-full bg-collar"
+            className="h-2 rounded-full bg-fill"
             style={{ width: `${(current * 100) / next.days}%` }}
           />
         </div>
@@ -146,7 +146,7 @@ export function NewBadge({
                 // This button goes away, and a keyboard would lose its place.
                 see.current?.focus();
               }}
-              className="h-11 rounded-full bg-collar px-4 font-display font-bold whitespace-nowrap text-collar-ink"
+              className="h-11 rounded-full bg-fill px-4 font-display font-bold whitespace-nowrap text-on-fill"
             >
               Wear it
             </button>

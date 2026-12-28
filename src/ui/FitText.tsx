@@ -23,6 +23,8 @@ export function FitText({
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
+    // With reduced motion every change is a very short transition, and the old size would be measured.
+    el.style.transition = "none";
     const fit = () => {
       el.style.whiteSpace = "nowrap";
       el.style.fontSize = `${max}px`;

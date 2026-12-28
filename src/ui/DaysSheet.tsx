@@ -63,7 +63,7 @@ export function DaysForm({
                   onClick={() =>
                     setDays(days.map((k, i) => (i === day ? kind : k)))
                   }
-                  className="h-11 rounded-2xl bg-well text-sm font-semibold aria-pressed:bg-collar aria-pressed:text-collar-ink"
+                  className="h-11 rounded-2xl bg-well text-sm font-semibold aria-pressed:bg-fill aria-pressed:text-on-fill"
                 >
                   {KIND_NAMES[kind]}
                 </button>
@@ -74,7 +74,7 @@ export function DaysForm({
       </ul>
       <button
         type="submit"
-        className="mt-4 h-14 w-full rounded-full bg-collar font-display text-lg font-bold text-collar-ink"
+        className="mt-4 h-14 w-full rounded-full bg-fill font-display text-lg font-bold text-on-fill"
       >
         Save
       </button>

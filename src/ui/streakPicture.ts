@@ -5,7 +5,7 @@ import { download } from "./backupFile";
 import { catArt } from "./catArt";
 
 const [WIDTH, HEIGHT] = [1080, 1350];
-const INK = "#1c0f04";
+const INK = "#1a1a1a";
 /** Outside the page, the styles that keep these out of sight are missing. */
 const HIDE = "<style>.yk-hearts,.yk-pleased,.yk-say{display:none}</style>";
 
@@ -35,9 +35,9 @@ export async function streakPicture(
     height: HEIGHT,
   });
   const pen = canvas.getContext("2d")!;
-  pen.fillStyle = "#f47a14";
+  pen.fillStyle = "#1c1c1c";
   pen.fillRect(0, 0, WIDTH, HEIGHT);
-  pen.fillStyle = INK;
+  pen.fillStyle = "#fff";
   pen.textBaseline = "alphabetic";
   pen.font = `800 340px ${family}`;
   pen.fillText(String(days), 72, 350);

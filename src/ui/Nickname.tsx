@@ -116,7 +116,7 @@ export function NicknameSection({ nickname }: { nickname: string }) {
         <input aria-label="Your nickname" className="field min-w-0" {...box} />
         <button
           type="submit"
-          className="h-12 rounded-2xl bg-collar px-6 font-bold text-collar-ink"
+          className="h-12 rounded-2xl bg-fill px-6 font-bold text-on-fill"
         >
           Change
         </button>

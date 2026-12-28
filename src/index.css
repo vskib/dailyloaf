@@ -4,7 +4,7 @@
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
-/* Black, white and grey, with orange as the main color. Other colors only say something: green for money coming in, red for what is
+/* Black, white and grey. Orange is only for today's slice of bread, the logo and what the cats wear. Other colors only say something: green for money coming in, red for what is
    wrong or cannot be undone, and each wallet's logo. The open wallet's cards are the exception (see wallet.css). */
 :root {
   color-scheme: light;
@@ -14,8 +14,8 @@
   --c-ink: #1a1a1a;
   --c-soft: #575757;
   --c-line: #e0e0e0;
-  --c-accent: #a03e00;
-  --c-tint: #ffdcbf;
+  --c-accent: #1a1a1a;
+  --c-tint: #e6e6e6;
   --c-bad: #b51d32;
   --c-bad-tint: #fde8ea;
   --c-good: #4f6200;
@@ -23,14 +23,16 @@
   --c-tile: #3a3a3a;
   --c-lock: #9b9b9b;
   /* The bar at the bottom, which is dark in both themes, and the bread. */
-  --c-bar: #23212a;
-  --c-crust: #c9762a;
-  --c-crumb: #ffe3b5;
-  --c-eaten: #e6e2dc;
-  --c-glass: rgb(255 255 255 / 0.66);
-  --glass-blur: blur(5px) saturate(1.6);
-  --c-glass-line: rgb(255 255 255 / 0.85);
-  --c-glass-shine: rgb(255 255 255 / 0.9);
+  --c-bar: #1f1f1f;
+  --c-crust: #8a8a8a;
+  --c-crumb: #e2e2e2;
+  --c-eaten: #dedede;
+  /* The top of Today. */
+  --c-hero: #1c1c1c;
+  --c-bubble: #ffffff;
+  /* The main buttons and what is chosen. */
+  --c-fill: #1f1f1f;
+  --c-on-fill: #ffffff;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.1), 0 14px 30px -18px rgb(0 0 0 / 0.35);
 }
 /* Set by theme.ts, from the choice in Settings or the phone. */
@@ -42,22 +44,21 @@
   --c-ink: #f2f2f2;
   --c-soft: #ababab;
   --c-line: #333333;
-  --c-accent: #ffa35c;
-  --c-tint: #3b271c;
+  --c-accent: #f2f2f2;
+  --c-tint: #343434;
   --c-bad: #ff8d98;
   --c-bad-tint: #3d1d28;
   --c-good: #c6dc52;
   --c-tile: #4d4d4d;
   --c-lock: #505050;
-  --c-bar: #34313d;
-  --c-crust: #b56620;
-  --c-crumb: #f3d09a;
-  --c-eaten: #333038;
-  --c-glass: rgb(36 36 36 / 0.6);
-  /* Dimmed too, so white amounts behind an icon do not hide it. */
-  --glass-blur: blur(5px) saturate(1.6) brightness(0.85);
-  --c-glass-line: rgb(255 255 255 / 0.16);
-  --c-glass-shine: rgb(255 255 255 / 0.22);
+  --c-bar: #303030;
+  --c-crust: #8c8c8c;
+  --c-crumb: #4a4a4a;
+  --c-eaten: #2e2e2e;
+  --c-hero: #262626;
+  --c-bubble: #3a3a3a;
+  --c-fill: #f2f2f2;
+  --c-on-fill: #161616;
   --shadow-flat: 0 0 0 0.5px rgb(255 255 255 / 0.06);
   --shadow: 0 14px 30px -20px rgb(0 0 0 / 0.8);
 }
@@ -76,8 +77,11 @@
   --color-good: var(--c-good);
   --color-tile: var(--c-tile);
   --color-bar: var(--c-bar);
-  --color-collar: #f47a14;
-  --color-collar-ink: #2a1408;
+  --color-hero: var(--c-hero);
+  --color-bubble: var(--c-bubble);
+  --color-fill: var(--c-fill);
+  --color-on-fill: var(--c-on-fill);
+  --color-today: #f47a14;
   --font-sans: "Figtree Variable", system-ui, sans-serif;
   --font-display:
     "Gabarito Variable", "Figtree Variable", system-ui, sans-serif;
@@ -164,26 +168,9 @@
   }
 }
 
-/* Clear glass for what floats over the page: what is behind shows through, blurred, with light along the top edge.
-   Never put one inside another: the inner one could not see the page. */
-@utility glass {
-  border: 1px solid var(--c-glass-line);
-  background: var(--c-glass);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  box-shadow:
-    inset 0 1.5px 1px -0.5px var(--c-glass-shine),
-    inset 0 -6px 12px -8px var(--c-glass-shine),
-    0 0 0 0.5px rgb(0 0 0 / 0.2),
-    var(--shadow);
-  @media (prefers-reduced-transparency: reduce) {
-    background: var(--c-card);
-  }
-  @supports not (
-    (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
-  ) {
-    background: var(--c-card);
-  }
+/* What is dark in both themes needs a light mark for a keyboard. */
+.on-dark :focus-visible {
+  outline-color: #fff;
 }
 
 @utility field {
@@ -202,23 +189,23 @@
   }
 }
 
-/* The update message: the logo's wallet, with Yuki peeking over it. The same in light and dark, like the logo. */
+/* The update message: a wallet, with Yuki peeking over it. The same in light and dark. */
 .update-wallet {
-  color: #2a1408;
+  color: #ffffff;
   animation: wallet-in 0.5s cubic-bezier(0.2, 1.1, 0.35, 1);
 }
 .update-wallet[data-state="closed"] {
   animation: wallet-out 0.22s ease-in forwards;
 }
 .update-wallet :focus-visible {
-  outline-color: #1c1a1e;
+  outline-color: #ffffff;
 }
 .update-wallet-body {
   position: relative;
   padding: 44px 0 20px 22px;
   border: 5px solid #1c1a1e;
   border-radius: 30px;
-  background: #f47a14;
+  background: #3d3d3d;
 }
 /* The stitching. */
 .update-wallet-body::before {
@@ -227,7 +214,7 @@
   inset: 12px 18px auto;
   height: 3px;
   border-radius: 9px;
-  background: #ffb273;
+  background: #8a8a8a;
 }
 /* The strap sticks out over the wallet's right edge, as in the logo. */
 .update-strap {
@@ -241,7 +228,8 @@
   padding-left: 14px;
   border: 5px solid #1c1a1e;
   border-radius: 30px 6px 6px 30px;
-  background: #ff9440;
+  background: #ffffff;
+  color: #1a1a1a;
   font-family: var(--font-display);
   font-size: 20px;
   font-weight: 700;

@@ -10,7 +10,8 @@ interface Notes {
 }
 const isNote = (v: unknown): v is DayNote =>
   typeof (v as DayNote)?.day === "string" &&
-  Number.isSafeInteger((v as DayNote).left);
+  Number.isSafeInteger((v as DayNote).left) &&
+  Number.isSafeInteger((v as DayNote).spent);
 
 // Kept here too, for when storage is blocked.
 let notes: Notes | undefined;
@@ -36,10 +37,15 @@ function write(next: Notes) {
   }
 }
 
-export function noteDay(day: string, left: number) {
+export function noteDay(note: DayNote) {
   const { now, before } = read();
-  if (now?.day === day && now.left === left) return;
-  write({ now: { day, left }, before: now?.day === day ? before : now });
+  if (
+    now?.day === note.day &&
+    now.left === note.left &&
+    now.spent === note.spent
+  )
+    return;
+  write({ now: note, before: now?.day === note.day ? before : now });
 }
 /** The last note from before this day. */
 export function noteBefore(day: string): DayNote | null {

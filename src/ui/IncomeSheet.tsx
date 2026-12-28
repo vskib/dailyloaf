@@ -226,7 +226,7 @@ export function MoneyBody({
       <motion.button
         whileTap={{ scale: 0.97 }}
         type="submit"
-        className="mt-3 h-14 w-full shrink-0 rounded-full bg-collar font-display text-lg font-bold text-collar-ink"
+        className="mt-3 h-14 w-full shrink-0 rounded-full bg-fill font-display text-lg font-bold text-on-fill"
       >
         {income ? "Save changes" : "Add money"}
       </motion.button>

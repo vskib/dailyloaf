@@ -634,7 +634,7 @@ export function ChatForm({
             return (
               <p
                 key={m.id}
-                className="ml-auto w-fit max-w-[85%] rounded-[20px] rounded-br-md bg-collar px-4 py-2 font-semibold break-words text-collar-ink"
+                className="ml-auto w-fit max-w-[85%] rounded-[20px] rounded-br-md bg-fill px-4 py-2 font-semibold break-words text-on-fill"
               >
                 {m.text}
               </p>
@@ -846,7 +846,7 @@ export function ChatForm({
             type="button"
             aria-label="Speak"
             onClick={speech.start}
-            className="grid size-12 shrink-0 place-items-center rounded-full bg-collar text-collar-ink"
+            className="grid size-12 shrink-0 place-items-center rounded-full bg-fill text-on-fill"
           >
             <MicIcon size={23} />
           </motion.button>
@@ -858,7 +858,7 @@ export function ChatForm({
             aria-label="Send"
             onMouseDown={keepKeyboard}
             disabled={!draft.trim()}
-            className="grid size-12 shrink-0 place-items-center rounded-full bg-collar text-collar-ink disabled:opacity-45"
+            className="grid size-12 shrink-0 place-items-center rounded-full bg-fill text-on-fill disabled:opacity-45"
           >
             <SendIcon size={24} />
           </motion.button>

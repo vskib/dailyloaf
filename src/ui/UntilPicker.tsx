@@ -29,7 +29,7 @@ export function UntilPicker({
               type="button"
               aria-pressed={value === until}
               onClick={() => onChange(until)}
-              className="h-11 rounded-2xl bg-well text-sm font-semibold aria-pressed:bg-collar aria-pressed:text-collar-ink"
+              className="h-11 rounded-2xl bg-well text-sm font-semibold aria-pressed:bg-fill aria-pressed:text-on-fill"
             >
               {days} days
             </button>

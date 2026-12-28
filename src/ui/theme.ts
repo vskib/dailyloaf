@@ -21,10 +21,11 @@ function load(): ThemeChoice {
 let current: ThemeChoice = "system";
 export const themeChoice = () => current;
 
-/** The color at the top of the app, the same as --color-collar. */
-export const ORANGE = "#f47a14";
+/** What the top of Today can be, in light and dark: --c-hero, or red over the budget. */
+const TOPS = { hero: ["#1c1c1c", "#262626"], over: ["#bf2237", "#bf2237"] };
+type Top = keyof typeof TOPS;
 let barIsOurs = false;
-let top: string | null = null;
+let top: Top | null = null;
 
 function apply() {
   const dark = isDark(
@@ -34,16 +35,15 @@ function apply() {
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   // The phone's status bar, which matches the opening animation until that is over.
   if (!barIsOurs) return;
+  const [light, night] = top ? TOPS[top] : ["#f7f7f7", "#0d0d0d"];
   document
     .querySelectorAll('meta[name="theme-color"]')
-    .forEach((meta) =>
-      meta.setAttribute("content", top ?? (dark ? "#0d0d0d" : "#f7f7f7")),
-    );
+    .forEach((meta) => meta.setAttribute("content", (dark ? night : light)!));
 }
 
 /** Gives the status bar the color of the top of a page, or the page's own again with null. */
-export function colorTop(color: string | null) {
-  top = color;
+export function colorTop(next: Top | null) {
+  top = next;
   apply();
 }
 
