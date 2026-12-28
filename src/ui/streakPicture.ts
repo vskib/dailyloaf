@@ -60,7 +60,7 @@ export async function streakPicture(
   pen.font = `600 38px ${family}`;
   pen.textAlign = "right";
   pen.fillText(
-    (location.host + import.meta.env.BASE_URL).replace(/\/$/, ""),
+    (location.host + location.pathname).replace(/\/(index\.html)?$/, ""),
     WIDTH - 80,
     1286,
   );

@@ -41,7 +41,7 @@
   shows how to add it to the Home Screen (`InstallGuide.tsx`), before the first questions, because Safari and the installed app keep separate
   records. Someone who already has records there is asked to export a backup first.
 - App updates ask before reloading. The app looks for one each time it is returned to, and every hour while open, because one on the
-  home screen is rarely started again. The message sits on top of everything, the lock screen included. "Later" puts it away until the next day or an even newer version, and an orange button beside
+  home screen is rarely started again. The message sits on top of everything, the lock screen included. "Later" puts it away until the next day or an even newer version, and a button beside
   Settings brings it back on any tab.
   Yuki peeks over the wallet, and the wallet's strap is the Update button, which says "Updating…" until the app reloads.
   It waits for the opening animation.
@@ -51,7 +51,7 @@
 - Whoever used the app before that sees a "What's new" sheet once. Someone new does not.
 - Money sits in wallets (Cash, GCash, Maya, GoTyme, MariBank). Moving it never changes the budget; a move's fee is
   logged as an expense and is removed if the move is undone.
-- On the Money tab is one wallet, the orange one from the update message. Tapping it pops up a card for each wallet, and money goes into the card
+- On the Money tab is one wallet, the one from the update message. Tapping it pops up a card for each wallet, and money goes into the card
   that is tapped. Every "Add money" opens it. It is a full-screen dialog (`OpenWallet.tsx`) that starts where the closed one lies
   (`ClosedWallet.tsx`); how it looks and moves is in `wallet.css`. Money already added is changed in a form with small icons, and
   spending, moving money and utang use those too. Insights keeps plain rows, because it is for reading.
@@ -104,8 +104,8 @@
   browser slides it, and shrinks the summary to one line. Sending keeps the keyboard open.
 - The bar at the bottom floats: a dark, solid bar in both themes with Today and History on the left, Insights and Money on the right, and
   a round white add button in its middle. Reading down a page folds the tabs into the button, so more of the
-  page shows. Scrolling up a little or reaching either end of the page brings them back. A button that only a keyboard or a screen reader
-  finds does too. The new page makes a short slide from the side its tab is on, without fading.
+  page shows, and the button becomes a cat's paw. Tapping the paw brings the tabs and the plus back, and so does scrolling up a little or
+  reaching either end of the page. The new page makes a short slide from the side its tab is on, without fading.
 - On Today the cat's speech bubble opens the chat. Once the bubble is out of sight, and on every other tab, the cat's face in the top right
   corner does. Neither is there before any money is added.
 - The top of Today is almost black up to the phone's status bar (`colorTop` in `theme.ts`), and red when overspent. On it are the greeting, the streak,

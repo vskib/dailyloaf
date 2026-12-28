@@ -245,7 +245,7 @@ const showTabs = async (page) => {
         ),
     );
     if (await small.count()) {
-      await small.press("Enter"); // only a keyboard or a screen reader finds it
+      await small.click();
       calm = -1;
     }
   }
@@ -373,6 +373,7 @@ const type = async (page, digits) => {
       .click();
 };
 async function add(page, digits, category, { note, date } = {}) {
+  await showTabs(page);
   await page.getByRole("button", { name: "Add expense" }).click();
   const sheet = page.getByRole("dialog");
   await type(page, digits);
@@ -3875,15 +3876,32 @@ const scenarios = {
       true,
       "tabs that cannot be seen cannot be reached",
     );
-    assert.ok(Math.abs((await middle(add)) - 393 / 2) < 1, "plus stays");
+    assert.ok(
+      Math.abs((await middle(small)) - 393 / 2) < 1,
+      "the paw is in the place of plus",
+    );
     await shot(page, "74-home-small-bar");
     await scroll(-60);
     await small.waitFor({ state: "detached" });
     await scroll(60);
-    await small.press("Enter");
-    await small.waitFor({ state: "detached" });
+    await small.waitFor();
+    // The paw is where plus was. One tap brings the tabs back and adds nothing.
+    assert.equal(await add.count(), 0, "plus is a paw now");
+    await small.click();
+    await add.waitFor();
+    await page.waitForTimeout(500);
+    assert.equal(await small.count(), 0, "the tabs stay");
+    assert.equal(await page.getByRole("dialog").count(), 0);
+    assert.ok(
+      await page
+        .getByRole("navigation")
+        .getByRole("button", { name: "Money" })
+        .isEnabled(),
+    );
     await scroll(80);
     await small.waitFor();
+    await small.click();
+    await add.click();
     await add.click();
     await page
       .getByRole("dialog")

@@ -24,8 +24,43 @@ const EASE =
 /** How far each tab goes to be inside the add button, in its own widths. */
 const FOLD = ["165%", "80%", "-80%", "-165%"];
 
-/** A floating bar with a round add button in its middle. Reading down the page folds the tabs into the button; scrolling up a
- *  little or reaching either end of the page brings them back. */
+/** The bottom of a cat's paw. */
+const PawIcon: Icon = ({ size = 24 }) => (
+  <svg width={size} height={size} viewBox="0 0 36 36" fill="currentColor">
+    <ellipse
+      cx="6.6"
+      cy="17"
+      rx="3.4"
+      ry="4.6"
+      transform="rotate(-24 6.6 17)"
+    />
+    <ellipse
+      cx="13.4"
+      cy="9.4"
+      rx="3.6"
+      ry="5"
+      transform="rotate(-8 13.4 9.4)"
+    />
+    <ellipse
+      cx="22.6"
+      cy="9.4"
+      rx="3.6"
+      ry="5"
+      transform="rotate(8 22.6 9.4)"
+    />
+    <ellipse
+      cx="29.4"
+      cy="17"
+      rx="3.4"
+      ry="4.6"
+      transform="rotate(24 29.4 17)"
+    />
+    <path d="M18 16.5c3.6 0 5.4 2.7 7.2 5 1.9 2.4 2.5 4 1.9 6-.8 2.7-3.4 3.3-5.6 2.7-1.3-.4-2.3-.7-3.5-.7s-2.2.3-3.5.7c-2.2.6-4.8 0-5.6-2.7-.6-2 0-3.6 1.9-6 1.8-2.3 3.6-5 7.2-5Z" />
+  </svg>
+);
+
+/** A floating bar with a round add button in its middle. Reading down the page folds the tabs into the button,
+ *  which becomes a paw. Tapping the paw, scrolling up a little or reaching either end of the page brings them back. */
 export function TabBar({
   tab,
   onTab,
@@ -68,27 +103,22 @@ export function TabBar({
           );
         })}
       </nav>
+      {/* One button, so a keyboard keeps its place when it changes. */}
       <motion.button
         type="button"
-        aria-label="Add expense"
+        aria-label={small ? "Show the tabs" : "Add expense"}
         whileTap={{ scale: 0.88 }}
         transition={{ type: "spring", stiffness: 500, damping: 14 }}
-        onClick={onAdd}
+        onClick={small ? showTabs : onAdd}
         // The ring is the bar's color, so the button still stands out when the bar is folded away.
-        className="pointer-events-auto absolute top-[7px] left-1/2 -ml-[26px] grid size-[52px] place-items-center rounded-full bg-white text-black ring-[7px] ring-bar focus-visible:outline-white"
+        className={`pointer-events-auto absolute top-[7px] left-1/2 -ml-[26px] grid size-[52px] place-items-center rounded-full ring-[7px] ring-bar transition-colors duration-200 focus-visible:outline-white ${small ? "bg-bar text-white" : "bg-white text-black"}`}
       >
-        <AddIcon size={26} />
+        <PopIcon
+          icon={small ? PawIcon : AddIcon}
+          size={small ? 36 : 26}
+          pop={small}
+        />
       </motion.button>
-      {/* For a keyboard or a screen reader, which do not scroll. */}
-      {small && (
-        <button
-          type="button"
-          onClick={showTabs}
-          className="pointer-events-auto sr-only bottom-full left-1/2 mb-8 -translate-x-1/2 rounded-full bg-bar px-4 font-semibold whitespace-nowrap text-white focus:not-sr-only focus:absolute focus:h-11"
-        >
-          Show the tabs
-        </button>
-      )}
     </div>
   );
 }
