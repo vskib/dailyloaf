@@ -78,21 +78,45 @@ export function turnOffLock() {
   localStorage.removeItem(TRIES_KEY);
 }
 
-function tries(): { count: number; until: number } {
+/** Wrong PINs in a row, and what is left of the wait they caused. */
+interface Tries {
+  count: number;
+  left: number;
+  /** Tells one wait from the next. */
+  id: number;
+}
+
+function tries(): Tries {
   try {
-    const raw = JSON.parse(localStorage.getItem(TRIES_KEY) ?? "null") as {
-      count?: unknown;
-      until?: unknown;
-    } | null;
-    return { count: Number(raw?.count) || 0, until: Number(raw?.until) || 0 };
+    const raw = JSON.parse(
+      localStorage.getItem(TRIES_KEY) ?? "null",
+    ) as Partial<Record<keyof Tries, unknown>> | null;
+    return {
+      count: Number(raw?.count) || 0,
+      left: Math.min(Number(raw?.left) || 0, WAIT_MS),
+      id: Number(raw?.id) || 0,
+    };
   } catch {
-    return { count: 0, until: 0 };
+    return { count: 0, left: 0, id: 0 };
   }
 }
 
-/** Seconds to wait after too many wrong PINs. Never more than one full wait, even if the clock changes. */
-export const waitSeconds = () =>
-  Math.max(0, Math.ceil(Math.min(tries().until - Date.now(), WAIT_MS) / 1000));
+/** The wait as this page first saw it. Each page counts for itself, so two open tabs do not make it shorter. */
+let seen: { id: number; left: number; at: number } | null = null;
+
+/** Seconds to wait after too many wrong PINs. Only time with the app open counts, because the phone's clock can be changed.
+ *  What is left is stored, so closing the app does not end the wait. */
+export function waitSeconds(): number {
+  const stored = tries();
+  if (stored.left <= 0) return 0;
+  const now = performance.now();
+  if (seen?.id !== stored.id)
+    seen = { id: stored.id, left: stored.left, at: now };
+  const left = Math.max(0, Math.min(stored.left, seen.left - (now - seen.at)));
+  if (left < stored.left)
+    localStorage.setItem(TRIES_KEY, JSON.stringify({ ...stored, left }));
+  return Math.ceil(left / 1000);
+}
 
 export async function checkPin(pin: string): Promise<boolean> {
   const lock = load();
@@ -107,9 +131,11 @@ export async function checkPin(pin: string): Promise<boolean> {
     TRIES_KEY,
     JSON.stringify({
       count,
-      until: count >= FREE_TRIES ? Date.now() + WAIT_MS : 0,
-    }),
+      left: count >= FREE_TRIES ? WAIT_MS : 0,
+      id: Math.random(),
+    } satisfies Tries),
   );
+  waitSeconds(); // the wait starts now
   return false;
 }
 

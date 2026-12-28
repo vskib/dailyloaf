@@ -10,6 +10,10 @@ export interface News {
 /** Newest first. */
 export const NEWS: News[] = [
   {
+    id: "2026-12-29-pin-wait",
+    lines: ["Changing the clock no longer skips the PIN wait"],
+  },
+  {
     id: "2026-12-29-lock-asks-first",
     lines: [
       "Adding a face or fingerprint now asks your PIN",

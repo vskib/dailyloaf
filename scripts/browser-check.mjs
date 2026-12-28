@@ -1312,6 +1312,36 @@ const scenarios = {
     };
     await unlock("111111");
     await page.getByText("Wrong PIN. Try again.").waitFor();
+    const tries = () =>
+      page.evaluate(() => JSON.parse(localStorage.getItem("yuki-lock-tries")));
+    for (let wrong = 2; wrong <= 5; wrong++) {
+      await unlock("111111");
+      while ((await tries()).count < wrong) await page.waitForTimeout(50);
+    }
+    // A clock moved forward does not end the wait, not even after closing the app.
+    const waiting = page.getByText(/^Too many wrong tries/);
+    await waiting.waitFor();
+    await page.evaluate(() => {
+      const now = Date.now;
+      Date.now = () => now() + 86_400_000;
+    });
+    await page.waitForTimeout(1200);
+    assert.equal(await waiting.count(), 1, "the clock does not end the wait");
+    await context.addInitScript(() => {
+      const now = Date.now;
+      Date.now = () => now() + 86_400_000;
+    });
+    await reopen(page);
+    await waiting.waitFor();
+    assert.ok((await tries()).left > 5000, "closing the app does not either");
+    // The unit tests sit out the whole wait. Here, only the last three seconds of it.
+    await page.evaluate(() => {
+      const key = "yuki-lock-tries";
+      const stored = JSON.parse(localStorage.getItem(key));
+      localStorage.setItem(key, JSON.stringify({ ...stored, left: 3000 }));
+    });
+    await reopen(page);
+    await waiting.waitFor({ state: "detached" });
     await unlock("222222");
     await page.getByRole("navigation").waitFor();
 
