@@ -1,6 +1,9 @@
 /** Largest single amount: ₱10,000,000.00. Keeps every total far inside safe integers. */
 export const MAX_CENTAVOS = 1_000_000_000;
 
+/** Largest amount a record can hold: ₱1,000,000,000.00. Correcting a balance can need more than can be entered at once. */
+export const MAX_KEPT = 100_000_000_000;
+
 export type MoneyResult =
   { ok: true; value: number } | { ok: false; error: string };
 
@@ -47,3 +50,6 @@ export function centavosToInput(centavos: number): string {
 
 export const isMoney = (v: unknown, min = 0): v is number =>
   typeof v === "number" && Number.isInteger(v) && v >= min && v <= MAX_CENTAVOS;
+/** For what the app worked out by itself. */
+export const isKept = (v: unknown, min = 0): v is number =>
+  typeof v === "number" && Number.isInteger(v) && v >= min && v <= MAX_KEPT;

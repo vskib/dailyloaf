@@ -10,6 +10,14 @@ export interface News {
 /** Newest first. */
 export const NEWS: News[] = [
   {
+    id: "2026-12-29-safer-records",
+    lines: [
+      "Very large amounts no longer break a backup",
+      "Money stays when you fly to an earlier time zone",
+      "Erase all your data from Settings",
+    ],
+  },
+  {
     id: "2026-12-28-bank-accounts",
     lines: [
       "Add your bank accounts, in the Money tab",

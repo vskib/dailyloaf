@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { notSaved } from "../core/refused";
 import { AlertIcon, DoneIcon } from "./icons";
 import { Mascot } from "./Mascot";
 import { lastWorn, OutfitContext } from "./outfit";
@@ -16,13 +17,11 @@ import { PopIcon } from "./PopIcon";
 export type Tone = "good" | "bad" | "cheer";
 type Undo = () => Promise<unknown>;
 type Show = (text: string, tone?: Tone, undo?: Undo) => void;
-const NOT_SAVED =
-  "That was not saved. Your phone may be out of storage. Try again.";
 const ToastContext = createContext<Show>(() => {});
 
 export const useToast = () => useContext(ToastContext);
 
-/** Runs a save, says `done` if given, and says so plainly if the phone refuses it. Resolves true when it worked.
+/** Runs a save, says `done` if given, and says so plainly if it was refused. Resolves true when it worked.
  *  When the work gives back a function, as deleting does, the message offers it as Undo. */
 export function useSave() {
   const toast = useToast();
@@ -43,7 +42,7 @@ export function useSave() {
         return true;
       } catch (error) {
         console.error(error);
-        toast(NOT_SAVED, "bad");
+        toast(notSaved(error), "bad");
         return false;
       }
     },
@@ -71,7 +70,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       show("Put back");
     } catch (error) {
       console.error(error);
-      show(NOT_SAVED, "bad");
+      show(notSaved(error), "bad");
     }
   };
 

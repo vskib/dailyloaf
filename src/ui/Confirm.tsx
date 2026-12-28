@@ -6,6 +6,9 @@ interface Props {
   title: string;
   children: ReactNode;
   action: string;
+  cancel?: string;
+  /** Nothing is lost by it, so it is not red. */
+  calm?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -15,6 +18,8 @@ export function Confirm({
   title,
   children,
   action,
+  cancel = "Cancel",
+  calm = false,
   onConfirm,
   onCancel,
 }: Props) {
@@ -31,11 +36,11 @@ export function Confirm({
           </AlertDialog.Description>
           <div className="mt-6 grid grid-cols-2 gap-3">
             <AlertDialog.Cancel className="h-12 rounded-full bg-well font-bold">
-              Cancel
+              {cancel}
             </AlertDialog.Cancel>
             <AlertDialog.Action
               onClick={onConfirm}
-              className="h-12 rounded-full bg-[#bf2237] font-bold text-white"
+              className={`h-12 rounded-full font-bold ${calm ? "bg-fill text-on-fill" : "bg-[#bf2237] text-white"}`}
             >
               {action}
             </AlertDialog.Action>

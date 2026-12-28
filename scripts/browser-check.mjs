@@ -295,6 +295,14 @@ const undo = async (page) => {
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await page.getByText("Put back", { exact: true }).waitFor();
 };
+/** Says that the exported file is there, which only the user can know. */
+const fileSaved = async (page) => {
+  const question = page.getByRole("alertdialog", {
+    name: "Did the file save?",
+  });
+  await question.getByRole("button", { name: "Yes" }).click();
+  await question.waitFor({ state: "detached" });
+};
 const tab = async (page, name) => {
   await showTabs(page);
   await page.getByRole("navigation").getByRole("button", { name }).click();
@@ -941,6 +949,7 @@ const scenarios = {
       kept.page.waitForEvent("download"),
       kept.page.getByRole("button", { name: "Export backup" }).click(),
     ]);
+    await fileSaved(kept.page);
     const saved = JSON.parse(await readFile(await file.path(), "utf8"));
     assert.equal(saved.expenses.length, 1, "the backup has the records");
     await skip(kept.page).click();
@@ -2174,6 +2183,7 @@ const scenarios = {
       page.waitForEvent("download"),
       page.getByRole("button", { name: "Export" }).click(),
     ]);
+    await fileSaved(page);
     assert.equal(file.suggestedFilename(), "budget-backup-2026-01-05.json");
     const text = await readFile(await file.path(), "utf8");
     const exported = JSON.parse(text);
@@ -4439,6 +4449,7 @@ const scenarios = {
       page.waitForEvent("download"),
       page.getByRole("button", { name: "Export" }).click(),
     ]);
+    await fileSaved(page);
     const saved = JSON.parse(await readFile(await file.path(), "utf8"));
     assert.equal(saved.version, 4);
     assert.deepEqual(
@@ -5516,9 +5527,8 @@ const scenarios = {
     const { page, context } = await open(server, "dates", {
       date: "2026-01-04T23:58:00",
     });
-    await load(page, plan, [
-      expense("a", "2026-01-04", 5000, "Personal", "New bag"),
-    ]);
+    const bag = [expense("a", "2026-01-04", 5000, "Personal", "New bag")];
+    await load(page, plan, bag, []);
     await page.getByText("Add the money you have").waitFor();
     await page.getByText("You haven't added any money yet").waitFor();
     await page.getByRole("heading", { name: "Your week so far" }).waitFor();
@@ -5540,6 +5550,10 @@ const scenarios = {
       "2026-01-05",
       "an open form follows midnight",
     );
+    await page.getByRole("button", { name: "Close" }).click();
+    await page.getByRole("dialog").waitFor({ state: "hidden" });
+    await load(page, plan, bag);
+    await page.getByRole("button", { name: "Add expense" }).click();
     await page.getByRole("dialog").getByLabel("Date").fill("2026-01-02");
     await page
       .getByText("This date is before the first money you added")
@@ -5695,6 +5709,70 @@ const scenarios = {
       assert.equal(settled, "none", `${name} stays where it belongs`);
     }
     await page.screenshot({ path: `${OUT}/14-over-real-clock.png` });
+    await context.close();
+    await server.stop();
+  },
+
+  /** A backup counts once the file is there, everything can be erased, and flying west does not hide money. */
+  async safeRecords() {
+    const server = await serve();
+    // Still the day before in Los Angeles.
+    const { page, context } = await open(server, "safeRecords", {
+      date: "2026-01-06T08:00:00",
+      timezoneId: "America/Los_Angeles",
+      width: 320,
+      height: 640,
+    });
+    await load(page, plan, [], [money("i", "2026-01-06", 90000)]);
+    await main(page, "₱100.00");
+    await add(page, "20", "Food");
+    await main(page, "₱80.00");
+
+    await settings(page, "Backup");
+    const question = page.getByRole("alertdialog", {
+      name: "Did the file save?",
+    });
+    const kept = () =>
+      page.evaluate(() => localStorage.getItem("yuki-last-backup"));
+    await page.evaluate(() => localStorage.removeItem("yuki-last-backup"));
+    await page.getByRole("button", { name: "Export" }).click();
+    await question.getByText("budget-backup-2026-01-05.json").waitFor();
+    await shot(page, "90-did-it-save");
+    await question.getByRole("button", { name: "No" }).click();
+    await page.getByText("you have no new backup yet").waitFor();
+    assert.equal(await kept(), null, "a file that is not there is no backup");
+    await page.getByRole("button", { name: "Export" }).click();
+    await fileSaved(page);
+    await page.getByText("Last backup: Monday, January 5").waitFor();
+    assert.notEqual(await kept(), null, "one that is there counts");
+    await closeSettings(page);
+
+    await page.evaluate(() => localStorage.setItem("not-ours", "1"));
+    await settings(page, "Erase all data");
+    assert.ok(await fitsAcross(page), "Erase scrolls sideways at 320px");
+    await shot(page, "91-erase");
+    const sure = page.getByRole("alertdialog", {
+      name: "Erase all your data?",
+    });
+    await page.getByRole("button", { name: "Erase everything" }).click();
+    await sure.getByRole("button", { name: "Cancel" }).click();
+    await sure.waitFor({ state: "detached" });
+    await closeSettings(page);
+    await main(page, "₱80.00");
+    await settings(page, "Erase all data");
+    await page.getByRole("button", { name: "Erase everything" }).click();
+    await Promise.all([
+      page.waitForEvent("load"),
+      sure.getByRole("button", { name: "Erase" }).click(),
+    ]);
+    await openingOver(page);
+    await startOn(page).waitFor();
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem("not-ours")),
+      "1",
+      "what other sites keep is left alone",
+    );
+    assert.equal(await kept(), null, "the choices are gone too");
     await context.close();
     await server.stop();
   },

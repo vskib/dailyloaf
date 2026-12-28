@@ -13,7 +13,7 @@ export const CONTACT_EMAIL = "iamdevkib@yahoo.com";
 
 export const PRIVACY: LegalText = {
   title: "Privacy policy",
-  updated: "December 28, 2026",
+  updated: "December 29, 2026",
   short:
     "Loaf keeps your records on your phone and doesn't send them to us. There are no accounts, ads or tracking.",
   sections: [
@@ -65,7 +65,7 @@ export const PRIVACY: LegalText = {
       title: "Keeping and deleting",
       lines: [
         "Your records stay until you delete them. You can change or delete entries in the app.",
-        "To erase everything, delete Loaf from your phone and clear its website data in your browser. Backups you saved elsewhere stay there until you delete them too.",
+        "To erase everything, open Settings, then Erase all data. Backups you saved elsewhere stay there until you delete them too.",
         "The app lock hides the screens, but it does not encrypt your records.",
       ],
     },

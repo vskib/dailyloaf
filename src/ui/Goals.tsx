@@ -8,7 +8,7 @@ import {
   validateReserve,
   type Errors,
 } from "../core/forms";
-import { formatMoney, parseMoney } from "../core/money";
+import { formatMoney, MAX_CENTAVOS, parseMoney } from "../core/money";
 import type { AppData, Goal, Reserve } from "../core/types";
 import { addGoal, changeGoal, removeGoal } from "../db";
 import { AmountInput, Keypad } from "./AmountPad";
@@ -182,6 +182,8 @@ export function GoalForm({
     if (typed.value === 0) return setError("Enter an amount above zero.");
     if (direction === 1 && typed.value > free)
       return setError(`You have ${formatMoney(free)} left to put in.`);
+    if (direction === 1 && goal.saved + typed.value > MAX_CENTAVOS)
+      return setError(`A goal can hold up to ${formatMoney(MAX_CENTAVOS)}.`);
     if (direction === -1 && typed.value > goal.saved)
       return setError(`This goal only has ${formatMoney(goal.saved)}.`);
     const reaches =

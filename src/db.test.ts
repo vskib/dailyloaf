@@ -2,6 +2,7 @@ import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createBackup, parseBackup } from "./core/backup";
 import { MAX_RESERVES } from "./core/forms";
+import { MAX_CENTAVOS } from "./core/money";
 import { walletBalances } from "./core/wallets";
 import type { AppData, DayKind, Expense } from "./core/types";
 import {
@@ -9,6 +10,7 @@ import {
   addCategory,
   addAccount,
   addExpense,
+  addGoal,
   removeAccount,
   setAccountKind,
   addExpenses,
@@ -17,11 +19,13 @@ import {
   addTransfer,
   addUtang,
   changeExpense,
+  changeGoal,
   correctWallet,
   deleteExpense,
   deleteExpenses,
   deleteIncome,
   deleteTransfer,
+  eraseRecords,
   getSnapshot,
   payUtang,
   removeCategory,
@@ -530,4 +534,40 @@ describe("bank accounts", () => {
     await replaceAll({ ...empty, accounts: [{ name: "PNB", kind: "spend" }] });
     expect(await list()).toEqual([{ name: "PNB", kind: "spend" }]);
   });
+});
+
+describe("large amounts", () => {
+  const most = { ...money, amount: MAX_CENTAVOS, wallet: "Cash" };
+  const restored = async () =>
+    parseBackup(createBackup(await getSnapshot(), new Date()));
+
+  it("a correction of more than one entry can hold can be restored", async () => {
+    await addIncome(most);
+    await addIncome(most);
+    await correctWallet("Cash", 0, "2026-01-10");
+    expect(await restored()).toEqual({ ok: true, data: await getSnapshot() });
+  });
+
+  it("a goal stops at the most it can hold, but a fuller one from before can be restored", async () => {
+    await addGoal("House", MAX_CENTAVOS);
+    const goal = (await getSnapshot()).plan!.goals![0]!;
+    await changeGoal(goal.id, MAX_CENTAVOS);
+    await expect(changeGoal(goal.id, 1)).rejects.toThrow(/hold/);
+    const plan = (await getSnapshot()).plan!;
+    await setPlanGoals([{ ...goal, saved: MAX_CENTAVOS * 2 }]);
+    expect(await restored()).toEqual({ ok: true, data: await getSnapshot() });
+    async function setPlanGoals(goals: typeof plan.goals) {
+      await db.settings.put({ key: "plan", plan: { ...plan, goals } });
+    }
+  });
+});
+
+it("erases every record", async () => {
+  await addIncome(money);
+  await addExpense(fields);
+  await addCategory("Laundry", "laundry");
+  await addAccount({ name: "BDO", kind: "spend" });
+  await setNickname("Kai");
+  await eraseRecords();
+  expect(await getSnapshot()).toEqual(empty);
 });

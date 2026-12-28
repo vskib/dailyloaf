@@ -20,7 +20,7 @@ import {
   tidy,
   validateNickname,
 } from "./forms";
-import { isMoney } from "./money";
+import { isKept, isMoney } from "./money";
 import {
   FIRST_WALLETS,
   isAccountColor,
@@ -46,8 +46,9 @@ import { MAX_PAYMENTS, MAX_UTANG, owedOn } from "./utang";
 
 const APP = "self-daily-budget-planner";
 const VERSION = 4;
-export const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
-const MAX_RECORDS = 50_000;
+/** Far more than the app writes in many years, because a backup that it made must never be too large for it. */
+export const MAX_BACKUP_BYTES = 60 * 1024 * 1024;
+const MAX_RECORDS = 200_000;
 
 export type BackupResult =
   { ok: true; data: AppData } | { ok: false; errors: string[] };
@@ -94,7 +95,7 @@ function readEntry(raw: unknown): Entry | string {
   const { id, date, amount, createdAt } = raw;
   if (!isId(id)) return "has no valid id";
   if (!isValidDate(date)) return "has an invalid date";
-  if (!isMoney(amount, 1)) return "has an invalid amount";
+  if (!isKept(amount, 1)) return "has an invalid amount";
   if (
     typeof createdAt !== "number" ||
     !Number.isSafeInteger(createdAt) ||
@@ -254,7 +255,7 @@ function readGoals(raw: unknown): Goal[] | null {
       !name.trim() ||
       name.length > MAX_NAME ||
       !isMoney(target, 1) ||
-      !isMoney(saved)
+      !isKept(saved)
     )
       return null;
     if (goals.some((g) => g.id === id)) return null;

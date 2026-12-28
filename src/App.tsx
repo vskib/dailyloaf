@@ -2,6 +2,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useMemo, useState } from "react";
 import { outfitToWear, streakBadges, type Outfit } from "./core/badges";
 import { firstDay } from "./core/budget";
+import { dayFor } from "./core/today";
 import { streak } from "./core/insights";
 import type { PaymentStart, UtangStart } from "./core/chat";
 import type {
@@ -92,7 +93,11 @@ export function App() {
   useEffect(() => {
     if (named) appStarted();
   }, [named]);
-  const today = useToday();
+  const phoneDay = useToday();
+  const today = useMemo(
+    () => (data ? dayFor(data, phoneDay) : phoneDay),
+    [data, phoneDay],
+  );
   const [tab, setTab] = useState<Tab>("today");
   // Pages slide the same way as the highlight in the bar. Empty until the first switch, so opening the app stays still.
   const [slide, setSlide] = useState("");

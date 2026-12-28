@@ -10,6 +10,7 @@ import { BackupSection } from "./BackupSection";
 import { useCat } from "./cat";
 import { CategoriesSection } from "./CategoriesSection";
 import { Credits } from "./Credits";
+import { EraseSection } from "./EraseSection";
 import {
   AddToHomeIcon,
   BackIcon,
@@ -17,6 +18,7 @@ import {
   BadgeIcon,
   CatIcon,
   CloseIcon,
+  DeleteIcon,
   LockIcon,
   NicknameIcon,
   PawIcon,
@@ -58,6 +60,7 @@ const TITLES = {
   categories: "Categories",
   lock: "App lock",
   backup: "Backup",
+  erase: "Erase all data",
   install: "Add to Home Screen",
 };
 type Page = keyof typeof TITLES;
@@ -183,6 +186,7 @@ export function Settings({
                     icon={BackupIcon}
                     value={backup ? formatDay(backup, "short") : "None yet"}
                   />
+                  <SettingsRow {...row("erase")} icon={DeleteIcon} />
                 </SettingsGroup>
                 <SettingsGroup title="About">
                   <SettingsRow
@@ -215,6 +219,7 @@ export function Settings({
             {page === "install" && (
               <InstallSteps hasRecords={hasRecords(data)} />
             )}
+            {page === "erase" && <EraseSection />}
             {page === "backup" && (
               <BackupSection data={data} onImported={onImported} />
             )}

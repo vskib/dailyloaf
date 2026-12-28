@@ -266,6 +266,19 @@ it("reads a version 2 backup, keeping its bills and savings", () => {
   });
 });
 
+it("can restore many years of records", () => {
+  const b = good();
+  const [first] = b.expenses;
+  b.expenses = Array.from({ length: 60_000 }, (_, i) => ({
+    ...first,
+    id: `many${i}`,
+    note: "Lunch at school with friends",
+  }));
+  const text = JSON.stringify(b, null, 2);
+  expect(text.length).toBeGreaterThan(5 * 1024 * 1024);
+  expect(parseBackup(text).ok).toBe(true);
+});
+
 describe("rejects the whole file when", () => {
   const cases: [string, (b: any) => void][] = [
     [

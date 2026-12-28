@@ -3,12 +3,7 @@ import { MAX_BACKUP_BYTES, parseBackup } from "../core/backup";
 import { formatDay } from "../core/dates";
 import type { AppData } from "../core/types";
 import { replaceAll } from "../db";
-import {
-  backupFile,
-  download,
-  lastBackupDay,
-  markBackedUp,
-} from "./backupFile";
+import { backupFile, lastBackupDay, markBackedUp } from "./backupFile";
 import { Confirm } from "./Confirm";
 import {
   ExportIcon,
@@ -19,6 +14,7 @@ import {
 } from "./icons";
 import { Card } from "./Section";
 import { useSave, useToast } from "./Toast";
+import { useExport } from "./useExport";
 
 const count = ({ expenses, incomes }: AppData) =>
   `${expenses.length} expense${expenses.length === 1 ? "" : "s"} and ${incomes.length} money ${incomes.length === 1 ? "entry" : "entries"}`;
@@ -72,9 +68,10 @@ export function BackupSection({
     }
   };
 
-  const exportFile = async (send: (file: File) => void | Promise<void>) => {
+  const [exportFile, question] = useExport(() => setLast(lastBackupDay()));
+  const share = async () => {
     try {
-      await send(await backupFile());
+      await navigator.share({ files: [await backupFile()] });
       markBackedUp();
       setLast(lastBackupDay());
     } catch (error) {
@@ -119,16 +116,7 @@ export function BackupSection({
         </button>
       )}
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          className={button}
-          onClick={() =>
-            exportFile((file) => {
-              download(file);
-              toast("Backup exported");
-            })
-          }
-        >
+        <button type="button" className={button} onClick={exportFile}>
           <ExportIcon size={20} /> Export
         </button>
         <button
@@ -142,9 +130,7 @@ export function BackupSection({
           <button
             type="button"
             className={`${button} col-span-2`}
-            onClick={() =>
-              exportFile((file) => navigator.share({ files: [file] }))
-            }
+            onClick={() => void share()}
           >
             <ShareIcon size={20} /> Share a backup
           </button>
@@ -180,6 +166,7 @@ export function BackupSection({
           </ul>
         </div>
       )}
+      {question}
       <Confirm
         open={pending !== null}
         title="Replace all your records?"

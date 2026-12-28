@@ -29,6 +29,8 @@ import {
   type Wallet,
 } from "./core/types";
 import { MAX_RESERVES } from "./core/forms";
+import { formatMoney, MAX_CENTAVOS, MAX_KEPT } from "./core/money";
+import { Refused } from "./core/refused";
 import { MAX_PAYMENTS, MAX_UTANG, owedOn, writeOff } from "./core/utang";
 import { walletBalances, walletCorrection } from "./core/wallets";
 
@@ -108,14 +110,14 @@ const editCategories = (
 
 const checkedName = (name: string, own: CustomCategory[], id?: string) => {
   const result = validateCategory(name, own, id);
-  if (!result.ok) throw new Error(result.errors.name);
+  if (!result.ok) throw new Refused(result.errors.name);
   return result.value;
 };
 const filedUnder = (name: string) =>
   db.expenses.filter((e) => e.category === name);
 const findOwn = (own: CustomCategory[], id: string) => {
   const found = own.find((c) => c.id === id);
-  if (!found) throw new Error("This category no longer exists.");
+  if (!found) throw new Refused("This category no longer exists.");
   return found;
 };
 
@@ -176,7 +178,7 @@ const changeAccount = (
   change: Partial<Account>,
 ) => {
   if (!accounts.some((a) => a.name === name))
-    throw new Error("This account no longer exists.");
+    throw new Refused("This account no longer exists.");
   return accounts.map((a) => (a.name === name ? { ...a, ...change } : a));
 };
 
@@ -186,7 +188,7 @@ export const addAccount = (
 ): Promise<void> =>
   editAccounts((accounts) => {
     const result = validateAccount(account.name, accounts);
-    if (!result.ok) throw new Error(result.errors.name);
+    if (!result.ok) throw new Refused(result.errors.name);
     const added = { ...account, name: result.value };
     return accounts.some((a) => a.name === added.name)
       ? accounts.map((a) => (a.name === added.name ? added : a))
@@ -203,7 +205,7 @@ export const setAccountKind = (
 export const removeAccount = (name: string, today: string): Promise<void> =>
   editAccounts((accounts, data) => {
     if (walletBalances(data, today)[name])
-      throw new Error("Move or fix its balance to ₱0 first.");
+      throw new Refused("Move or fix its balance to ₱0 first.");
     return changeAccount(accounts, name, { removed: true });
   });
 
@@ -224,14 +226,14 @@ export const removeReserve = async (
   await editPlan((plan) => {
     place = plan[list].findIndex((r) => r.id === id);
     gone = plan[list][place];
-    if (!gone) throw new Error("This entry no longer exists.");
+    if (!gone) throw new Refused("This entry no longer exists.");
     return { [list]: plan[list].filter((r) => r.id !== id) };
   });
   return () =>
     editPlan((plan) => {
       if (!gone || plan[list].some((r) => r.id === id)) return {};
       if (plan[list].length >= MAX_RESERVES)
-        throw new Error("The list is full.");
+        throw new Refused("The list is full.");
       return { [list]: plan[list].toSpliced(place, 0, gone) };
     });
 };
@@ -240,7 +242,7 @@ export const removeReserve = async (
 export const setBillDue = (id: string, due: string | null): Promise<void> =>
   editPlan(({ setAside }) => {
     if (!setAside.some((b) => b.id === id))
-      throw new Error("This bill no longer exists.");
+      throw new Refused("This bill no longer exists.");
     return {
       setAside: setAside.map(({ due: before, ...bill }) => {
         const day = bill.id === id ? due : before;
@@ -259,7 +261,9 @@ export const changeGoal = (id: string, change: number): Promise<void> =>
   editPlan(({ goals = [] }) => {
     const goal = goals.find((g) => g.id === id);
     if (!goal || goal.saved + change < 0)
-      throw new Error("This goal no longer has that much.");
+      throw new Refused("This goal no longer has that much.");
+    if (change > 0 && goal.saved + change > MAX_CENTAVOS)
+      throw new Refused(`A goal can hold up to ${formatMoney(MAX_CENTAVOS)}.`);
     return {
       goals: goals.map((g) =>
         g.id === id ? { ...g, saved: g.saved + change } : g,
@@ -272,7 +276,8 @@ export const removeGoal = (id: string): Promise<void> =>
 
 export const addUtang = (fields: UtangFields): Promise<void> =>
   editPlan(({ utang = [] }) => {
-    if (utang.length >= MAX_UTANG) throw new Error("There is too much utang.");
+    if (utang.length >= MAX_UTANG)
+      throw new Refused("There is too much utang.");
     return { utang: [...utang, { ...fields, ...stamp(), payments: [] }] };
   });
 
@@ -280,7 +285,7 @@ export const addUtang = (fields: UtangFields): Promise<void> =>
 const editUtang = (id: string, edit: (utang: Utang) => Utang | null) =>
   editPlan(({ utang = [] }) => {
     if (!utang.some((u) => u.id === id))
-      throw new Error("This utang no longer exists.");
+      throw new Refused("This utang no longer exists.");
     return {
       utang: utang.flatMap((u) => (u.id === id ? (edit(u) ?? []) : u)),
     };
@@ -289,7 +294,7 @@ const editUtang = (id: string, edit: (utang: Utang) => Utang | null) =>
 export const payUtang = (id: string, fields: PaymentFields): Promise<void> =>
   editUtang(id, (u) => {
     if (fields.amount > owedOn(u) || u.payments.length >= MAX_PAYMENTS)
-      throw new Error("That is more than is still owed.");
+      throw new Refused("That is more than is still owed.");
     return { ...u, payments: [...u.payments, { ...fields, ...stamp() }] };
   });
 
@@ -388,7 +393,7 @@ export const updateExpense = (
 ): Promise<void> =>
   db.transaction("rw", db.expenses, db.settings, async () => {
     const existing = await db.expenses.get(id);
-    if (!existing) throw new Error("This expense no longer exists.");
+    if (!existing) throw new Refused("This expense no longer exists.");
     // An old expense can keep a removed category.
     const known = await ownCategories();
     await db.expenses.put({ ...existing, ...filed(fields, known) });
@@ -397,7 +402,7 @@ export const updateExpense = (
 export const updateIncome = (id: string, fields: IncomeFields): Promise<void> =>
   db.transaction("rw", db.incomes, async () => {
     const existing = await db.incomes.get(id);
-    if (!existing) throw new Error("This record no longer exists.");
+    if (!existing) throw new Refused("This record no longer exists.");
     await db.incomes.put({ ...existing, ...fields });
   });
 
@@ -420,6 +425,8 @@ export const correctWallet = (
         actual,
         today,
       );
+      if (Math.abs(amount) > MAX_KEPT)
+        throw new Refused("That changes the balance by too much.");
       const record = {
         date: today,
         amount: Math.abs(amount),
@@ -470,7 +477,7 @@ export interface ExpenseChange {
 export const changeExpense = (id: string, edit: Edit): Promise<ExpenseChange> =>
   db.transaction("rw", db.expenses, db.settings, async () => {
     const before = await db.expenses.get(id);
-    if (!before) throw new Error("This expense no longer exists.");
+    if (!before) throw new Refused("This expense no longer exists.");
     const after = filed({ ...before, ...edit }, await ownCategories());
     await db.expenses.put(after);
     return { before, after };
@@ -484,7 +491,7 @@ export const deleteExpenses = (
     const changes: ExpenseChange[] = [];
     for (const id of ids) {
       const before = await db.expenses.get(id);
-      if (!before) throw new Error("This expense no longer exists.");
+      if (!before) throw new Refused("This expense no longer exists.");
       await db.expenses.delete(id);
       changes.push({ before, after: null });
     }
@@ -567,6 +574,24 @@ export const getSnapshot = (): Promise<AppData> =>
         expenses: expenses.sort(newestFirst),
         transfers: transfers.sort(newestFirst),
       };
+    },
+  );
+
+/** Leaves nothing behind, not even what an import keeps. */
+export const eraseRecords = (): Promise<void> =>
+  db.transaction(
+    "rw",
+    db.expenses,
+    db.incomes,
+    db.transfers,
+    db.settings,
+    async () => {
+      await Promise.all([
+        db.expenses.clear(),
+        db.incomes.clear(),
+        db.transfers.clear(),
+        db.settings.clear(),
+      ]);
     },
   );
 

@@ -57,6 +57,7 @@ import { Mascot } from "./Mascot";
 import { PopIcon } from "./PopIcon";
 import { SheetHeader } from "./Sheet";
 import { useKeyboard } from "./useKeyboard";
+import { notSaved } from "../core/refused";
 import { useReaction } from "./useReaction";
 import { useSpeech, type SpeechProblem } from "./useSpeech";
 
@@ -245,7 +246,7 @@ export function ChatForm({
         from: "yuki",
         mood: "worried",
         reply: {
-          text: "That was not saved. Your phone may be out of storage. Try again.",
+          text: notSaved(error),
           bad: true,
         },
       });

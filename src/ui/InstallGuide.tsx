@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
-import { backupFile, download, markBackedUp } from "./backupFile";
 import { AddToHomeIcon, ExportIcon, IphoneShareIcon, type Icon } from "./icons";
 import { Card } from "./Section";
-import { useToast } from "./Toast";
+import { useExport } from "./useExport";
 
 function Step({ icon: Icon, children }: { icon: Icon; children: ReactNode }) {
   return (
@@ -17,18 +16,10 @@ function Step({ icon: Icon, children }: { icon: Icon; children: ReactNode }) {
 
 /** How to add Loaf to the Home Screen, and how to take the records along when there are any. */
 export function InstallSteps({ hasRecords }: { hasRecords: boolean }) {
-  const toast = useToast();
-  const backUp = async () => {
-    try {
-      download(await backupFile());
-      markBackedUp();
-      toast("Backup exported");
-    } catch {
-      toast("The backup could not be created. Try again.", "bad");
-    }
-  };
+  const [backUp, question] = useExport();
   return (
     <div className="space-y-4">
+      {question}
       {hasRecords && (
         <Card>
           <h2 className="text-lg font-bold">Take your records along</h2>
@@ -38,7 +29,7 @@ export function InstallSteps({ hasRecords }: { hasRecords: boolean }) {
           </p>
           <button
             type="button"
-            onClick={() => void backUp()}
+            onClick={backUp}
             className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-tint font-bold text-accent"
           >
             <ExportIcon size={20} /> Export backup
