@@ -10,6 +10,10 @@ export interface News {
 /** Newest first. */
 export const NEWS: News[] = [
   {
+    id: "2026-12-29-closer-face",
+    lines: ["The cat on the chat button is bigger and clearer"],
+  },
+  {
     id: "2026-12-29-profile-photo",
     lines: [
       "Add your photo in Settings, under Profile",
