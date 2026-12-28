@@ -4,3 +4,9 @@ dist/
 *.local
 # never commit exported budget data
 budget-backup-*.json
+# only for working on the app, so kept on this computer
+.github/
+.claude/
+.superpowers/
+docs/
+CLAUDE.md

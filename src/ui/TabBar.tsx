@@ -23,6 +23,8 @@ const EASE =
   "duration-[400ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none";
 /** How far each tab goes to be inside the add button, in its own widths. */
 const FOLD = ["165%", "80%", "-80%", "-165%"];
+/** How far each tab is from the first one: tab widths, and past the 72px add button for the last two. */
+const PLACE = ["0%", "100%", "200% + 72px", "300% + 72px"];
 
 /** The bottom of a cat's paw. */
 const PawIcon: Icon = ({ size = 24 }) => (
@@ -71,6 +73,7 @@ export function TabBar({
   onAdd: () => void;
 }) {
   const [small, showTabs] = useReadingDown(tab);
+  const at = TABS.findIndex(({ id }) => id === tab);
   return (
     <div
       data-bar
@@ -86,6 +89,16 @@ export function TabBar({
         inert={small}
         className="absolute inset-0 grid grid-cols-[1fr_1fr_72px_1fr_1fr] px-1.5"
       >
+        {/* Slides to the tab that is open: black in light mode, white in dark mode. */}
+        <span
+          data-indicator
+          aria-hidden
+          style={{
+            translate: `calc(${PLACE[at]}${small ? ` + ${FOLD[at]}` : ""})`,
+            scale: small ? "0.3" : undefined,
+          }}
+          className={`absolute inset-y-[5px] left-1.5 w-[calc((100%-84px)/4)] rounded-[21px] bg-black transition-[translate,scale,opacity] dark:bg-white ${EASE} ${small ? "opacity-0" : ""}`}
+        />
         {TABS.map(({ id, label, icon }, i) => {
           const on = tab === id;
           return (
@@ -95,7 +108,7 @@ export function TabBar({
               aria-current={on ? "page" : undefined}
               onClick={() => onTab(id)}
               style={small ? { translate: FOLD[i], scale: "0.3" } : undefined}
-              className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-[20px] text-xs leading-none font-semibold transition-[translate,scale,opacity,color] focus-visible:outline-white ${EASE} ${i === 2 ? "col-start-4" : ""} ${small ? "opacity-0" : "pointer-events-auto"} ${on ? "text-white" : "text-[#d2d2d2]"}`}
+              className={`relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-[20px] text-xs leading-none font-semibold transition-[translate,scale,opacity,color] focus-visible:outline-white ${EASE} ${i === 2 ? "col-start-4" : ""} ${small ? "opacity-0" : "pointer-events-auto"} ${on ? "text-white dark:text-black" : "text-[#d2d2d2]"}`}
             >
               <PopIcon icon={icon} size={22} />
               {label}

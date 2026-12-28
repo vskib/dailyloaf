@@ -16,10 +16,14 @@ npm run icons          # redraw the app icons (drawn in scripts/icon.svg)
 
 ## Publish on GitHub Pages
 
-Every push to `main` runs the tests and the browser checks, then publishes the app at https://vskib.github.io/dailyloaf/.
-If anything fails, the published app stays as it was. When it is a browser check, the run's page has the screenshots.
-This needs one setting, once: Settings, then Pages, then set Source to "GitHub Actions".
-If a run failed before that was set, re-run it from the Actions tab.
+```
+npm run publish:site
+```
+
+This runs the tests and the browser checks on this computer, then puts only the built app on the `gh-pages` branch, which is shown at
+https://vskib.github.io/dailyloaf/. If anything fails, the published app stays as it was. Pictures from the browser checks are in
+`.browser-check`. Commit your changes first. Pushing to `main` does not publish the app.
+This needs one setting, once: Settings, then Pages, then set Source to "Deploy from a branch" and choose `gh-pages`.
 
 ## Install on your iPhone
 

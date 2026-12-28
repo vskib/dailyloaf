@@ -13,6 +13,7 @@
     "icons": "node scripts/make-icons.mjs",
     "check:news": "node scripts/check-news.mjs",
     "check:browser": "node scripts/browser-check.mjs",
+    "publish:site": "node scripts/publish.mjs",
     "format": "prettier --write ."
   },
   "dependencies": {

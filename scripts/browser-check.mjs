@@ -3658,7 +3658,8 @@ const scenarios = {
       const readable = async (when) => {
         await page.waitForTimeout(700); // colors have stopped changing
         for (const [what, inside, on] of [
-          ["the bar", "[data-bar] nav button", "[data-pill]"],
+          ["the bar", "nav button:not([aria-current])", "[data-pill]"],
+          ["the open tab", "nav button[aria-current]", "[data-indicator]"],
           ["the top", "header h1, header h2, header h2 ~ p", "header"],
           ["the top's buttons", "header > div:first-child button", "header"],
         ]) {
@@ -3668,6 +3669,26 @@ const scenarios = {
       };
       await load(page, plan, [expense("a", "2026-01-05", 5000)]);
       await readable("on track");
+      // The open tab is marked in black in light mode and in white in dark mode, right behind its name.
+      const mark = page.locator("[data-indicator]");
+      assert.equal(
+        await mark.evaluate((e) => getComputedStyle(e).backgroundColor),
+        scheme === "dark" ? "rgb(255, 255, 255)" : "rgb(0, 0, 0)",
+      );
+      for (const name of ["Insights", "History", "Money", "Today"]) {
+        await tab(page, name);
+        await page.waitForTimeout(700); // it has arrived
+        const [behind, open] = await Promise.all([
+          mark.boundingBox(),
+          page.locator("nav button[aria-current]").boundingBox(),
+        ]);
+        assert.ok(
+          Math.abs(behind.x - open.x) < 1 &&
+            Math.abs(behind.width - open.width) < 1,
+          `the mark is behind ${name}: ${behind.x}, ${open.x}`,
+        );
+        if (name === "Insights") await shot(page, `72-open-tab-${scheme}`);
+      }
       await load(page, plan, [expense("a", "2026-01-05", 150000)]);
       await page.getByText("Over the money you got by").waitFor();
       await readable("over the budget");

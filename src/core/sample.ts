@@ -1,6 +1,6 @@
 import type { AppData, Expense } from "./types";
 
-/** The records in the chat's design (docs/superpowers/specs/2026-12-27-smarter-chat-design.md). Only for tests. */
+/** The records in the chat's design. Only for tests. */
 
 /** A Sunday. */
 export const today = "2026-12-27";

@@ -10,6 +10,10 @@ export interface News {
 /** Newest first. */
 export const NEWS: News[] = [
   {
+    id: "2026-12-28-open-tab",
+    lines: ["The tab you are on is now marked in the bar"],
+  },
+  {
     id: "2026-12-28-privacy-agreement",
     lines: [
       "Loaf now has a privacy policy and user agreement",
