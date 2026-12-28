@@ -1306,7 +1306,10 @@ const scenarios = {
       await settings(page, "Backup");
       const [saved] = await Promise.all([
         page.waitForEvent("download"),
-        page.getByRole("button", { name: "Export" }).click(),
+        page
+          .getByRole("button", { name: "Export" })
+          .click()
+          .then(() => noPassword(page)),
       ]);
       await fileSaved(page);
       const { photo } = JSON.parse(await readFile(await saved.path(), "utf8"));

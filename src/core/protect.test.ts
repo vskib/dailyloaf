@@ -73,3 +73,21 @@ it("handles a very large backup", async () => {
       large,
   ).toBe(true);
 });
+it("brings back every record, a photo too", async () => {
+  const data = {
+    nickname: "Kai",
+    photo: "data:image/jpeg;base64,/9j/4AAQSkZJRg==",
+    plan: null,
+    incomes: [],
+    expenses: [],
+    transfers: [],
+  };
+  const plain = createBackup(data, new Date(0));
+  expect(plain).toContain("/9j/4AAQ");
+  const opened = await openProtected(
+    await protectBackup(plain, PASSWORD),
+    PASSWORD,
+  );
+  expect(parseBackup(opened!)).toEqual(parseBackup(plain));
+  expect(parseBackup(opened!).ok).toBe(true);
+});
