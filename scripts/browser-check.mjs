@@ -801,8 +801,13 @@ const scenarios = {
       "nothing else is there until the questions are answered",
     );
     await shot(page, "24-start-money");
+    const keypadTop = async () =>
+      (await page.getByRole("group", { name: "Keypad" }).boundingBox()).y;
+    const before = await keypadTop();
     await next.click();
     await page.getByText("Enter an amount.").waitFor();
+    assert.equal(await keypadTop(), before, "an error leaves the keypad there");
+    await shot(page, "24-start-money-error");
     await type(page, "700");
     for (const title of ["User agreement", "Privacy policy"]) {
       await page.getByRole("button", { name: title }).click();
@@ -2739,7 +2744,7 @@ const scenarios = {
     await chat.locator(".yk-think").first().waitFor();
     await shot(page, "38-chat-lost");
     await log.getByRole("button", { name: "Will my money last?" }).click();
-    await log.getByText(/until Jan|runs out around/).waitFor();
+    await log.getByText(/^I need at least 3 days of spending/).waitFor();
     await say("hi");
     await chat.locator(".p-wave").first().waitFor();
     await log.getByText("Hi, Kai! What did you buy today?").waitFor();
@@ -2844,7 +2849,7 @@ const scenarios = {
           },
           [
             expense("a", "2026-01-05", 2600, "Transport", "Jeep"),
-            expense("s", "2026-01-04", 60000, "Personal", "Shoes"),
+            expense("s", "2026-01-03", 60000, "Personal", "Shoes"),
           ],
         );
         for (const [name, text] of [
@@ -3995,8 +4000,13 @@ const scenarios = {
     // Nothing is left of a day that went over.
     await add(page, "500", "Food");
     await page.getByText("Over today's limit by").waitFor();
+    await page.getByText("8 slices left after today").waitFor();
+    await shot(page, "26-slice-over");
+    await page.emulateMedia({ colorScheme: "dark" });
+    await shot(page, "26-slice-over-dark");
+    await page.emulateMedia({ colorScheme: "light" });
     await nextDay("2026-01-07");
-    await page.getByText("8 slices left").waitFor();
+    await page.getByText("8 slices left", { exact: true }).waitFor();
     assert.equal(await card.count(), 0, "nothing was left");
 
     // Other records have no yesterday.

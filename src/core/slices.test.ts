@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ActiveBudget } from "./budget";
 import { SAME_DAYS } from "./days";
-import { slicesOf } from "./slices";
+import { breadLeft, slicesOf } from "./slices";
 
 const TODAY = "2026-01-05"; // a Monday
 const budget = (change: Partial<ActiveBudget> = {}): ActiveBudget => ({
@@ -30,6 +30,7 @@ describe("slicesOf", () => {
       days: ["Today", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
       more: 0,
       left: 0.75,
+      over: false,
       empty: false,
     });
   });
@@ -46,7 +47,33 @@ describe("slicesOf", () => {
 
   it("has nothing left of today over the limit, and the other days stay whole", () => {
     const over = budget({ spentToday: 25000, safeToday: -5000 });
-    expect(slicesOf(over, TODAY)).toMatchObject({ left: 0, empty: false });
+    expect(slicesOf(over, TODAY)).toMatchObject({
+      left: 0,
+      over: true,
+      empty: false,
+    });
+    const spent = budget({ spentToday: 20000, safeToday: 0 });
+    expect(slicesOf(spent, TODAY)).toMatchObject({ left: 0, over: false });
+  });
+
+  it("does not count today among what is left once it is eaten", () => {
+    const eaten = { spentToday: 25000, safeToday: -5000 };
+    const words = (change: Partial<ActiveBudget>) =>
+      breadLeft(budget(change), TODAY);
+    expect(words({})).toEqual(["7 slices left", "Left for 7 days"]);
+    expect(words(eaten)).toEqual([
+      "6 slices left after today",
+      "Left for 6 more days",
+    ]);
+    expect(words({ ...eaten, daysLeft: 2 })).toEqual([
+      "1 slice left after today",
+      "Left for 1 more day",
+    ]);
+    expect(words({ daysLeft: 1 })[0]).toBe("The last slice");
+    expect(words({ ...eaten, moneyLeft: 0 })).toEqual([
+      "No bread left",
+      "Left for 7 days",
+    ]);
   });
 
   it("is empty when no money is left", () => {

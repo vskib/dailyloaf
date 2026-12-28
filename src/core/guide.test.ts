@@ -58,26 +58,30 @@ describe("on the Dashboard", () => {
     expect(says({ expenses: [spent(1, 5)] })).toBeNull();
   });
   it("gives today's own limit when the money runs out early", () =>
-    // 1000 - 500 = 500 left for 10 days, at 250 a day.
-    expect(says({ expenses: [spent(11, 500)] })).toEqual({
+    // 1000 - 500 = 500 left for 10 days, at 166.67 a day.
+    expect(says({ expenses: [spent(10, 500)] })).toEqual({
       mood: "worried",
       text: "Let's slow down. Keep to about ₱50.00 a day and you'll reach Jan 21.",
     }));
+  it("does not judge the pace by one or two days", () => {
+    expect(says({ expenses: [spent(12, 500)] })).toBeNull();
+    expect(says({ expenses: [spent(11, 500)] })).toBeNull();
+  });
   it("starts from tomorrow when today is already over", () =>
     // 410 left for the 9 days after today.
-    expect(says({ expenses: [spent(11, 500), spent(12, 90)] })).toEqual({
+    expect(says({ expenses: [spent(10, 500), spent(12, 90)] })).toEqual({
       mood: "worried",
       text: "Let's slow down. From tomorrow, keep to about ₱45.55 a day and you'll reach Jan 21.",
     }));
   it("points to each day's own limit when the days differ", () => {
     const days: DayKind[] = ["less", ...Array(5).fill("normal"), "less"];
-    const before = { plan: plan({ days }), expenses: [spent(11, 500)] };
+    const before = { plan: plan({ days }), expenses: [spent(10, 500)] };
     expect(says(before)).toEqual({
       mood: "worried",
       text: "Let's slow down. Keep to each day's limit and you'll reach Jan 21.",
     });
     expect(
-      says({ ...before, expenses: [spent(11, 500), spent(12, 90)] }),
+      says({ ...before, expenses: [spent(10, 500), spent(12, 90)] }),
     ).toEqual({
       mood: "worried",
       text: "Let's slow down. From tomorrow, keep to each day's limit and you'll reach Jan 21.",

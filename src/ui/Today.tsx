@@ -15,7 +15,7 @@ import { leftoverSlice } from "../core/leftover";
 import { catSays, greeting, recapSays } from "../core/message";
 import { formatMoney } from "../core/money";
 import type { Badge, Outfit } from "../core/badges";
-import { slicesOf } from "../core/slices";
+import { breadLeft, slicesOf } from "../core/slices";
 import type { AppData, Expense, Reserve } from "../core/types";
 import { utangTotals } from "../core/utang";
 import { addExpense } from "../db";
@@ -395,21 +395,15 @@ function Numbers({ budget }: { budget: Budget }) {
 /** The days ahead as slices, and the money for all of them. */
 function Loaf({ budget, today }: { budget: ActiveBudget; today: string }) {
   const { daysLeft, until, moneyLeft } = budget;
-  const slices = slicesOf(budget, today);
+  const [slices, days] = breadLeft(budget, today);
   return (
     <section>
-      <h2 className={heading}>
-        {slices.empty
-          ? "No bread left"
-          : daysLeft === 1
-            ? "The last slice"
-            : `${daysLeft} slices left`}
-      </h2>
+      <h2 className={heading}>{slices}</h2>
       <p className="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-3">
         <span className="text-soft">
           {daysLeft === 1
-            ? "Left for today, the last day"
-            : `Left for ${daysLeft} days, until ${formatDay(until, "short").replace(/, \d+$/, "")}`}
+            ? days
+            : `${days}, until ${formatDay(until, "short").replace(/, \d+$/, "")}`}
         </span>
         <span
           className={`font-display text-lg font-bold ${moneyLeft < 0 ? "text-bad" : ""}`}
@@ -417,7 +411,7 @@ function Loaf({ budget, today }: { budget: ActiveBudget; today: string }) {
           {formatMoney(moneyLeft)}
         </span>
       </p>
-      <Slices {...slices} />
+      <Slices {...slicesOf(budget, today)} />
     </section>
   );
 }

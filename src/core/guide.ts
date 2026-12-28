@@ -7,7 +7,7 @@ import {
 } from "./budget";
 import { shortDay } from "./dates";
 import { comingUp, dueSays } from "./due";
-import { daysShort, spendingReport } from "./insights";
+import { daysShort, spendingReport, type Pace } from "./insights";
 import { formatMoney } from "./money";
 import { WALLETS, type AppData } from "./types";
 import { walletBalances } from "./wallets";
@@ -47,9 +47,9 @@ export function keepTo({
 }
 
 /** When the pace of the past week does not reach the last day. */
-function tooFast(budget: Budget, average: number): Tip | null {
+function tooFast(budget: Budget, pace: Pace): Tip | null {
   if (budget.status !== "active") return null;
-  const short = daysShort(budget, average);
+  const short = daysShort(budget, pace);
   if (short === null || short <= 0) return null;
   return { mood: "worried", text: `Let's slow down. ${keepTo(budget)}` };
 }
@@ -59,10 +59,7 @@ export function dashboardSays(data: AppData, today: string): Tip | null {
   const budget = computeBudget(data, today);
   const problem =
     shortOfMoney(budget) ??
-    tooFast(
-      budget,
-      spendingReport(fromDaily(expenses, data), today, 7).average,
-    );
+    tooFast(budget, spendingReport(fromDaily(expenses, data), today, 7));
   if (problem) return problem;
   if (expenses.length === 0 && incomes.length > 0)
     return {

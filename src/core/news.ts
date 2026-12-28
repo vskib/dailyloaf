@@ -10,6 +10,14 @@ export interface News {
 /** Newest first. */
 export const NEWS: News[] = [
   {
+    id: "2026-12-29-three-days",
+    lines: [
+      "Insights waits 3 days to say if money will last",
+      "Today's slice turns to crumbs once it is spent",
+      "The first keypad no longer jumps on an error",
+    ],
+  },
+  {
     id: "2026-12-29-pin-wait",
     lines: ["Changing the clock no longer skips the PIN wait"],
   },

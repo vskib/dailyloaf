@@ -56,15 +56,15 @@ describe("spendingReport", () => {
         [spend("2026-01-13", 300), spend("2026-01-14", 500)],
         today,
         7,
-      ).average,
-    ).toBe(400);
+      ),
+    ).toMatchObject({ average: 400, trackedDays: 2 });
     expect(
       spendingReport(
         [spend("2025-12-01", 1), spend("2026-01-14", 700)],
         today,
         7,
-      ).average,
-    ).toBe(100);
+      ),
+    ).toMatchObject({ average: 100, trackedDays: 7 });
     expect(spendingReport([], today, 7)).toMatchObject({
       total: 0,
       average: 0,
@@ -200,6 +200,7 @@ describe("daysShort", () => {
     until: string,
     amount: number,
     days?: DayKind[],
+    trackedDays = 7,
   ) =>
     daysShort(
       computeBudget(
@@ -220,9 +221,14 @@ describe("daysShort", () => {
         },
         today,
       ),
-      10000,
+      { average: 10000, trackedDays },
     );
 
+  it("tells nothing before there are three days to go by", () => {
+    const after = (tracked: number) =>
+      short("2026-01-09", "2026-01-11", 12000, undefined, tracked);
+    expect([1, 2, 3].map(after)).toEqual([null, null, 1]);
+  });
   it("counts the days after today that the money does not reach", () => {
     expect(short("2026-01-09", "2026-01-11", 12000)).toBe(1);
     expect(short("2026-01-09", "2026-01-11", 50000)).toBe(0);

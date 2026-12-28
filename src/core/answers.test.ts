@@ -129,6 +129,20 @@ describe("will my money last", () => {
       /^At about ₱909\.29 a day it runs out around Dec 28\./,
     );
   });
+  it("only a few days to go by", () => {
+    const since = (date: string) => ({
+      ...sample,
+      expenses: sample.expenses.filter((e) => e.date >= date),
+    });
+    expect(say({ topic: "last" }, since("2026-12-26"))).toBe(
+      "I need at least 3 days of spending to tell. Ask me again soon.",
+    );
+    const three = since("2026-12-26");
+    three.expenses.push({ ...three.expenses[0]!, id: "x", date: "2026-12-25" });
+    expect(say({ topic: "last" }, three)).toBe(
+      "Yes. At about ₱83.33 a day, like the last 3 days, it lasts until Jan 10.",
+    );
+  });
   it("nothing to go by", () =>
     expect(say({ topic: "last" }, empty)).toBe(
       "You logged nothing this past week, so I can't tell yet.",

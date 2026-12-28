@@ -150,10 +150,8 @@ export function Start({
             setError(undefined);
           }}
           error={error}
+          hint="Counted as cash for now."
         />
-        <p className="mt-1 text-center text-sm text-soft">
-          Counted as cash for now.
-        </p>
         <Keypad
           value={amount}
           onChange={(value) => {

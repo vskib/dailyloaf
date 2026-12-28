@@ -8,9 +8,11 @@ interface Props {
   value: string;
   onChange: (value: string) => void;
   error?: string;
+  /** Shown where an error would be, so that one does not move the keypad. */
+  hint?: string;
 }
 
-export function AmountInput({ value, onChange, error }: Props) {
+export function AmountInput({ value, onChange, error, hint }: Props) {
   return (
     <>
       <label className="mt-2 flex items-center justify-center gap-1 font-display text-5xl font-bold">
@@ -35,9 +37,9 @@ export function AmountInput({ value, onChange, error }: Props) {
       </label>
       <p
         id="amount-error"
-        className="text-center text-sm font-semibold text-bad"
+        className={`text-center text-sm ${error ? "font-semibold text-bad" : "text-soft"}`}
       >
-        {error}
+        {error ?? hint}
       </p>
     </>
   );
