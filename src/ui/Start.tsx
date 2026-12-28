@@ -54,7 +54,7 @@ export function Start({
         onBack={() => to(income ? "days" : "money")}
         save={
           income
-            ? (nickname) => startUp({ income, until, nickname })
+            ? (profile) => startUp({ income, until, ...profile })
             : undefined
         }
       />
@@ -150,10 +150,8 @@ export function Start({
             setError(undefined);
           }}
           error={error}
+          hint="Counted as cash for now."
         />
-        <p className="mt-1 text-center text-sm text-soft">
-          Counted as cash for now.
-        </p>
         <Keypad
           value={amount}
           onChange={(value) => {

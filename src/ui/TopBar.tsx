@@ -73,7 +73,7 @@ export function ChatFace({ onChat }: { onChat: () => void }) {
         onClick={onChat}
         className="pointer-events-auto absolute right-4 size-[54px] overflow-hidden rounded-[19px] glass"
       >
-        <CatFace className="absolute top-1.5 left-[3px] w-12" />
+        <CatFace close className="absolute inset-0" />
       </motion.button>
     </div>
   );

@@ -34,8 +34,8 @@ export function EraseSection() {
     <Card>
       <p className="text-soft">
         This removes your money, expenses, bills, savings, goals, utang, bank
-        accounts, categories and nickname from this phone. Your choices and the
-        app lock go too.
+        accounts, categories, nickname and photo from this phone. Your choices
+        and the app lock go too.
       </p>
       <p className="mt-2 text-soft">
         Backup files you saved stay where they are. If you may want your records

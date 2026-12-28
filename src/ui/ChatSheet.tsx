@@ -52,8 +52,10 @@ import {
 import { useCat } from "./cat";
 import type { Mood } from "./catArt";
 import { useCategoryIcon } from "./categories";
+import { CatFace } from "./CatFace";
 import { KeypadIcon, MicIcon, SendIcon, StopIcon } from "./icons";
 import { Mascot } from "./Mascot";
+import { Photo } from "./PhotoPicker";
 import { PopIcon } from "./PopIcon";
 import { SheetHeader } from "./Sheet";
 import { useKeyboard } from "./useKeyboard";
@@ -633,15 +635,23 @@ export function ChatForm({
           also ask if you can buy something. Got one wrong? Say “make it 50”.
         </Bubble>
         {messages.map((m) => {
-          if (m.from === "me")
-            return (
+          if (m.from === "me") {
+            const said = (
               <p
                 key={m.id}
-                className="ml-auto w-fit max-w-[85%] rounded-[20px] rounded-br-md bg-fill px-4 py-2 font-semibold break-words text-on-fill"
+                className="ml-auto w-fit max-w-[85%] min-w-0 rounded-[20px] rounded-br-md bg-fill px-4 py-2 font-semibold break-words text-on-fill"
               >
                 {m.text}
               </p>
             );
+            if (!data.photo) return said;
+            return (
+              <div key={m.id} className="flex items-end gap-2">
+                {said}
+                <Photo photo={data.photo} className="size-7" />
+              </div>
+            );
+          }
           const { offer, held, utang, payback, undo, which } = m;
           const paying = payback && openUtang(payback.id);
           const instead = payback?.instead;
@@ -871,9 +881,15 @@ export function ChatForm({
   );
 }
 
+/** What the cat says, with its face beside it. */
 const Bubble = ({ children }: { children: ReactNode }) => (
-  <div className="w-fit max-w-[88%] space-y-2 rounded-[20px] rounded-bl-md bg-well px-4 py-2.5 break-words">
-    {children}
+  <div className="flex items-end gap-2">
+    <span className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-full bg-well">
+      <CatFace className="w-6" />
+    </span>
+    <div className="w-fit max-w-[88%] min-w-0 space-y-2 rounded-[20px] rounded-bl-md bg-well px-4 py-2.5 break-words">
+      {children}
+    </div>
   </div>
 );
 

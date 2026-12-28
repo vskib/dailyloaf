@@ -31,7 +31,7 @@ import { LegalRows } from "./Legal";
 import { lockIsOn } from "./lock";
 import { LockSection } from "./LockSection";
 import { MascotSection } from "./MascotSection";
-import { NicknameSection } from "./Nickname";
+import { ProfileSection } from "./Nickname";
 import { SettingsGroup, SettingsRow } from "./SettingsRow";
 import { StreakBadges } from "./StreakBadges";
 import { themeChoice } from "./theme";
@@ -53,7 +53,7 @@ interface Props {
 }
 
 const TITLES = {
-  nickname: "Nickname",
+  profile: "Profile",
   mascot: "Mascot",
   badges: "Streak badges",
   theme: "Appearance",
@@ -149,7 +149,7 @@ export function Settings({
               <>
                 <SettingsGroup title="You">
                   <SettingsRow
-                    {...row("nickname")}
+                    {...row("profile")}
                     icon={NicknameIcon}
                     value={data.nickname}
                   />
@@ -199,8 +199,11 @@ export function Settings({
                 </SettingsGroup>
               </>
             )}
-            {page === "nickname" && (
-              <NicknameSection nickname={data.nickname ?? ""} />
+            {page === "profile" && (
+              <ProfileSection
+                nickname={data.nickname ?? ""}
+                photo={data.photo}
+              />
             )}
             {page === "mascot" && <MascotSection onWear={onWear} />}
             {page === "badges" && (

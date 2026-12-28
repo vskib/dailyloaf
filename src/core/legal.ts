@@ -20,7 +20,7 @@ export const PRIVACY: LegalText = {
     {
       title: "What Loaf keeps on your phone",
       lines: [
-        "What you enter: your nickname, money, expenses, notes, wallets, bank accounts, bills, savings, goals, categories and utang, including the names of the people it is with.",
+        "What you enter: your nickname, your photo if you add one, money, expenses, notes, wallets, bank accounts, bills, savings, goals, categories and utang, including the names of the people it is with.",
         "Your choices and reminders, such as the theme, your cat, and the day of your last backup.",
         "If you turn on the app lock, a scrambled form of your PIN. The PIN itself is not kept.",
         "We can't see any of this. Your phone or browser may include it in its own backups, under its own settings.",
@@ -50,8 +50,8 @@ export const PRIVACY: LegalText = {
     {
       title: "What you share yourself",
       lines: [
-        "A backup file has all your records, including names, and is not encrypted. Anyone who has the file can read it.",
-        "A streak picture shows your cat, the number of days, and Loaf's name and address. It has no amounts, notes or nickname.",
+        "A backup file has all your records, including names and your photo, and is not encrypted. Anyone who has the file can read it.",
+        "A streak picture shows your cat, the number of days, and Loaf's name and address. It has no amounts, notes, nickname or photo of you.",
         "Both go only where you save or send them.",
       ],
     },

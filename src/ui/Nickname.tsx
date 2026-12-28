@@ -1,9 +1,10 @@
 import { motion } from "motion/react";
 import { useEffect, useState, type FormEvent } from "react";
 import { validateNickname } from "../core/forms";
-import { setNickname } from "../db";
+import { setNickname, setPhoto, setProfile, type Profile } from "../db";
 import { Ask, primary, quiet } from "./Ask";
 import { useCat } from "./cat";
+import { PhotoPicker, usePhotoPicker } from "./PhotoPicker";
 import { Card } from "./Section";
 import { useOnce } from "./useOnce";
 
@@ -52,25 +53,34 @@ function useNickname(
   return { submit, box, problem };
 }
 
-/** Asks for the nickname, last of all, and until there is one. */
+/** Asks for the nickname, last of all, and until there is one. A photo can be added too. */
 export function NicknameScreen({
-  save,
+  save = setProfile,
   onBack,
 }: {
-  /** Saves more than the nickname, when there were questions before it. */
-  save?: (name: string) => Promise<unknown>;
+  /** Saves more than this, when there were questions before it. */
+  save?: (profile: Profile) => Promise<unknown>;
   onBack?: () => void;
 }) {
-  const { submit, box, problem } = useNickname("", undefined, save);
+  const [photo, setChosen] = useState<string>();
+  const picker = usePhotoPicker(setChosen);
+  const { submit, box, problem } = useNickname("", undefined, (nickname) =>
+    save({ nickname, photo }),
+  );
   const cat = useCat();
   return (
     <Ask
       question={`I'm ${cat.name}. And you?`}
-      note="Your nickname stays on this phone and in your backups."
+      note="This stays on this phone and in your backups."
       moved={Boolean(onBack)}
     >
       <form onSubmit={submit} noValidate className="flex flex-1 flex-col">
-        <label htmlFor="nickname" className="font-semibold">
+        <PhotoPicker
+          photo={photo}
+          picker={picker}
+          onRemove={() => setChosen(undefined)}
+        />
+        <label htmlFor="nickname" className="mt-4 font-semibold">
           What should I call you?
         </label>
         <input
@@ -80,10 +90,13 @@ export function NicknameScreen({
           {...box}
         />
         {problem}
-        <p className="mt-2 text-sm text-soft">You can change it in Settings.</p>
+        <p className="mt-2 text-sm text-soft">
+          You can change these in Settings.
+        </p>
         <div className="mt-auto pt-6">
           <motion.button
             type="submit"
+            disabled={picker.opening}
             whileTap={{ scale: 0.96 }}
             className={primary}
           >
@@ -100,14 +113,33 @@ export function NicknameScreen({
   );
 }
 
-export function NicknameSection({ nickname }: { nickname: string }) {
+export function ProfileSection({
+  nickname,
+  photo,
+}: {
+  nickname: string;
+  photo: string | undefined;
+}) {
   const cat = useCat();
   const { submit, box, problem } = useNickname(
     nickname,
     (name) => `${cat.name} will call you ${name}`,
   );
+  const once = useOnce();
+  const picker = usePhotoPicker(
+    (chosen) => void once(() => setPhoto(chosen), "Photo saved"),
+  );
+  const remove = () =>
+    void once(async () => {
+      await setPhoto(undefined);
+      return () => setPhoto(photo);
+    }, "Photo removed");
   return (
     <Card>
+      <PhotoPicker photo={photo} picker={picker} onRemove={remove} />
+      <p className="mt-2 mb-5 text-sm text-soft">
+        It shows beside your messages in the chat.
+      </p>
       <form
         onSubmit={submit}
         noValidate

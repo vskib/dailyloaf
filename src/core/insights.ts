@@ -7,6 +7,8 @@ export interface SpendingReport {
   total: number;
   /** Per day, from the first day anything was logged. */
   average: number;
+  /** How many days that average is taken over. */
+  trackedDays: number;
   days: { date: string; amount: number }[];
   categories: { category: Category; amount: number; percent: number }[];
   previousTotal: number;
@@ -48,6 +50,7 @@ export function spendingReport(
   return {
     total,
     average: Math.round(total / trackedDays),
+    trackedDays,
     days: Array.from({ length }, (_, i) => {
       const date = addDays(start, i);
       return { date, amount: byDay.get(date) ?? 0 };
@@ -66,11 +69,21 @@ export function spendingReport(
   };
 }
 
-/** How many days too early the money runs out at this daily average, 0 when it lasts. Null when there is nothing to tell.
+/** One or two days say little about the ones ahead. */
+const ENOUGH_DAYS = 3;
+
+/** What a pace of spending is, and how much there is to go by. */
+export type Pace = Pick<SpendingReport, "average" | "trackedDays">;
+
+/** How many days too early the money runs out at this daily average, 0 when it lasts. Null when there is nothing to tell, or too little to go by.
  *  The average is taken as that of a whole week, so a day that needs less also costs less. */
-export function daysShort(budget: Budget, average: number): number | null {
+export function daysShort(
+  budget: Budget,
+  { average, trackedDays }: Pace,
+): number | null {
   if (budget.status !== "active" || budget.moneyLeft <= 0 || average <= 0)
     return null;
+  if (trackedDays < ENOUGH_DAYS) return null;
   const { moneyLeft, days, until } = budget;
   // Money left already excludes today's spending, so this counts the days after today.
   const today = addDays(until, 1 - budget.daysLeft);

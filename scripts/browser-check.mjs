@@ -801,8 +801,13 @@ const scenarios = {
       "nothing else is there until the questions are answered",
     );
     await shot(page, "24-start-money");
+    const keypadTop = async () =>
+      (await page.getByRole("group", { name: "Keypad" }).boundingBox()).y;
+    const before = await keypadTop();
     await next.click();
     await page.getByText("Enter an amount.").waitFor();
+    assert.equal(await keypadTop(), before, "an error leaves the keypad there");
+    await shot(page, "24-start-money-error");
     await type(page, "700");
     for (const title of ["User agreement", "Privacy policy"]) {
       await page.getByRole("button", { name: title }).click();
@@ -1028,7 +1033,7 @@ const scenarios = {
     await page.getByText("Lunch").first().waitFor();
     await main(page, "₱55.00");
 
-    await settings(page, "Nickname");
+    await settings(page, "Profile");
     const box = page.getByLabel("Your nickname");
     assert.equal(await box.inputValue(), "Yan");
     await box.fill("");
@@ -1043,6 +1048,202 @@ const scenarios = {
     await bubbleShown(page);
     await shot(page, "27-greeting");
     await context.close();
+    await server.stop();
+  },
+
+  async photo() {
+    const server = await serve();
+    /** Red on the left and blue on the right, as a camera held sideways saves it: the right way up, red is on top. */
+    const sideways = {
+      name: "me.jpg",
+      mimeType: "image/jpeg",
+      buffer: await sharp({
+        create: { width: 1200, height: 800, channels: 3, background: "#f00" },
+      })
+        .composite([
+          {
+            input: {
+              create: {
+                width: 600,
+                height: 800,
+                channels: 3,
+                background: "#00f",
+              },
+            },
+            left: 600,
+            top: 0,
+          },
+        ])
+        .withMetadata({ orientation: 6 })
+        .jpeg()
+        .toBuffer(),
+    };
+    const seeThrough = {
+      name: "clear.png",
+      mimeType: "image/png",
+      buffer: await sharp({
+        create: {
+          width: 300,
+          height: 200,
+          channels: 4,
+          background: { r: 0, g: 0, b: 0, alpha: 0 },
+        },
+      })
+        .png()
+        .toBuffer(),
+    };
+    const broken = {
+      name: "me.jpg",
+      mimeType: "image/jpeg",
+      buffer: Buffer.from("not a picture"),
+    };
+    const file = (page) => page.getByLabel("Photo file");
+    const change = (page) =>
+      page.getByRole("button", { name: "Change photo", exact: true });
+    const add = (page) =>
+      page.getByRole("button", { name: "Add a photo (optional)" });
+    const mine = (page) => page.getByRole("log").locator("img");
+    const say = async (page, text) => {
+      await page.locator("#tell-yuki").fill(text);
+      await page.keyboard.press("Enter");
+      await page.getByRole("log").getByText(text, { exact: true }).waitFor();
+    };
+    const openChat = (page) =>
+      page.getByRole("button", { name: /Tell Yuki/ }).click();
+    const closeChat = async (page) => {
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: "Close" })
+        .click();
+      await page.getByRole("dialog").waitFor({ state: "detached" });
+    };
+    const exported = async (page) => {
+      await settings(page, "Backup");
+      const [saved] = await Promise.all([
+        page.waitForEvent("download"),
+        page.getByRole("button", { name: "Export" }).click(),
+      ]);
+      await fileSaved(page);
+      const { photo } = JSON.parse(await readFile(await saved.path(), "utf8"));
+      await closeSettings(page);
+      return photo;
+    };
+    const pixels = async (photo) => {
+      const picture = sharp(Buffer.from(photo.split(",")[1], "base64"));
+      const { data, info } = await picture
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+      assert.deepEqual([info.width, info.height], [256, 256]);
+      return (x, y) => [
+        ...data.subarray(
+          (y * info.width + x) * info.channels,
+          (y * info.width + x) * info.channels + 3,
+        ),
+      ];
+    };
+
+    // Added with the first answers, on the smallest phone.
+    const { page, context } = await open(server, "photo", {
+      date: "2026-01-05T19:00:00",
+      firstOpen: true,
+      width: 320,
+      height: 568,
+    });
+    await page.getByLabel("Amount in pesos").fill("700");
+    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("heading", { name: /How long/ }).waitFor();
+    await page.getByRole("button", { name: "Next" }).click();
+    await add(page).waitFor();
+    await shot(page, "95-photo-start");
+    await file(page).setInputFiles(broken);
+    await page.getByText("This picture could not be opened.").waitFor();
+    await file(page).setInputFiles(sideways);
+    await change(page).waitFor();
+    assert.equal(await page.getByRole("alert").count(), 0, "the error is gone");
+    assert.ok(await fitsAcross(page), "the first questions fit at 320px");
+    await shot(page, "95-photo-start-chosen");
+    await page.getByLabel("What should I call you?").fill("Kai");
+    await page.getByRole("button", { name: "That's me" }).click();
+    await page.getByRole("navigation").waitFor();
+
+    await reopen(page);
+    await openChat(page);
+    await say(page, "lunch 65 gcash");
+    await page.getByRole("log").getByText(/^Logged/).waitFor();
+    await say(page, "how much is left?");
+    await page.waitForFunction(
+      () => document.querySelectorAll("[role=log] img").length === 2,
+    );
+    assert.ok(
+      await mine(page)
+        .first()
+        .evaluate((e) => e.naturalWidth === 256),
+      "the photo loads",
+    );
+    assert.ok(
+      await page
+        .getByRole("log")
+        .evaluate((e) => e.scrollWidth <= e.clientWidth),
+      "the chat does not scroll sideways at 320px",
+    );
+    await shot(page, "95-photo-chat-small");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await shot(page, "95-photo-chat");
+    await page.emulateMedia({ colorScheme: "dark" });
+    await shot(page, "95-photo-chat-dark");
+    await page.emulateMedia({ colorScheme: "light" });
+    await closeChat(page);
+
+    const first = await pixels(await exported(page));
+    const [top, bottom] = [first(128, 30), first(128, 226)];
+    assert.ok(top[0] > 200 && top[2] < 60, `red on top: ${top}`);
+    assert.ok(bottom[2] > 200 && bottom[0] < 60, `blue below: ${bottom}`);
+
+    // A new nickname keeps the photo, and a backup without one does too.
+    await settings(page, "Profile");
+    await page.getByLabel("Your nickname").fill("Yan");
+    await page.getByRole("button", { name: "Change", exact: true }).click();
+    await page.getByText("Yuki will call you Yan").waitFor();
+    await change(page).waitFor();
+    await shot(page, "95-photo-profile");
+    await closeSettings(page);
+    await load(page, plan, [expense("e", "2026-01-05", 4500, "Food", "Lunch")]);
+
+    await settings(page, "Profile");
+    await file(page).setInputFiles(seeThrough);
+    await page.getByText("Photo saved").waitFor();
+    await closeSettings(page);
+    const white = (await pixels(await exported(page)))(128, 128);
+    assert.ok(Math.min(...white) > 250, `see-through turns white: ${white}`);
+
+    // Removing it can be undone.
+    await settings(page, "Profile");
+    await page.getByRole("button", { name: "Remove photo" }).click();
+    await add(page).waitFor();
+    await page.getByRole("button", { name: "Undo" }).click();
+    await change(page).waitFor();
+    await page.getByRole("button", { name: "Remove photo" }).click();
+    await add(page).waitFor();
+    await closeSettings(page);
+    await openChat(page);
+    await say(page, "tea 20");
+    assert.equal(await mine(page).count(), 0, "no photo, no picture");
+    await shot(page, "95-photo-none");
+    await context.close();
+
+    // Without money yet the photo is saved as well.
+    const later = await open(server, "photo", { firstOpen: true });
+    await later.page
+      .getByRole("button", { name: "I don't have any yet" })
+      .click();
+    await file(later.page).setInputFiles(sideways);
+    await change(later.page).waitFor();
+    await later.page.getByLabel("What should I call you?").fill("Kai");
+    await later.page.getByRole("button", { name: "That's me" }).click();
+    await later.page.getByRole("navigation").waitFor();
+    await settings(later.page, "Profile");
+    await change(later.page).waitFor();
+    await later.context.close();
     await server.stop();
   },
 
@@ -2739,7 +2940,7 @@ const scenarios = {
     await chat.locator(".yk-think").first().waitFor();
     await shot(page, "38-chat-lost");
     await log.getByRole("button", { name: "Will my money last?" }).click();
-    await log.getByText(/until Jan|runs out around/).waitFor();
+    await log.getByText(/^I need at least 3 days of spending/).waitFor();
     await say("hi");
     await chat.locator(".p-wave").first().waitFor();
     await log.getByText("Hi, Kai! What did you buy today?").waitFor();
@@ -2844,7 +3045,7 @@ const scenarios = {
           },
           [
             expense("a", "2026-01-05", 2600, "Transport", "Jeep"),
-            expense("s", "2026-01-04", 60000, "Personal", "Shoes"),
+            expense("s", "2026-01-03", 60000, "Personal", "Shoes"),
           ],
         );
         for (const [name, text] of [
@@ -3995,8 +4196,13 @@ const scenarios = {
     // Nothing is left of a day that went over.
     await add(page, "500", "Food");
     await page.getByText("Over today's limit by").waitFor();
+    await page.getByText("8 slices left after today").waitFor();
+    await shot(page, "26-slice-over");
+    await page.emulateMedia({ colorScheme: "dark" });
+    await shot(page, "26-slice-over-dark");
+    await page.emulateMedia({ colorScheme: "light" });
     await nextDay("2026-01-07");
-    await page.getByText("8 slices left").waitFor();
+    await page.getByText("8 slices left", { exact: true }).waitFor();
     assert.equal(await card.count(), 0, "nothing was left");
 
     // Other records have no yesterday.
@@ -4431,7 +4637,7 @@ const scenarios = {
     await fits("Settings");
     await shot(page, "93-settings");
     for (const row of [
-      "Nickname",
+      "Profile",
       "Streak badges",
       "Appearance",
       "App lock",

@@ -30,6 +30,7 @@ import {
 } from "./core/types";
 import { MAX_RESERVES } from "./core/forms";
 import { formatMoney, MAX_CENTAVOS, MAX_KEPT } from "./core/money";
+import { isPhoto } from "./core/photo";
 import { Refused } from "./core/refused";
 import { MAX_PAYMENTS, MAX_UTANG, owedOn, writeOff } from "./core/utang";
 import { walletBalances, walletCorrection } from "./core/wallets";
@@ -39,12 +40,13 @@ export const db = new Dexie("self-daily-budget-planner") as Dexie & {
   expenses: EntityTable<Expense, "id">;
   incomes: EntityTable<Income, "id">;
   transfers: EntityTable<Transfer, "id">;
-  /** Four records: 'plan', 'nickname', 'categories' and 'accounts'. */
+  /** Five records: 'plan', 'nickname', 'photo', 'categories' and 'accounts'. */
   settings: EntityTable<
     {
       key: string;
       plan?: Plan;
       nickname?: string;
+      photo?: string;
       categories?: CustomCategory[];
       accounts?: Account[];
     },
@@ -95,6 +97,24 @@ export const setPlan = (
 export const setNickname = async (nickname: string): Promise<void> => {
   await db.settings.put({ key: "nickname", nickname });
 };
+
+/** Without one, the photo is removed. Only what a backup can bring back is kept. */
+export const setPhoto = async (photo: string | undefined): Promise<void> => {
+  if (photo === undefined) return db.settings.delete("photo");
+  if (!isPhoto(photo)) throw new Error("Not a photo");
+  await db.settings.put({ key: "photo", photo });
+};
+
+/** What a new user says about themselves. */
+export interface Profile {
+  nickname: string;
+  photo?: string;
+}
+export const setProfile = ({ nickname, photo }: Profile): Promise<void> =>
+  db.transaction("rw", db.settings, async () => {
+    await setNickname(nickname);
+    if (photo) await setPhoto(photo);
+  });
 
 const ownCategories = async (): Promise<CustomCategory[]> =>
   (await db.settings.get("categories"))?.categories ?? [];
@@ -375,16 +395,15 @@ export const addIncome = (
 export const startUp = ({
   income,
   until,
-  nickname,
-}: {
+  ...profile
+}: Profile & {
   income: IncomeFields;
   until: string;
-  nickname: string;
 }): Promise<void> =>
   db.transaction("rw", db.incomes, db.settings, async () => {
     await addIncome(income);
     await setPlan({ until });
-    await setNickname(nickname);
+    await setProfile(profile);
   });
 
 export const updateExpense = (
@@ -555,18 +574,20 @@ export const getSnapshot = (): Promise<AppData> =>
     db.transfers,
     db.settings,
     async () => {
-      const [expenses, incomes, transfers, record, name, own, banks] =
+      const [expenses, incomes, transfers, record, name, pic, own, banks] =
         await Promise.all([
           db.expenses.toArray(),
           db.incomes.toArray(),
           db.transfers.toArray(),
           db.settings.get("plan"),
           db.settings.get("nickname"),
+          db.settings.get("photo"),
           db.settings.get("categories"),
           db.settings.get("accounts"),
         ]);
       return {
         ...(name?.nickname && { nickname: name.nickname }),
+        ...(pic?.photo && { photo: pic.photo }),
         ...(own?.categories?.length && { categories: own.categories }),
         ...(banks?.accounts?.length && { accounts: banks.accounts }),
         plan: record?.plan ?? null,
@@ -596,9 +617,10 @@ export const eraseRecords = (): Promise<void> =>
   );
 
 /** Replaces everything in one transaction. If any write fails, the old data stays.
- *  The nickname, the user's own categories and the bank accounts are kept when the new data has none, as in older backups. */
+ *  The nickname, the photo, the user's own categories and the bank accounts are kept when the new data has none, as in older backups. */
 export const replaceAll = ({
   nickname,
+  photo,
   categories,
   accounts,
   plan,
@@ -614,6 +636,7 @@ export const replaceAll = ({
     db.settings,
     async () => {
       const name = nickname ?? (await db.settings.get("nickname"))?.nickname;
+      const pic = photo ?? (await db.settings.get("photo"))?.photo;
       // The expenses that still used the removed ones are about to go.
       const own = categories ?? activeCategories(await ownCategories());
       const banks =
@@ -630,6 +653,7 @@ export const replaceAll = ({
       await db.expenses.bulkAdd(expenses);
       if (plan) await db.settings.put({ key: "plan", plan });
       if (name) await setNickname(name);
+      if (pic) await setPhoto(pic);
       if (own.length)
         await db.settings.put({ key: "categories", categories: own });
       if (banks.length)

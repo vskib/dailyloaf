@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MAX_BACKUP_BYTES, createBackup, parseBackup } from "./backup";
+import { MAX_PHOTO } from "./photo";
 import { FIRST_WALLETS, type AppData } from "./types";
 
 const data: AppData = {
@@ -206,6 +207,28 @@ it.each([[""], ["x".repeat(21)], [5], [null]])(
       ok: false,
       errors: ["The nickname is not valid."],
     }),
+);
+const photo = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
+it("round-trips a photo", () => {
+  const pictured = { ...data, photo };
+  expect(parseBackup(createBackup(pictured, new Date(0)))).toEqual({
+    ok: true,
+    data: pictured,
+  });
+});
+it.each([
+  "https://example.com/me.jpg",
+  "data:image/svg+xml;base64,PHN2Zz4=",
+  "data:image/jpeg;base64,",
+  `${photo}"><script>`,
+  `data:image/jpeg;base64,${"A".repeat(MAX_PHOTO)}`,
+  5,
+  null,
+])("rejects a photo that is not one, %#", (bad) =>
+  expect(parse({ ...good(), photo: bad })).toEqual({
+    ok: false,
+    errors: ["The photo is not valid."],
+  }),
 );
 it("drops unknown fields", () => {
   const b = good();

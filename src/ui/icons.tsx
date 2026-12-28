@@ -33,6 +33,7 @@ import {
   Hourglass,
   Landmark,
   House,
+  ImagePlus,
   Info,
   KeyRound,
   LayoutDashboard,
@@ -122,6 +123,7 @@ export const AlertIcon = icon(TriangleAlert);
 export const AverageIcon = icon(ChartColumn);
 export const BackIcon = icon(ChevronLeft);
 export const BackspaceIcon = icon(Delete);
+export const AddPhotoIcon = icon(ImagePlus);
 export const BackupIcon = icon(DatabaseBackup);
 export const BadgeIcon = icon(Award);
 export const BeautyIcon = icon(Scissors);

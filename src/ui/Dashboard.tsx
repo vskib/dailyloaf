@@ -7,6 +7,7 @@ import { dashboardSays } from "../core/guide";
 import {
   daysShort,
   spendingReport,
+  type Pace,
   type SpendingReport,
 } from "../core/insights";
 import { formatMoney } from "../core/money";
@@ -40,8 +41,8 @@ export function Dashboard({ data, today, onWallet }: Props) {
     () => spendingReport(expenses, today, length),
     [expenses, today, length],
   );
-  const average = useMemo(
-    () => spendingReport(fromDaily(expenses, data), today, 7).average,
+  const pace = useMemo(
+    () => spendingReport(fromDaily(expenses, data), today, 7),
     [expenses, data, today],
   );
   const arrived = sum(
@@ -68,7 +69,7 @@ export function Dashboard({ data, today, onWallet }: Props) {
             )}
           />
         )}
-        <Forecast budget={budget} average={average} />
+        <Forecast budget={budget} pace={pace} />
         {[
           { title: "Cash and e-wallets", names: [...WALLETS] as Wallet[] },
           { title: "Bank accounts", names: shown.map((a) => a.name) },
@@ -275,9 +276,9 @@ function Split({ budget, utang }: { budget: ActiveMoney; utang: number }) {
   );
 }
 
-/** Whether the money lasts at the pace of the past week. */
-function Forecast({ budget, average }: { budget: Budget; average: number }) {
-  const short = daysShort(budget, average);
+/** Whether the money lasts at the pace of the past week. Not there until a few days are logged. */
+function Forecast({ budget, pace }: { budget: Budget; pace: Pace }) {
+  const short = daysShort(budget, pace);
   if (budget.status !== "active" || short === null) return null;
   const plural = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
   return (
@@ -293,7 +294,11 @@ function Forecast({ budget, average }: { budget: Budget; average: number }) {
             : `Your money should last until ${formatDay(budget.until, "short")}.`}
         </p>
         <p className="text-sm text-soft">
-          Based on {formatMoney(average)} a day, your average this past week.
+          Based on {formatMoney(pace.average)} a day, your average{" "}
+          {pace.trackedDays < 7
+            ? `over the last ${pace.trackedDays} days`
+            : "this past week"}
+          .
         </p>
       </div>
     </div>

@@ -186,6 +186,8 @@ export interface Transfer extends TransferFields {
 export interface AppData {
   /** What Yuki calls the user. Missing until chosen. */
   nickname?: string;
+  /** Shown beside what the user says in the chat. Missing unless they added one. */
+  photo?: string;
   /** The user's own, in the order made. Missing until the first one. */
   categories?: CustomCategory[];
   /** Bank accounts, in the order added. Missing until the first one. Read them with accountsOf, which adds those that records use. */

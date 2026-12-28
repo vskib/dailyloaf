@@ -149,10 +149,20 @@ function lastReply(
 ): Reply {
   const budget = computeBudget(data, today);
   if (!canPlan(budget)) return statusReply(data, today);
-  const { average } = spendingReport(fromDaily(data.expenses, data), today, 7);
-  const short = daysShort(budget, average);
+  const recent = spendingReport(fromDaily(data.expenses, data), today, 7);
+  const { average, trackedDays } = recent;
+  const short = daysShort(budget, recent);
   if (short === null)
-    return { text: "You logged nothing this past week, so I can't tell yet." };
+    return {
+      text:
+        average > 0
+          ? "I need at least 3 days of spending to tell. Ask me again soon."
+          : "You logged nothing this past week, so I can't tell yet.",
+    };
+  const like =
+    trackedDays < 7
+      ? `like the last ${trackedDays} days`
+      : "like this past week";
   const pace = `t about ${formatMoney(average)} a day`;
   const { until } = budget;
   if (short > 0)
@@ -162,10 +172,10 @@ function lastReply(
   // Their day may be after the last one, which nothing is planned for, so there is no yes.
   if (dated)
     return {
-      text: `A${pace}, like this past week, your money lasts until ${shortDay(until)}, your last day.`,
+      text: `A${pace}, ${like}, your money lasts until ${shortDay(until)}, your last day.`,
     };
   return {
-    text: `${flipped ? "" : "Yes. "}A${pace}, like this past week, ${flipped ? "your money" : "it"} lasts until ${shortDay(until)}.`,
+    text: `${flipped ? "" : "Yes. "}A${pace}, ${like}, ${flipped ? "your money" : "it"} lasts until ${shortDay(until)}.`,
   };
 }
 

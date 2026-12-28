@@ -35,6 +35,8 @@ import {
   replaceAll,
   setBillDue,
   setNickname,
+  setPhoto,
+  setProfile,
   startUp,
   setPlan,
   takeBack,
@@ -58,6 +60,7 @@ const money = {
   note: "1st give",
   wallet: "GCash" as const,
 };
+const photo = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
 const other: Expense = { id: "new", ...fields, createdAt: 1 };
 
 beforeEach(async () => {
@@ -190,6 +193,29 @@ it("an import brings its nickname, or keeps the one here when it has none", asyn
   expect((await getSnapshot()).nickname).toBe("Kai");
   await replaceAll({ ...empty, nickname: "Yan" });
   expect((await getSnapshot()).nickname).toBe("Yan");
+});
+it("keeps the photo when the nickname changes, and lets it be removed", async () => {
+  await setProfile({ nickname: "Kai", photo });
+  await setNickname("Yan");
+  expect(await getSnapshot()).toEqual({ ...empty, nickname: "Yan", photo });
+  await setPhoto(undefined);
+  expect(await getSnapshot()).toEqual({ ...empty, nickname: "Yan" });
+});
+it("does not keep something that is not a photo", async () => {
+  await expect(setPhoto("https://example.com/me.jpg")).rejects.toThrow();
+  expect(await getSnapshot()).toEqual(empty);
+});
+it("saves a new user's photo with the first answers", async () => {
+  await startUp({ income: money, until: "2026-01-14", nickname: "Kai", photo });
+  expect(await getSnapshot()).toMatchObject({ nickname: "Kai", photo });
+});
+it("an import brings its photo, or keeps the one here when it has none", async () => {
+  await setPhoto(photo);
+  await replaceAll(empty);
+  expect((await getSnapshot()).photo).toBe(photo);
+  const other = `${photo.slice(0, -4)}AAAA`;
+  await replaceAll({ ...empty, photo: other });
+  expect((await getSnapshot()).photo).toBe(other);
 });
 it("replaces everything on import", async () => {
   await addExpense(fields);
@@ -567,7 +593,7 @@ it("erases every record", async () => {
   await addExpense(fields);
   await addCategory("Laundry", "laundry");
   await addAccount({ name: "BDO", kind: "spend" });
-  await setNickname("Kai");
+  await setProfile({ nickname: "Kai", photo });
   await eraseRecords();
   expect(await getSnapshot()).toEqual(empty);
 });
