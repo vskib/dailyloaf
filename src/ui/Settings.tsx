@@ -116,6 +116,8 @@ export function Settings({
         <Dialog.Content
           ref={screen}
           aria-describedby={undefined}
+          // Undo in a message is outside it, and must not close it.
+          onInteractOutside={(e) => e.preventDefault()}
           onEscapeKeyDown={(e) => {
             if (!page) return;
             e.preventDefault();

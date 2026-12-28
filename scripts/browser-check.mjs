@@ -1225,6 +1225,12 @@ const scenarios = {
     await add(page).waitFor();
     await page.getByRole("button", { name: "Undo" }).click();
     await change(page).waitFor();
+    await page.waitForTimeout(600); // longer than it takes to fade out
+    assert.equal(
+      await page.getByRole("dialog", { name: "Profile" }).count(),
+      1,
+      "Undo leaves Settings open",
+    );
     await page.getByRole("button", { name: "Remove photo" }).click();
     await add(page).waitFor();
     await closeSettings(page);
