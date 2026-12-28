@@ -1,19 +1,20 @@
-/* The opening animation: the wallet lands, two paws grab it and Yuki pops up. It ends as the logo, then idles until the app is
-   ready. vite.config.ts puts this in the page itself, so it plays before the app's code has loaded. See src/ui/opening.ts. */
+/* The opening animation: a cat sits down, its tail sweeps out into the L of LYS and a coin drops in beside it. It ends as the app's
+   icon, then idles until the app is ready. vite.config.ts puts this and scripts/icon.svg in the page itself, so it plays before the
+   app's code has loaded. See src/ui/opening.ts. Without any animation, everything here is the finished icon. */
 #opening {
   position: fixed;
   inset: 0;
   z-index: 1000;
   display: grid;
   place-items: center;
-  background: #23252c;
+  background: #f47a14; /* the icon's, also in index.html and vite.config.ts */
   pointer-events: auto;
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
   transition: opacity 0.35s ease-out;
 }
 #opening svg {
-  width: min(56vw, 56vh, 240px);
+  width: min(64vw, 56vh, 280px);
   overflow: visible;
   transition:
     transform 0.35s ease-in,
@@ -27,50 +28,34 @@
   opacity: 0;
   transform: scale(1.12);
 }
-#opening .wallet {
-  transform-origin: 256px 514px;
+#opening .cat {
+  transform-origin: 172px 440px;
   animation: opening-land 0.75s both;
 }
-#opening .paw-l {
-  transform-origin: 150px 306px;
-  animation: opening-grab 0.3s 0.65s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+#opening .reach {
+  animation: opening-draw 0.32s 0.65s ease-in both;
 }
-#opening .paw-r {
-  transform-origin: 232px 306px;
-  animation: opening-grab 0.3s 0.82s cubic-bezier(0.3, 1.5, 0.5, 1) both;
-}
-#opening .rise {
-  animation: opening-rise 0.7s 1s both;
-}
-#opening .ear-l {
-  transform-origin: 215px 400px;
+#opening .tip {
+  transform-origin: 398px 410px;
   animation:
-    opening-ear-l 0.45s 1.62s,
-    opening-ear-l-idle 5s 2.7s infinite;
+    opening-draw 0.3s 0.95s ease-out both,
+    opening-flick 3.4s 2.4s ease-in-out infinite;
 }
-#opening .ear-r {
-  transform-origin: 470px 250px;
+#opening .ear {
+  transform-origin: 224px 130px;
   animation:
-    opening-ear-r 0.45s 1.55s,
-    opening-ear-r-idle 6.4s 2.7s infinite;
+    opening-ear 0.45s 1.3s,
+    opening-ear-idle 5s 2.4s infinite;
 }
-/* opening.ts waits for opening-blink: a blink, then a moment to look at the finished logo. */
-#opening .blink {
-  transform-origin: 0 0;
-  animation:
-    opening-blink 0.5s 2s,
-    opening-blink-idle 2.6s 2.7s infinite;
-}
-#opening .gaze {
-  animation: opening-gaze 3.4s 2.7s ease-in-out infinite;
-}
-#opening .idle {
-  animation: opening-bob 2.6s 2.7s ease-in-out infinite;
+/* opening.ts waits for this one. Its last part is a moment to look at the finished logo. */
+#opening .coin {
+  transform-origin: 338px 362px;
+  animation: opening-coin 1.15s 1.15s both;
 }
 
 @keyframes opening-land {
   0% {
-    transform: translateY(-900px);
+    transform: translateY(-1500px);
     animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
   }
   52% {
@@ -87,33 +72,50 @@
     transform: none;
   }
 }
-@keyframes opening-grab {
-  from {
-    transform: scale(0.7, 0);
+/* Each part of the tail is one long. Hidden at first, because even an empty line has a round end. */
+@keyframes opening-draw {
+  0% {
+    opacity: 0;
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 1;
+  }
+  1% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 0;
   }
 }
-@keyframes opening-rise {
+@keyframes opening-coin {
   0% {
-    transform: translateY(310px);
-    animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+    transform: translateY(-1500px);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
   }
-  62% {
-    transform: translateY(-20px);
-    animation-timing-function: ease-in-out;
+  34% {
+    transform: none;
   }
+  39% {
+    transform: scale(1.12, 0.84);
+    animation-timing-function: ease-out;
+  }
+  53% {
+    transform: translateY(-46px);
+    animation-timing-function: ease-in;
+  }
+  67% {
+    transform: none;
+  }
+  71% {
+    transform: scale(1.05, 0.94);
+  }
+  76%,
   100% {
     transform: none;
   }
 }
-@keyframes opening-ear-l {
-  30% {
-    transform: rotate(-9deg);
-  }
-  65% {
-    transform: rotate(4deg);
-  }
-}
-@keyframes opening-ear-r {
+@keyframes opening-ear {
   30% {
     transform: rotate(8deg);
   }
@@ -121,21 +123,7 @@
     transform: rotate(-4deg);
   }
 }
-@keyframes opening-ear-l-idle {
-  0%,
-  24%,
-  31%,
-  100% {
-    transform: none;
-  }
-  26% {
-    transform: rotate(-9deg);
-  }
-  29% {
-    transform: rotate(4deg);
-  }
-}
-@keyframes opening-ear-r-idle {
+@keyframes opening-ear-idle {
   0%,
   42%,
   48%,
@@ -149,46 +137,18 @@
     transform: rotate(-4deg);
   }
 }
-@keyframes opening-blink {
+@keyframes opening-flick {
   0%,
-  50%,
+  20%,
+  60%,
   100% {
     transform: none;
   }
-  25% {
-    transform: scaleY(0.08);
+  32% {
+    transform: rotate(9deg);
   }
-}
-@keyframes opening-blink-idle {
-  0%,
-  54%,
-  62%,
-  100% {
-    transform: none;
-  }
-  58% {
-    transform: scaleY(0.08);
-  }
-}
-@keyframes opening-gaze {
-  0%,
-  12%,
-  88%,
-  100% {
-    transform: none;
-  }
-  22%,
   46% {
-    transform: translateX(-26px);
-  }
-  58%,
-  78% {
-    transform: translate(4px, 8px);
-  }
-}
-@keyframes opening-bob {
-  50% {
-    transform: translateY(8px);
+    transform: rotate(-3deg);
   }
 }
 

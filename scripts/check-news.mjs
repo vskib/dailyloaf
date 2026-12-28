@@ -11,6 +11,7 @@ const APP = [
   "index.html",
   "vite.config.ts",
   "package-lock.json",
+  "scripts/icon.svg",
   "scripts/logo.svg",
   "scripts/licenses.ts",
   ":!*.test.ts",

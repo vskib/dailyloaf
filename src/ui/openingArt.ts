@@ -11,8 +11,8 @@ interface Options {
 }
 
 /** Splits the logo (scripts/logo.svg) into parts that can move: the cat, the paws, the eyes, the ears and the wallet. The parts that
- *  have the coat's color get a name too, for openingCoats. vite.config.ts puts it in the page for the opening animation, and the update
- *  message uses it too. */
+ *  have the coat's color get a name too, for peekCoats. The update message
+ *  uses it. The opening animation has scripts/icon.svg instead. */
 export function openingArt(
   logo: string,
   { id = "opening", edge = 342, view = "0 0 524 524" }: Options = {},
@@ -21,7 +21,7 @@ export function openingArt(
   const swap = (from: string, to: string) => {
     if (art.split(from).length !== 2)
       throw new Error(
-        `The logo changed, so the opening animation cannot find: ${from}`,
+        `The logo changed, so the update message cannot find: ${from}`,
       );
     art = art.replace(from, () => to);
   };
@@ -72,9 +72,8 @@ export function openingArt(
   return art;
 }
 
-/** The logo is Yuki. This gives the opening animation and the update message the coat of the chosen cat instead. It is CSS because the
- *  opening plays before the app's code has loaded: public/theme.js puts the cat's id on the page, and this does the rest. */
-export const openingCoats = (): string =>
+/** The drawing is Yuki. This gives the update message the coat of the chosen cat instead. vite.config.ts puts it in the page. */
+export const peekCoats = (): string =>
   CATS.filter(({ id }) => id !== "yuki")
     .flatMap(({ id }) => {
       const coat = COATS[id];
@@ -88,9 +87,6 @@ export const openingCoats = (): string =>
         `.toes{stroke:${coat.toes}}`,
         ...(coat.white ? [".muzzle{display:inline}"] : []),
       ];
-      return [
-        `html[data-cat="${id}"] #opening`,
-        `.update-peek[data-cat="${id}"]`,
-      ].flatMap((place) => rules.map((rule) => `${place} ${rule}`));
+      return rules.map((rule) => `.update-peek[data-cat="${id}"] ${rule}`);
     })
     .join("\n");

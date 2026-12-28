@@ -112,7 +112,11 @@ async function serve() {
 }
 
 await mkdir(OUT, { recursive: true });
-const browser = await chromium.launch({ channel: "msedge" });
+// BROWSER_PATH is for a computer without Edge: the program file of another Chromium browser.
+const { BROWSER_PATH } = process.env;
+const browser = await chromium.launch(
+  BROWSER_PATH ? { executablePath: BROWSER_PATH } : { channel: "msedge" },
+);
 const problems = [];
 const pages = {}; // the last page each scenario opened, to show what a failed one looked like
 
@@ -1102,7 +1106,7 @@ const scenarios = {
     await server.stop();
   },
 
-  /** Yuki pops up from the wallet while the app opens, and never keeps anyone waiting behind it. */
+  /** The logo puts itself together while the app opens, and never keeps anyone waiting behind it. */
   async opening() {
     const server = await serve();
     const { page, context } = await open(server, "opening", {
@@ -1154,11 +1158,11 @@ const scenarios = {
 
     await reopen(page);
     const time = await page.evaluate(() => window.playedFor);
-    assert.ok(time >= 2480, `it is seen to the end, but left at ${time}ms`);
+    assert.ok(time >= 2280, `it is seen to the end, but left at ${time}ms`);
     assert.deepEqual(await bars(), ["#f7f7f7", "#f7f7f7"]);
     await page.getByLabel("What should I call you?").waitFor();
 
-    // A slow start: Yuki waits as long as the app needs.
+    // A slow start: the logo stays as long as the app needs.
     let release;
     const held = new Promise((r) => (release = r));
     await page.route(
@@ -1171,7 +1175,7 @@ const scenarios = {
     assert.equal(await page.locator("#opening:not(.out)").count(), 1);
     assert.deepEqual(
       await bars(),
-      ["#23252c", "#23252c"],
+      ["#f47a14", "#f47a14"],
       "the phone's status bar matches the animation",
     );
     await page.screenshot({ path: `${OUT}/50-opening.png` });
@@ -1252,32 +1256,20 @@ const scenarios = {
       0,
       "nothing moves",
     );
+    assert.deepEqual(
+      await calm.page.locator("#opening svg > g").evaluateAll((parts) =>
+        parts.map((part) => {
+          const { width, height } = part.getBoundingClientRect();
+          return width > 20 && height > 20 && getComputedStyle(part).opacity;
+        }),
+      ),
+      ["1", "1", "1"],
+      "the tail, the cat and the coin are all there",
+    );
+    await shot(calm.page, "opening-still");
     start();
     await openingOver(calm.page);
     await calm.context.close();
-
-    // The chosen cat, before any of the app's code is there. Anything unknown is Yuki.
-    for (const [cat, look] of Object.entries({
-      luna: ["#46444f", "#5fcf6a", "#46444f", "none"],
-      sumi: ["#46444f", "#c98a4b", "#ffffff", "inline"],
-      x: ["#c9ced6", "#3aa6ff", "#c9ced6", "none"],
-    })) {
-      const theirs = await open(server, "opening", {
-        watchOpening: true,
-        reducedMotion: "reduce",
-        serviceWorkers: "block",
-        init: `localStorage.setItem("yuki-cat", "${cat}")`,
-      });
-      await theirs.page.route(
-        "**/assets/*.js",
-        late(() => new Promise(() => {})),
-      );
-      await theirs.page.reload({ waitUntil: "commit" });
-      await theirs.page.locator("#opening svg").waitFor();
-      assert.deepEqual(await coatOf(theirs.page, "#opening"), look, cat);
-      await shot(theirs.page, `opening-${cat}`);
-      await theirs.context.close();
-    }
 
     // When the records cannot be read, the message must not stay hidden behind it.
     const broken = await open(server, "opening-broken", {

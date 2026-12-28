@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CATS } from "../core/cats";
 import { COATS } from "./coats";
-import { openingArt, openingCoats } from "./openingArt";
+import { openingArt, peekCoats } from "./openingArt";
 
 const logo = readFileSync("scripts/logo.svg", "utf8");
 const shapes = (svg: string): string[] =>
@@ -28,22 +28,18 @@ describe("openingArt", () => {
       expect(count(part), part).toBe(times);
   });
 
-  it("has the coat of every cat that is not in the logo, for the opening and the update message", () => {
-    const css = openingCoats();
+  it("has the coat of every cat that is not in the drawing, for the update message only", () => {
+    const css = peekCoats();
     expect(css).not.toMatch(/undefined|\[object/);
     expect(css).not.toContain("yuki");
-    for (const { id } of CATS.filter((c) => c.id !== "yuki"))
-      for (const place of [
-        `html[data-cat="${id}"] #opening`,
-        `.update-peek[data-cat="${id}"]`,
-      ]) {
-        expect(css).toContain(`${place} .fur{fill:${COATS[id].fur}}`);
-        expect(css).toContain(`${place} .eye{fill:${COATS[id].eye}}`);
-      }
-    expect(css).toContain('html[data-cat="sumi"] #opening .muzzle{display:');
-    expect(css).not.toContain(
-      'html[data-cat="luna"] #opening .muzzle{display:',
-    );
+    expect(css).not.toContain("#opening");
+    for (const { id } of CATS.filter((c) => c.id !== "yuki")) {
+      const place = `.update-peek[data-cat="${id}"]`;
+      expect(css).toContain(`${place} .fur{fill:${COATS[id].fur}}`);
+      expect(css).toContain(`${place} .eye{fill:${COATS[id].eye}}`);
+    }
+    expect(css).toContain('[data-cat="sumi"] .muzzle{display:');
+    expect(css).not.toContain('[data-cat="luna"] .muzzle{display:');
   });
 
   it("closes every group it opens", () => {

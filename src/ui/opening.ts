@@ -1,5 +1,5 @@
 /** Ends the opening animation, which is already playing in the page when this runs (see vite.config.ts and src/opening.css).
- *  It leaves once Yuki has popped up and there is a screen to show behind it. A tap leaves out the rest of the animation. */
+ *  It leaves once the logo is complete and there is a screen to show behind it. A tap leaves out the rest of the animation. */
 const STILL_MS = 500; // with reduced motion, how long the logo shows
 const LONGEST_MS = 3500; // in case the browser never says that the animation ended
 const FADE_MS = 400;
@@ -22,7 +22,7 @@ async function play(splash: HTMLElement) {
     splash.addEventListener(type, (event) => event.stopPropagation());
   const moving = splash.getAnimations({ subtree: true });
   const last = moving.find(
-    (a) => (a as CSSAnimation).animationName === "opening-blink",
+    (a) => (a as CSSAnimation).animationName === "opening-coin",
   );
   // On a slow start it has already ended, and only the idling is left.
   const seen = last

@@ -5,7 +5,7 @@ import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { licenses } from "./scripts/licenses";
 import { NEWS } from "./src/core/news";
-import { openingArt, openingCoats } from "./src/ui/openingArt";
+import { peekCoats } from "./src/ui/openingArt";
 
 /** The built app may only load its own files and cannot contact any other site. */
 const contentSecurityPolicy = (): Plugin => ({
@@ -31,13 +31,13 @@ const opening = (): Plugin => ({
     {
       tag: "style",
       injectTo: "head",
-      children: readFileSync("src/opening.css", "utf8") + openingCoats(),
+      children: readFileSync("src/opening.css", "utf8") + peekCoats(),
     },
     {
       tag: "div",
       injectTo: "body-prepend",
       attrs: { id: "opening", "aria-hidden": "true" },
-      children: openingArt(readFileSync("scripts/logo.svg", "utf8")),
+      children: readFileSync("scripts/icon.svg", "utf8").trim(),
     },
   ],
 });
@@ -83,16 +83,10 @@ export default defineConfig({
         orientation: "portrait",
         // The page's own color, because Android also paints the bar with its buttons in it, below the app.
         theme_color: "#f7f7f7",
-        background_color: "#23252c", // the opening animation's, which comes next
+        background_color: "#f47a14", // the opening animation's, which comes next
         icons: [
           { src: "icon-192.png", sizes: "192x192", type: "image/png" },
           { src: "icon-512.png", sizes: "512x512", type: "image/png" },
-          {
-            src: "icon-maskable-512.png",
-            sizes: "512x512",
-            type: "image/png",
-            purpose: "maskable",
-          },
         ],
       },
     }),
