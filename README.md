@@ -16,7 +16,7 @@ npm run icons          # redraw the app icons (drawn in scripts/icon.svg)
 
 ## Publish on GitHub Pages
 
-Every push to `main` runs the tests and the browser checks, then publishes the app at https://vskib.github.io/yuki/.
+Every push to `main` runs the tests and the browser checks, then publishes the app at https://vskib.github.io/dailyloaf/.
 If anything fails, the published app stays as it was. When it is a browser check, the run's page has the screenshots.
 This needs one setting, once: Settings, then Pages, then set Source to "GitHub Actions".
 If a run failed before that was set, re-run it from the Actions tab.
