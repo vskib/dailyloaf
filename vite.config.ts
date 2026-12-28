@@ -73,8 +73,8 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
       },
       manifest: {
-        name: "LYS",
-        short_name: "LYS",
+        name: "Loaf",
+        short_name: "Loaf",
         description: "Know each day how much you can still spend.",
         lang: "en",
         start_url: ".",

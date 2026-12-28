@@ -1,6 +1,6 @@
 import type { AppData } from "../core/types";
 
-/** Whether LYS should ask to be put on the Home Screen. An iPhone keeps the records of Safari and of the installed app apart, so it is
+/** Whether Loaf should ask to be put on the Home Screen. An iPhone keeps the records of Safari and of the installed app apart, so it is
  *  best done before there are any. */
 const KEY = "yuki-install-seen";
 

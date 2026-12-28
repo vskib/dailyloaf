@@ -16,7 +16,7 @@ describe("isBrowserOnIphone", () => {
     ).toBe(true);
   });
 
-  it("is false once LYS is opened from the Home Screen", () => {
+  it("is false once Loaf is opened from the Home Screen", () => {
     expect(isBrowserOnIphone(SAFARI, true)).toBe(false);
   });
 

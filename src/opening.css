@@ -1,4 +1,4 @@
-/* The opening animation: a cat sits down, its tail sweeps out into the L of LYS and a coin drops in beside it. It ends as the app's
+/* The opening animation: a cat sits down, its tail sweeps out into the L of Loaf and a coin drops in beside it. It ends as the app's
    icon, then idles until the app is ready. vite.config.ts puts this and scripts/icon.svg in the page itself, so it plays before the
    app's code has loaded. See src/ui/opening.ts. Without any animation, everything here is the finished icon. */
 #opening {

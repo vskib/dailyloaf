@@ -1,5 +1,7 @@
 # LYS for iPhone, with a new logo
 
+> Renamed while building: the user picked "Loaf" as the new name, which keeps the L. LYS below means Loaf.
+
 **Why:** LYS should feel like a real iPhone app without being one. It stays a web app, added to the Home Screen from Safari.
 
 **Not doing:** no App Store app, no blocking of other devices, no redesign of the screens.

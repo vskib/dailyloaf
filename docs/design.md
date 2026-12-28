@@ -1,4 +1,4 @@
-# LYS: design
+# Loaf: design
 
 **Why:** know each day how much can still be spent so the money lasts.
 **For:** one student, on one phone. No backend, login, sync or analytics.
@@ -37,7 +37,7 @@
 - Insights compare with the earlier stretch only when all of it was tracked.
 - Version 2 plans and backups keep their bills and savings; the old schedule is dropped.
 - Backups are rebuilt field by field, so unknown fields are dropped.
-- LYS is designed for iPhones and stays a web app. Other devices are not blocked, only not designed for. In an iPhone's browser it first
+- Loaf is designed for iPhones and stays a web app. Other devices are not blocked, only not designed for. In an iPhone's browser it first
   shows how to add it to the Home Screen (`InstallGuide.tsx`), before the nickname, because Safari and the installed app keep separate
   records. Someone who already has records there is asked to export a backup first.
 - App updates ask before reloading. The app looks for one each time it is returned to, and every hour while open, because one on the
@@ -134,7 +134,7 @@
 - The mascot is Yuki, Luna or Sumi, chosen in Settings. The chosen cat and its name are used everywhere, also on the lock and nickname
   screens. The choice is kept in localStorage (`src/ui/cat.ts`), so it is not in backups. All three say the same things and wear the same
   outfits. In the chat only the chosen cat's name means the cat; the other two could be people. What this document says about Yuki goes
-  for the chosen cat, except the app's name and saved passkey, which are always LYS (Luna, Yuki, Sumi), and its icon, which shows all three.
+  for the chosen cat, except the app's name and saved passkey, which are always Loaf, and its icon.
 - Yuki asks for a nickname before anything else until there is one, so people who used the app before are asked once too.
   It comes before the tour because the tour can be skipped. It is only a name to be greeted by: no login, and nothing leaves
   the phone. It is stored apart from the plan, is part of backups, and is kept when an imported backup has none.
@@ -174,7 +174,7 @@ Open eyes follow a finger, and a tap is a pet.
 The parts are drawn as separate groups in `catArt.ts` and animated in `index.css`. Each mood is one short scene on one clock: wind up,
 act, settle, rest. What a paw holds uses the same keyframes and elbow as the arm, so it cannot come loose.
 The artwork is SVG in `src/ui/catArt.ts`, the clothes in `everydayOutfits.ts` and `rareOutfits.ts` and the badges in `badgeArt.ts`. An outfit works in every mood and position. What it needs to fit a cat that is not sitting is in `poseWear.ts`.
-The app icon is a sitting cat whose tail makes the L of LYS, beside a coin, on orange. It is drawn in `scripts/icon.svg`, and `npm run icons` redraws every size of it.
+The app icon is a sitting cat whose tail makes the L of Loaf, beside a coin, on orange. It is drawn in `scripts/icon.svg`, and `npm run icons` redraws every size of it.
 The update message has Yuki alone peeking over the wallet, drawn in `scripts/logo.svg`, in the coat of the chosen cat (`peekCoats` in `openingArt.ts`).
 While the app opens, the icon puts itself together on the same orange: the cat sits down, its tail sweeps out and the coin drops in. It takes about 2.3 seconds, plays only when
 the app is opened afresh, and a tap skips it. It is part of the page, so it shows before the app's code has loaded, and the cat idles until there is a

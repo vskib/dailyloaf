@@ -1,4 +1,4 @@
-// Makes the app icons from scripts/icon.svg: a cat whose tail makes the L of LYS, beside a coin. Run with: npm run icons
+// Makes the app icons from scripts/icon.svg: a cat whose tail makes the L of Loaf, beside a coin. Run with: npm run icons
 // The opening animation uses it too, by the names of its groups. The update message has scripts/logo.svg, a cat behind a wallet.
 import { readFile, writeFile } from "node:fs/promises";
 import sharp from "sharp";

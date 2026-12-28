@@ -15,7 +15,7 @@ function Step({ icon: Icon, children }: { icon: Icon; children: ReactNode }) {
   );
 }
 
-/** How to add LYS to the Home Screen, and how to take the records along when there are any. */
+/** How to add Loaf to the Home Screen, and how to take the records along when there are any. */
 export function InstallSteps({ hasRecords }: { hasRecords: boolean }) {
   const toast = useToast();
   const backUp = async () => {
@@ -63,9 +63,9 @@ export function InstallSteps({ hasRecords }: { hasRecords: boolean }) {
       </Card>
       {hasRecords && (
         <p className="px-1 text-sm text-soft">
-          Then open LYS from your Home Screen and enter a nickname. In Settings,
-          tap Backup, then Import. Check that your records are there before you
-          clear anything here.
+          Then open Loaf from your Home Screen and enter a nickname. In
+          Settings, tap Backup, then Import. Check that your records are there
+          before you clear anything here.
         </p>
       )}
     </div>
@@ -76,7 +76,7 @@ const LogoIcon: Icon = () => (
   <img src="./apple-touch-icon.png" alt="" className="size-10 rounded-[10px]" />
 );
 
-/** Shown once, before anything else, to someone who has LYS open in an iPhone's browser. */
+/** Shown once, before anything else, to someone who has Loaf open in an iPhone's browser. */
 export function InstallScreen({
   hasRecords,
   onDone,
@@ -92,7 +92,7 @@ export function InstallScreen({
         className="mx-auto size-20 rounded-[18px] shadow-soft"
       />
       <h1 className="mt-4 text-center text-2xl leading-tight font-bold">
-        Put LYS on your Home Screen
+        Put Loaf on your Home Screen
       </h1>
       <p className="mt-1.5 mb-5 text-center text-soft">
         It opens full screen and works offline.

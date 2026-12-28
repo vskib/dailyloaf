@@ -194,7 +194,7 @@ export function LockSection() {
                     </span>
                     <p className="mt-6 max-w-72 text-soft">
                       Use {biometricsName} to open the app. Your PIN stays as a
-                      backup. Your phone will ask to save a passkey named "LYS
+                      backup. Your phone will ask to save a passkey named "Loaf
                       app lock".
                     </p>
                     <button

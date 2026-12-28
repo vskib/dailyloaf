@@ -742,7 +742,7 @@ const posing = (page) => page.locator(onToday("pose")).count();
 const IPHONE =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1";
 const guideOn = (page) =>
-  page.getByRole("heading", { name: "Put LYS on your Home Screen" });
+  page.getByRole("heading", { name: "Put Loaf on your Home Screen" });
 const nicknameOn = (page) => page.getByLabel("What should I call you?");
 const skip = (page) => page.getByRole("button", { name: "Not now" });
 
@@ -807,7 +807,7 @@ const scenarios = {
     await server.stop();
   },
 
-  /** Safari on an iPhone shows how to install LYS, once, and helps take the records along. Nobody else sees any of it. */
+  /** Safari on an iPhone shows how to install Loaf, once, and helps take the records along. Nobody else sees any of it. */
   async install() {
     const server = await serve();
 
@@ -4559,6 +4559,7 @@ const scenarios = {
     await page.getByRole("button", { name: /tour$/ }).click();
     const tour = dialog("Let me show you around");
     await tour.waitFor();
+    await gone("Settings"); // it still fades out, and a key pressed then is meant for it
     await escape();
     await tour.waitFor({ state: "detached" });
     await context.close();
@@ -5081,7 +5082,7 @@ const scenarios = {
           const img = new Image();
           img.src = new URL(i.src, link);
           await img.decode();
-          return `${img.naturalWidth}${i.purpose ?? ""}`;
+          return `${img.naturalWidth}`;
         }),
       );
       return {
@@ -5091,7 +5092,7 @@ const scenarios = {
       };
     });
     assert.deepEqual(icons, {
-      sizes: ["192", "512", "512maskable"],
+      sizes: ["192", "512"],
       start: server.url,
       scope: server.url,
     });

@@ -1,4 +1,4 @@
-# LYS
+# Loaf
 
 Shows how much you can still spend each day so your money lasts, even when it arrives in uneven amounts on unknown days.
 Works offline. Your records stay on your phone.
@@ -23,7 +23,7 @@ If a run failed before that was set, re-run it from the Actions tab.
 
 ## Install on your iPhone
 
-LYS is made for iPhones. It is a web app, so it is not in the App Store. Other devices can open it too, but it is not tested on them.
+Loaf is made for iPhones. It is a web app, so it is not in the App Store. Other devices can open it too, but it is not tested on them.
 
 1. Open the link in Safari and tap Share. If you don't see it, tap the three dots first.
 2. Tap "Add to Home Screen", then "Add". If you see "Open as Web App", keep it on.
@@ -38,5 +38,5 @@ The installed app and Safari keep separate records, so install first.
 Clearing browser data or removing the app erases everything. Export a backup from Settings often
 and keep the file somewhere other than the phone. Backup files are not encrypted.
 
-An iPhone may keep the old icon after an update. To get the new one, export a backup, add LYS to the Home Screen again, import the
+An iPhone may keep the old icon after an update. To get the new one, export a backup, add Loaf to the Home Screen again, import the
 backup there and check your records. Only then remove the old one, because removing it erases what is in it.
