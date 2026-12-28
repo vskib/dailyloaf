@@ -10,6 +10,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: News[] = [
   {
+    id: "2026-12-28-whole-cat",
+    lines: [
+      "You can see all of your cat again, shoes and all",
+      "No more red below the end of the page",
+    ],
+  },
+  {
     id: "2026-12-28-iphone-logo",
     lines: [
       "The app is now called Loaf, with a new logo",

@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   computeBudget,
   isCounted,
@@ -106,17 +106,22 @@ export function Today({
   useEffect(() => {
     if (active) noteDay({ day: today, left, spent: active.spentToday });
   }, [active, today, left]);
+  const [topSeen, setTopSeen] = useState(true);
   useEffect(() => {
-    if (!shown) return;
+    // An iPhone also paints this color past the end of the page, so not once the top is out of sight.
+    if (!shown || !topSeen) return;
     colorTop(worried ? "over" : "hero");
     return () => colorTop(null);
-  }, [shown, worried]);
+  }, [shown, topSeen, worried]);
 
   // The chat moves to the top of the screen once the bubble is out of sight.
   const bubble = useRef<HTMLElement>(null);
   useEffect(() => {
     const watch = new IntersectionObserver(
-      ([seen]) => onBubble(seen!.isIntersecting),
+      ([seen]) => {
+        setTopSeen(seen!.isIntersecting);
+        onBubble(seen!.isIntersecting);
+      },
       { rootMargin: "-70px 0px 0px" }, // where the chat button would cover it
     );
     watch.observe(bubble.current!);
@@ -182,11 +187,11 @@ export function Today({
               </button>
             )}
           </motion.div>
-          {/* The cat walks into its place, so the bubble never moves. It sits behind the edge of the page, and does everything else on it. */}
+          {/* The cat walks into its place, so the bubble never moves. It is on the edge of the page, so all of it shows. */}
           <motion.div
             // A new one at the end, so a walk that is cut short does not slide on.
             key={walking ? "walking" : "here"}
-            className={`relative w-36 shrink-0 ${pose ? "top-1.5" : "top-11"}`}
+            className="relative top-1.5 w-36 shrink-0"
             initial={false}
             animate={{ x: away ? WALK.from : 0 }}
             transition={

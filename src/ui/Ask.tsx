@@ -6,7 +6,7 @@ export const primary =
   "h-14 w-full shrink-0 rounded-full bg-fill font-display text-lg font-bold text-on-fill";
 export const quiet = "h-11 w-full rounded-full font-semibold text-soft";
 
-/** The question on the color of the app, with the cat looking over the edge of the page. */
+/** The question on the color of the app, with the cat sitting on the edge of the page. */
 export function Ask({
   question,
   note,
@@ -44,7 +44,7 @@ export function Ask({
         </div>
         <Mascot
           mood="happy"
-          className="-mb-11 w-32 [@media(max-height:640px)]:w-28 shrink-0 [&_svg]:block [&_svg]:overflow-visible"
+          className="-mb-1.5 w-32 [@media(max-height:640px)]:w-20 shrink-0 [&_svg]:block [&_svg]:overflow-visible"
         />
       </header>
       <div className="relative -mt-[30px] flex flex-1 flex-col rounded-t-[34px] bg-page px-5 pt-5 pb-[calc(env(safe-area-inset-bottom)+16px)]">

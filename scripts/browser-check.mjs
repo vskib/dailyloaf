@@ -3636,6 +3636,29 @@ const scenarios = {
       await load(page, plan, [expense("a", "2026-01-05", 150000)]);
       await page.getByText("Over the money you got by").waitFor();
       await readable("over the budget");
+      // An iPhone paints the space past the end of a page in the status bar's color, so the red goes along with the top.
+      const bar = () =>
+        page.evaluate(
+          () => document.querySelector('meta[name="theme-color"]').content,
+        );
+      assert.equal(await bar(), "#bf2237");
+      assert.equal(
+        await page.evaluate(
+          () => getComputedStyle(document.documentElement).overscrollBehaviorY,
+        ),
+        "none",
+        "the page does not spring past its end",
+      );
+      await page.setViewportSize({ width: 390, height: 480 });
+      await page.evaluate(() =>
+        window.scrollTo(0, document.documentElement.scrollHeight),
+      );
+      await page.waitForTimeout(300);
+      assert.equal(await bar(), scheme === "dark" ? "#0d0d0d" : "#f7f7f7");
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(300);
+      assert.equal(await bar(), "#bf2237", "and comes back with it");
       await shot(page, `71-over-${scheme}`);
       await context.close();
     };
@@ -5153,6 +5176,16 @@ const scenarios = {
       await page.waitForTimeout(280);
     }
     await page.screenshot({ path: `${OUT}/16-small-cat.png` });
+    const hidden = await page.evaluate(() => {
+      const cat = document.querySelector(
+        '[aria-label="Budget status"] .yk-body',
+      );
+      const sheet = document.querySelector("header + div");
+      return (
+        cat.getBoundingClientRect().bottom - sheet.getBoundingClientRect().top
+      );
+    });
+    assert.ok(hidden < 4, `the page covers ${hidden}px of the cat`);
     console.log(
       `      smallest gap around the cat: ${Math.min(...gaps).toFixed(1)}px`,
     );

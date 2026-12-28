@@ -109,7 +109,7 @@
 - On Today the cat's speech bubble opens the chat. Once the bubble is out of sight, and on every other tab, the cat's face in the top right
   corner does. Neither is there before any money is added.
 - The top of Today is almost black up to the phone's status bar (`colorTop` in `theme.ts`), and red when overspent. On it are the greeting, the streak,
-  Settings, what is safe to spend in the largest type, the bubble and the cat. The page lies over the lower edge, and the sitting cat sits behind that edge.
+  Settings, what is safe to spend in the largest type, the bubble and the cat. The page lies over the lower edge, and the cat is on that edge, with all of it in sight.
 - Under it the days that are left are slices of a loaf (`src/core/slices.ts`), at most seven, with the rest in words. Today's slice is
   eaten from the top as it is spent. Then come today's expenses, "Add again", "Coming up" and the week, as plain lists without cards.
   Adding and moving money, bills, utang and goals are on the Money tab, and the ring of where the money went is on Insights.
