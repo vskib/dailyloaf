@@ -62,6 +62,8 @@
   backups (still version 4), and is kept when an imported backup has none.
 - Yuki picks a category in this order: a message that is exactly the name of one of your own, what the same words were logged as before,
   the name of one of your own inside the message, then the built-in words.
+- The privacy policy and the user agreement (`src/core/legal.ts`) are in Settings, and the first question links to both. They must stay
+  true: a change to what is stored, sent or shared needs a change there, with a new date.
 - Settings ends with Credits: what the app is made with, whose the GCash, Maya, GoTyme and MariBank logos are, that it has no connection to those companies, and the license text of
   every package inside it. `scripts/licenses.ts` collects the texts while building, and the build stops if one is missing.
 - Deleting an expense, money, a move, a bill or money being waited for happens at once, and the message offers Undo for 6 seconds. Each

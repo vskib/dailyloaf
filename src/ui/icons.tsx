@@ -46,6 +46,7 @@ import {
   Plane,
   Plus,
   ReceiptText,
+  ScrollText,
   Scale,
   ScanFace,
   Scissors,
@@ -147,6 +148,7 @@ export const HistoryIcon = icon(History);
 export const HomeIcon = icon(House);
 export const ImportIcon = icon(Upload);
 export const InfoIcon = icon(Info);
+export const AgreementIcon = icon(ScrollText);
 /** The iPhone's own Share symbol. */
 export const IphoneShareIcon = icon(Share);
 export const KeyIcon = icon(KeyRound);

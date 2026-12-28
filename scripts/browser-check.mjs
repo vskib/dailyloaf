@@ -786,6 +786,16 @@ const scenarios = {
     await next.click();
     await page.getByText("Enter an amount.").waitFor();
     await type(page, "700");
+    for (const title of ["User agreement", "Privacy policy"]) {
+      await page.getByRole("button", { name: title }).click();
+      await page.getByRole("dialog", { name: title }).waitFor();
+      await closeSettings(page);
+    }
+    assert.equal(
+      await page.getByLabel("Amount in pesos").inputValue(),
+      "700",
+      "reading the agreement keeps the answer",
+    );
     await next.click();
     const lasts = page.getByRole("heading", {
       name: "How long should it last?",
@@ -874,6 +884,10 @@ const scenarios = {
       await shot(page, `51-install-${width}`);
       await skip(page).click();
       await startOn(page).waitFor();
+      const last = await page
+        .getByRole("button", { name: "I don't have any yet" })
+        .evaluate((e) => e.getBoundingClientRect().bottom);
+      assert.ok(last <= height, `the first question fits ${width} x ${height}`);
       await reopen(page);
       await startOn(page).waitFor();
       assert.equal(await guideOn(page).count(), 0, "it shows once");
@@ -1125,6 +1139,27 @@ const scenarios = {
       await closeSettings(page);
     }
     await settings(page);
+    for (const [title, words] of [
+      ["Privacy policy", "Voice typing is different."],
+      ["User agreement", "Loaf is not a bank, an e-wallet or a lender."],
+    ]) {
+      await openRow(page, title);
+      const text = page.getByRole("dialog", { name: title });
+      await text.getByText(words).waitFor();
+      assert.equal(
+        await text
+          .getByRole("link", { name: "Loaf's Developer" })
+          .getAttribute("href"),
+        "mailto:imdevkib@yahoo.com",
+      );
+      assert.ok(
+        await text.evaluate((e) => e.scrollWidth <= e.clientWidth),
+        `${title} scrolls sideways at 320px`,
+      );
+      await shot(page, `82-${title.toLowerCase().replace(" ", "-")}`);
+      await text.getByRole("button", { name: "Close" }).click();
+      await text.waitFor({ state: "detached" });
+    }
     await page.getByRole("button", { name: "Credits" }).click();
     const credits = page.getByRole("dialog", { name: "Credits" });
     await credits.getByText("not made by, approved by").waitFor();
@@ -4663,9 +4698,11 @@ const scenarios = {
     await settings(page, "Backup");
     await escape();
     await dialog("Settings").waitFor();
-    await openRow(page, "Credits");
-    await escape();
-    await gone("Credits");
+    for (const row of ["Privacy policy", "User agreement", "Credits"]) {
+      await openRow(page, row);
+      await escape();
+      await gone(row);
+    }
     assert.equal(await dialog("Settings").count(), 1, "Settings stays");
     await escape();
     await gone("Settings");

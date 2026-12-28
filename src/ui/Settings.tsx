@@ -25,6 +25,7 @@ import {
 } from "./icons";
 import { canInstall, hasRecords } from "./install";
 import { InstallSteps } from "./InstallGuide";
+import { LegalRows } from "./Legal";
 import { lockIsOn } from "./lock";
 import { LockSection } from "./LockSection";
 import { MascotSection } from "./MascotSection";
@@ -189,6 +190,7 @@ export function Settings({
                     title={`${name}'s tour`}
                     onClick={onTour}
                   />
+                  <LegalRows />
                   <Credits />
                 </SettingsGroup>
               </>

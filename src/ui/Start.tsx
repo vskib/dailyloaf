@@ -14,6 +14,7 @@ import {
 import { startUp } from "../db";
 import { AmountInput, Keypad } from "./AmountPad";
 import { Ask, primary, quiet } from "./Ask";
+import { LegalLine } from "./Legal";
 import { NicknameScreen } from "./Nickname";
 import { Slices } from "./Slices";
 import { UntilPicker } from "./UntilPicker";
@@ -129,7 +130,8 @@ export function Start({
     >
       <form
         noValidate
-        className="flex flex-1 flex-col"
+        // Closer together on a short iPhone, so that both ways on show without scrolling.
+        className="flex flex-1 flex-col [@media(max-height:700px)]:-mt-3 [@media(max-height:700px)]:[&_[role=group]_button]:h-11"
         onSubmit={(event) => {
           event.preventDefault();
           const result = validateIncome(
@@ -159,7 +161,8 @@ export function Start({
             setError(undefined);
           }}
         />
-        <div className="mt-auto pt-4">
+        <div className="mt-auto pt-4 [@media(max-height:700px)]:pt-1">
+          <LegalLine />
           <motion.button
             type="submit"
             whileTap={{ scale: 0.96 }}
