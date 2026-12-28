@@ -1276,7 +1276,34 @@ const scenarios = {
     await page
       .getByRole("button", { name: "Change PIN" })
       .scrollIntoViewIfNeeded();
+    await page.getByText("It doesn't encrypt your records.").waitFor();
     await shot(page, "37-lock-on");
+    await closeSettings(page);
+
+    // Whoever adds a face or a finger must know the PIN. The browser pretends to be a phone that can check them.
+    const phone = await context.newCDPSession(page);
+    await phone.send("WebAuthn.enable");
+    await phone.send("WebAuthn.addVirtualAuthenticator", {
+      options: {
+        protocol: "ctap2",
+        transport: "internal",
+        hasUserVerification: true,
+        isUserVerified: true,
+      },
+    });
+    await settings(page, "App lock");
+    await page.getByRole("button", { name: /^Use / }).click();
+    await pin("Enter your PIN first", "999999");
+    await page.getByText("Wrong PIN. Try again.").waitFor();
+    assert.equal((await lock()).credentialId, undefined, "not without the PIN");
+    await pin("Enter your PIN first", "222222");
+    await page.getByRole("dialog", { name: "Unlock faster?" }).waitFor();
+    assert.equal((await lock()).credentialId, undefined, "not before a yes");
+    await page.getByRole("button", { name: "Set it up" }).click();
+    await page.getByRole("button", { name: /^Stop using / }).waitFor();
+    assert.ok((await lock()).credentialId, "the phone unlock is set up");
+    await page.getByRole("button", { name: /^Stop using / }).click();
+    await page.getByRole("button", { name: /^Use / }).waitFor();
 
     await reopen(page);
     const unlock = async (digits) => {

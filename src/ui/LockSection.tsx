@@ -19,15 +19,19 @@ import { PopIcon } from "./PopIcon";
 import { Card } from "./Section";
 import { useToast } from "./Toast";
 
-type Stage = "current" | "new" | "repeat" | "biometrics" | "off";
+type Stage = "current" | "new" | "repeat" | "allow" | "biometrics" | "off";
 
 const TITLES: Record<Stage, string> = {
   current: "Enter your current PIN",
   new: "Choose a 6-digit PIN",
   repeat: "Enter it again",
+  allow: "Enter your PIN first",
   biometrics: "Unlock faster?",
   off: "Enter your PIN to turn off the lock",
 };
+
+const NOT_ENCRYPTED =
+  "The lock hides your screens. It doesn't encrypt your records.";
 
 export function LockSection() {
   const [on, setOn] = useState(lockIsOn);
@@ -84,6 +88,8 @@ export function LockSection() {
       );
     }
     if (stage === "current") return show("new");
+    // The phone only makes a passkey right after a tap, so the next page has a button for it.
+    if (stage === "allow") return show("biometrics");
     turnOffLock();
     setOn(false);
     setScan(false);
@@ -116,10 +122,11 @@ export function LockSection() {
           <p className="text-sm text-soft">
             On. The app locks when you open it and after 2 minutes away.
           </p>
+          <p className="mt-2 text-sm text-soft">{NOT_ENCRYPTED}</p>
           {canScan && !scan && (
             <button
               type="button"
-              onClick={() => void allowScan()}
+              onClick={() => show("allow")}
               className={button}
             >
               <PopIcon icon={ScanIcon} size={20} /> Use {biometricsName}
@@ -159,6 +166,7 @@ export function LockSection() {
             Ask for a PIN{canScan && `, ${biometricsName}`} before showing your
             money. A forgotten PIN can't be reset, so make a backup first.
           </p>
+          <p className="mt-2 text-sm text-soft">{NOT_ENCRYPTED}</p>
           <button type="button" onClick={() => show("new")} className={button}>
             <PopIcon icon={LockIcon} size={20} /> Turn on
           </button>

@@ -10,6 +10,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: News[] = [
   {
+    id: "2026-12-29-lock-asks-first",
+    lines: [
+      "Adding a face or fingerprint now asks your PIN",
+      "App lock now says what it does not protect",
+    ],
+  },
+  {
     id: "2026-12-29-safer-records",
     lines: [
       "Very large amounts no longer break a backup",
