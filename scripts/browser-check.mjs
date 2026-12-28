@@ -1169,7 +1169,10 @@ const scenarios = {
     await reopen(page);
     await openChat(page);
     await say(page, "lunch 65 gcash");
-    await page.getByRole("log").getByText(/^Logged/).waitFor();
+    await page
+      .getByRole("log")
+      .getByText(/^Logged/)
+      .waitFor();
     await say(page, "how much is left?");
     await page.waitForFunction(
       () => document.querySelectorAll("[role=log] img").length === 2,
