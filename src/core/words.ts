@@ -1,7 +1,7 @@
 import { MAX_NOTE } from "./forms";
 import { almost, normalize } from "./phrases";
 import {
-  WALLETS,
+  FIRST_WALLETS,
   type BuiltInCategory,
   type Category,
   type CustomCategory,
@@ -63,13 +63,23 @@ export const FILLER = new Set(
   ),
 );
 export const WALLET_WORDS =
-  /\b(?:(?:from|with|using|via|through|in|on|sa|gamit(?: ang)?) )?(?:my )?(gcash|maya|gotyme|maribank|cash)\b/gi;
+  /\b(?:(?:from|with|using|via|through|in|on|sa|gamit(?: ang)?) )?(?:my )?(gcash|maya|gotyme|maribank|cash|zzw_(?:[0-9a-f]{2})+)\b/gi;
+
+/** An account's name as one word that nobody types, so that it is read like a wallet's whatever is in it. */
+export const walletWord = (name: string): string =>
+  `zzw_${Array.from(new TextEncoder().encode(name), (b) => b.toString(16).padStart(2, "0")).join("")}`;
+const fromWord = (word: string): string =>
+  new TextDecoder().decode(
+    Uint8Array.from(word.slice(4).match(/../g) ?? [], (b) => parseInt(b, 16)),
+  );
 const AMOUNT =
   /^(₱|php|p)?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?(k)?(?:php|pesos?|p)?$/i;
 
 export const findWallets = (text: string) =>
   [...text.matchAll(WALLET_WORDS)].map((m) =>
-    WALLETS.find((w) => w.toLowerCase() === m[1]!.toLowerCase())!,
+    m[1]!.toLowerCase().startsWith("zzw_")
+      ? fromWord(m[1]!.toLowerCase())
+      : FIRST_WALLETS.find((w) => w.toLowerCase() === m[1]!.toLowerCase())!,
   );
 
 /** Whole centavos, without going through a decimal number. */

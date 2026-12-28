@@ -344,7 +344,7 @@ function TabsDemo() {
         [HomeIcon, "Today", "What you can spend"],
         [DashboardIcon, "Insights", "Where it all goes"],
         [HistoryIcon, "History", "Everything you logged"],
-        [WalletIcon, "Money", "Wallet, bills, goals"],
+        [WalletIcon, "Money", "Wallet, banks, goals"],
       ]}
     />
   );
@@ -364,7 +364,7 @@ function YoursDemo() {
 }
 
 /** How far the cards stick out of the open wallet, for each one in front. */
-const STRIP = 29;
+const STRIP = 44;
 
 /** The real wallet (see wallet.css), cut off at the bottom. It opens, and money goes into one of its cards. */
 function MoneyDemo() {

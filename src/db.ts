@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from "dexie";
+import { accountsOf, activeAccounts, validateAccount } from "./core/accounts";
 import { planFromVersion2 } from "./core/backup";
 import {
   activeCategories,
@@ -9,6 +10,7 @@ import type { Edit } from "./core/corrections";
 import {
   EMPTY_PLAN,
   isBuiltIn,
+  type Account,
   type AppData,
   type CategoryIcon,
   type CustomCategory,
@@ -28,20 +30,21 @@ import {
 } from "./core/types";
 import { MAX_RESERVES } from "./core/forms";
 import { MAX_PAYMENTS, MAX_UTANG, owedOn, writeOff } from "./core/utang";
-import { walletCorrection } from "./core/wallets";
+import { walletBalances, walletCorrection } from "./core/wallets";
 
 // Every site under username.github.io shares one storage area, so the name must be distinctive.
 export const db = new Dexie("self-daily-budget-planner") as Dexie & {
   expenses: EntityTable<Expense, "id">;
   incomes: EntityTable<Income, "id">;
   transfers: EntityTable<Transfer, "id">;
-  /** Three records: 'plan', 'nickname' and 'categories'. */
+  /** Four records: 'plan', 'nickname', 'categories' and 'accounts'. */
   settings: EntityTable<
     {
       key: string;
       plan?: Plan;
       nickname?: string;
       categories?: CustomCategory[];
+      accounts?: Account[];
     },
     "key"
   >;
@@ -149,6 +152,59 @@ export const removeCategory = (id: string): Promise<void> =>
     return own.flatMap((c) =>
       c !== gone ? c : used ? { ...c, removed: true as const } : [],
     );
+  });
+
+/** Changes the bank accounts in one transaction, with everything there is, because records can use one that is not in the list. */
+const editAccounts = (
+  edit: (accounts: Account[], data: AppData) => Account[],
+): Promise<void> =>
+  db.transaction(
+    "rw",
+    db.settings,
+    db.expenses,
+    db.incomes,
+    db.transfers,
+    async () => {
+      const data = await getSnapshot();
+      const accounts = edit(accountsOf(data), data);
+      await db.settings.put({ key: "accounts", accounts });
+    },
+  );
+const changeAccount = (
+  accounts: Account[],
+  name: string,
+  change: Partial<Account>,
+) => {
+  if (!accounts.some((a) => a.name === name))
+    throw new Error("This account no longer exists.");
+  return accounts.map((a) => (a.name === name ? { ...a, ...change } : a));
+};
+
+/** Adds one, or brings back a removed one with the same name. */
+export const addAccount = (
+  account: Pick<Account, "name" | "kind" | "color">,
+): Promise<void> =>
+  editAccounts((accounts) => {
+    const result = validateAccount(account.name, accounts);
+    if (!result.ok) throw new Error(result.errors.name);
+    const added = { ...account, name: result.value };
+    return accounts.some((a) => a.name === added.name)
+      ? accounts.map((a) => (a.name === added.name ? added : a))
+      : [...accounts, added];
+  });
+
+export const setAccountKind = (
+  name: string,
+  kind: Account["kind"],
+): Promise<void> =>
+  editAccounts((accounts) => changeAccount(accounts, name, { kind }));
+
+/** Old records keep it. */
+export const removeAccount = (name: string, today: string): Promise<void> =>
+  editAccounts((accounts, data) => {
+    if (walletBalances(data, today)[name])
+      throw new Error("Move or fix its balance to ₱0 first.");
+    return changeAccount(accounts, name, { removed: true });
   });
 
 export const addReserve = (
@@ -492,7 +548,7 @@ export const getSnapshot = (): Promise<AppData> =>
     db.transfers,
     db.settings,
     async () => {
-      const [expenses, incomes, transfers, record, name, own] =
+      const [expenses, incomes, transfers, record, name, own, banks] =
         await Promise.all([
           db.expenses.toArray(),
           db.incomes.toArray(),
@@ -500,10 +556,12 @@ export const getSnapshot = (): Promise<AppData> =>
           db.settings.get("plan"),
           db.settings.get("nickname"),
           db.settings.get("categories"),
+          db.settings.get("accounts"),
         ]);
       return {
         ...(name?.nickname && { nickname: name.nickname }),
         ...(own?.categories?.length && { categories: own.categories }),
+        ...(banks?.accounts?.length && { accounts: banks.accounts }),
         plan: record?.plan ?? null,
         incomes: incomes.sort(newestFirst),
         expenses: expenses.sort(newestFirst),
@@ -513,10 +571,11 @@ export const getSnapshot = (): Promise<AppData> =>
   );
 
 /** Replaces everything in one transaction. If any write fails, the old data stays.
- *  The nickname and the user's own categories are kept when the new data has none, as in older backups. */
+ *  The nickname, the user's own categories and the bank accounts are kept when the new data has none, as in older backups. */
 export const replaceAll = ({
   nickname,
   categories,
+  accounts,
   plan,
   incomes,
   expenses,
@@ -532,6 +591,9 @@ export const replaceAll = ({
       const name = nickname ?? (await db.settings.get("nickname"))?.nickname;
       // The expenses that still used the removed ones are about to go.
       const own = categories ?? activeCategories(await ownCategories());
+      const banks =
+        accounts ??
+        activeAccounts((await db.settings.get("accounts"))?.accounts);
       await Promise.all([
         db.expenses.clear(),
         db.incomes.clear(),
@@ -545,5 +607,7 @@ export const replaceAll = ({
       if (name) await setNickname(name);
       if (own.length)
         await db.settings.put({ key: "categories", categories: own });
+      if (banks.length)
+        await db.settings.put({ key: "accounts", accounts: banks });
     },
   );

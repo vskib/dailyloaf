@@ -20,7 +20,7 @@ export const PRIVACY: LegalText = {
     {
       title: "What Loaf keeps on your phone",
       lines: [
-        "What you enter: your nickname, money, expenses, notes, wallets, bills, savings, goals, categories and utang, including the names of the people it is with.",
+        "What you enter: your nickname, money, expenses, notes, wallets, bank accounts, bills, savings, goals, categories and utang, including the names of the people it is with.",
         "Your choices and reminders, such as the theme, your cat, and the day of your last backup.",
         "If you turn on the app lock, a scrambled form of your PIN. The PIN itself is not kept.",
         "We can't see any of this. Your phone or browser may include it in its own backups, under its own settings.",
@@ -94,9 +94,9 @@ export const AGREEMENT: LegalText = {
     {
       title: "What Loaf is not",
       lines: [
-        "Loaf is not a bank, an e-wallet or a lender. It never holds or moves real money. A wallet in Loaf is only a note of what you typed.",
+        "Loaf is not a bank, an e-wallet or a lender. It never holds or moves real money. A wallet or bank account in Loaf is only a note of what you typed.",
         "What Loaf and its cats say is not financial, tax or legal advice. What you spend, save, borrow or lend is your decision.",
-        "Loaf is not made by, approved by or connected to GCash, Maya, GoTyme or MariBank.",
+        "Loaf is not made by, approved by or connected to GCash, Maya or any bank it shows: BDO, BPI, Metrobank, Landbank, UnionBank, Security Bank, RCBC, PNB, China Bank, EastWest, GoTyme and MariBank.",
       ],
     },
     {

@@ -1209,7 +1209,7 @@ const scenarios = {
     await credits.evaluate((e) => e.scrollTo(0, 0));
     await shot(page, "80-credits");
     await credits
-      .getByRole("heading", { name: "Wallet logos" })
+      .getByRole("heading", { name: "Wallet and bank logos" })
       .evaluate((e) => e.scrollIntoView());
     await shot(page, "81-credits-logos");
     await credits.getByRole("button", { name: "Close" }).click();
@@ -3239,7 +3239,7 @@ const scenarios = {
     const names = await sheet
       .getByRole("button", { name: /₱/ })
       .evaluateAll((list) => list.map((e) => e.innerText.split("\n")[0]));
-    assert.deepEqual(names, ["Cash", "GCash", "Maya", "GoTyme", "MariBank"]);
+    assert.deepEqual(names, ["Cash", "GCash", "Maya"]);
     await sheet.getByRole("button", { name: /^Cash.*₱1,000\.00/ }).waitFor();
     await shot(page, "82-wallet-open");
     await pickCard(page, "GCash");
@@ -3372,7 +3372,7 @@ const scenarios = {
       .getByRole("main")
       .getByRole("button", { name: "Add money" })
       .evaluate((e) => e.click());
-    await pickCard(page, "GoTyme");
+    await pickCard(page, "Maya");
     await type(page, "7");
 
     // A phone that refuses to save keeps the form as it was.
@@ -3387,7 +3387,7 @@ const scenarios = {
     await sheet.getByRole("button", { name: "Add money" }).click();
     await page.getByText("That was not saved.").waitFor();
     assert.equal(await typed(), "7");
-    await titled("Add money to GoTyme").waitFor();
+    await titled("Add money to Maya").waitFor();
     await page.evaluate(() => window.saveAgain());
     // The app says so in the console, which would otherwise fail the checks.
     for (let i = problems.length; i-- > before;)
@@ -3576,6 +3576,166 @@ const scenarios = {
   walletLight: () => walletOn("walletLight", 390, 844, "light"),
   walletDark: () => walletOn("walletDark", 390, 844, "dark"),
 
+  /** Bank accounts: added with a logo or a color, kept out of the daily amount when they are savings, and used like a wallet. */
+  async banks() {
+    const server = await serve();
+    const { page, context, sheet, titled, closed, gone } = await atWallet(
+      server,
+      "banks",
+    );
+    const daily = async () => {
+      await tab(page, "Today");
+      const text = await page.locator("main").innerText();
+      await tab(page, "Money");
+      return text.match(/₱[\d,.]+/)[0];
+    };
+    /** What is typed can be seen while the keypad is. */
+    const inSight = async (form) => {
+      await sheet.getByRole("button", { name: "Delete last digit" }).hover();
+      const { y, height } = await sheet
+        .getByLabel("Amount in pesos")
+        .boundingBox();
+      const top = (await sheet.boundingBox()).y;
+      assert.ok(y >= top && y + height < 844, `${form} shows its amount`);
+    };
+    const start = await daily();
+    const adding = titled("Add bank account");
+    const add = async (bank, kind, name) => {
+      await page.getByRole("button", { name: "Add bank account" }).click();
+      await adding.getByRole("radio", { name: bank }).click();
+      if (name) await adding.getByLabel("Name").fill(name);
+      await adding.getByRole("radio", { name: kind }).click();
+      await adding.getByRole("button", { name: "Add account" }).click();
+      await titled(name ?? bank).waitFor();
+    };
+    const fix = async (digits) => {
+      await sheet.getByRole("button", { name: "Fix balance" }).click();
+      await type(page, digits);
+      await sheet.getByRole("button", { name: "Update balance" }).click();
+      await gone();
+    };
+
+    await page.getByRole("button", { name: "Add bank account" }).click();
+    await adding.getByRole("button", { name: "Add account" }).click();
+    await adding.getByText("Choose a bank.").waitFor();
+    await shot(page, "90-bank-add");
+    await adding.getByRole("radio", { name: "Other bank" }).click();
+    await adding.getByLabel("Name").fill("gcash");
+    await adding.getByRole("button", { name: "Add account" }).click();
+    await adding.getByText("You already have that one.").waitFor();
+    await adding
+      .getByRole("radio", { name: "Purple" })
+      .scrollIntoViewIfNeeded();
+    await shot(page, "91-bank-other");
+    await adding.getByRole("button", { name: "Close" }).click();
+    await gone();
+
+    await add("BDO", /This is savings/);
+    await shot(page, "92-bank-sheet");
+    await fix("20000");
+    assert.equal(await daily(), start, "savings do not change the day");
+    await add("Security Bank", /I spend from this/);
+    await fix("3000");
+    const more = await daily();
+    assert.notEqual(more, start, "a spending account does");
+    await add("Other bank", /I spend from this/, "Kooperatiba Pera");
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await gone();
+    await page
+      .getByTestId("bank-total")
+      .filter({ hasText: "₱23,000.00" })
+      .waitFor();
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      assert.ok(await fitsAcross(page), `Money fits at ${width}px`);
+      await page
+        .getByRole("heading", { name: "Bank accounts" })
+        .evaluate((e) => e.scrollIntoView({ block: "start" }));
+      await shot(page, `93-banks-${width}`);
+    }
+
+    // Expected money can go to a bank, from the open wallet.
+    await closed.click();
+    await titled("Where does it go?").waitFor();
+    await page.waitForTimeout(400);
+    await shot(page, "94-wallet-to-bank");
+    await sheet.getByRole("button", { name: "To a bank account" }).click();
+    await titled("Add money to Security Bank").waitFor();
+    await type(page, "500");
+    await shot(page, "95-bank-money");
+    await sheet.getByRole("button", { name: "Add money" }).click();
+    await gone();
+    await page.getByText("₱500.00 added to Security Bank").waitFor();
+    await page
+      .getByRole("button", { name: /^Security Bank.*₱3,500/ })
+      .waitFor();
+
+    // Out of savings, so there is more for each day.
+    const before = await daily();
+    await page.getByRole("button", { name: "Move money", exact: true }).click();
+    const pick = (group, name) =>
+      sheet
+        .getByRole("radiogroup", { name: group })
+        .getByRole("radio", { name })
+        .click();
+    await pick("From", "BDO");
+    await sheet.getByText(/Money in savings is held back/).waitFor();
+    await type(page, "1000");
+    await sheet.getByText(/adds ₱1,000.00 to the money you can/).waitFor();
+    await inSight("Move money");
+    await shot(page, "96-bank-move");
+    await sheet.getByRole("button", { name: "Move money" }).click();
+    await gone();
+    assert.notEqual(await daily(), before, "moved money can be spent");
+
+    // Switching what it is for, and removing only an empty one.
+    await page.getByRole("button", { name: /^Security Bank ₱/ }).click();
+    await sheet.getByText("You can remove this account once").waitFor();
+    await sheet.getByRole("radio", { name: /This is savings/ }).click();
+    await page.getByText("Security Bank is now held back").waitFor();
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await gone();
+    await page.getByRole("button", { name: /^Kooperatiba Pera ₱/ }).click();
+    await sheet.getByRole("button", { name: "Remove account" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Remove" })
+      .click();
+    await gone();
+    await page
+      .getByRole("button", { name: /^Kooperatiba Pera ₱/ })
+      .waitFor({ state: "detached" });
+
+    // Paid from savings, so today still has as much.
+    const today = await daily();
+    await page.getByRole("button", { name: "Add expense" }).click();
+    await type(page, "100");
+    await sheet.getByRole("radio", { name: "Food" }).click();
+    await sheet.getByRole("radio", { name: /^BDO/ }).click();
+    await sheet.getByText("Paid from savings").waitFor();
+    await inSight("Add expense");
+    await sheet.getByLabel("Note (optional)").fill("Lunch");
+    await sheet.getByRole("button", { name: "Add expense" }).click();
+    await gone();
+    await page.getByRole("button", { name: /^BDO ₱18,900/ }).waitFor();
+    assert.equal(await daily(), today, "savings pay for it");
+
+    await tab(page, "Insights");
+    await page.getByRole("heading", { name: "Bank accounts" }).waitFor();
+    await page
+      .getByRole("heading", { name: "Cash and e-wallets" })
+      .evaluate((e) => e.scrollIntoView({ block: "center" }));
+    await shot(page, "97-insights-banks");
+    await tab(page, "History");
+    await page.getByText("Lunch").waitFor();
+    await page.getByLabel("Wallet", { exact: true }).selectOption("BDO");
+    await page.getByText("Lunch").waitFor();
+    await page.getByLabel("Wallet", { exact: true }).selectOption("Cash");
+    await page.getByText("Lunch").waitFor({ state: "detached" });
+    await context.close();
+    await server.stop();
+  },
+
   async walletPicker() {
     const server = await serve();
     const { page, context } = await open(server, "walletPicker", {
@@ -3597,7 +3757,9 @@ const scenarios = {
     // Every wallet's name fits its button in the forms.
     for (const width of [320, 360, 390]) {
       await page.setViewportSize({ width, height: 700 });
-      await page.getByRole("button", { name: "Move money between" }).click();
+      await page
+        .getByRole("button", { name: "Move money", exact: true })
+        .click();
       const names = await sheet
         .getByRole("radiogroup", { name: "From" })
         .getByRole("radio")
@@ -3612,7 +3774,7 @@ const scenarios = {
               : `${e.textContent}: ${right - left} in ${box.width}`;
           }),
         );
-      assert.deepEqual(names, Array(5).fill("fits"), `wallets at ${width}px`);
+      assert.deepEqual(names, Array(3).fill("fits"), `wallets at ${width}px`);
       await shot(page, `67-wallet-picker-${width}`);
       await sheet.getByRole("button", { name: "Close" }).click();
       await sheet.waitFor({ state: "hidden" });
@@ -4321,7 +4483,7 @@ const scenarios = {
     await closeSettings(page);
     await page.getByRole("button", { name: "Add expense" }).click();
     await sheet.getByRole("radio", { name: many[0].name }).waitFor();
-    assert.equal(await sheet.getByRole("radio").count(), 16 + 5);
+    assert.equal(await sheet.getByRole("radio").count(), 16 + 3);
     assert.equal(
       await sheet.getByRole("button", { name: "New category" }).count(),
       0,

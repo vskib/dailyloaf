@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { accountsOf } from "../core/accounts";
 import { firstDay, isCounted, sum } from "../core/budget";
 import { addDays, formatDay } from "../core/dates";
 import { centavosToInput, formatMoney } from "../core/money";
@@ -49,7 +50,18 @@ export function History({
   }, [expenses, data.categories]);
   // One that was renamed or removed meanwhile no longer filters anything.
   const category = categories.includes(picked) ? picked : "";
-  const [wallet, setWallet] = useState("");
+  const banks = useMemo(() => {
+    const used = new Set(expenses.map((e) => e.wallet));
+    return accountsOf(data)
+      .filter((a) => !a.removed || used.has(a.name))
+      .map((a) => a.name);
+  }, [expenses, data]);
+  const [pickedWallet, setWallet] = useState("");
+  const wallet =
+    (WALLETS as readonly string[]).includes(pickedWallet) ||
+    banks.includes(pickedWallet)
+      ? pickedWallet
+      : "";
   const [period, setPeriod] = useState(0);
   const filtering =
     search.trim() !== "" || category !== "" || wallet !== "" || period !== 0;
@@ -111,9 +123,18 @@ export function History({
             className="field min-w-0 !bg-card !px-2"
           >
             <option value="">Wallet</option>
-            {WALLETS.map((w) => (
-              <option key={w}>{w}</option>
-            ))}
+            <optgroup label="Cash and e-wallets">
+              {WALLETS.map((w) => (
+                <option key={w}>{w}</option>
+              ))}
+            </optgroup>
+            {banks.length > 0 && (
+              <optgroup label="Bank accounts">
+                {banks.map((w) => (
+                  <option key={w}>{w}</option>
+                ))}
+              </optgroup>
+            )}
           </select>
           <select
             aria-label="Period"

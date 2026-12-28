@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MAX_BACKUP_BYTES, createBackup, parseBackup } from "./backup";
-import { WALLETS, type AppData } from "./types";
+import { FIRST_WALLETS, type AppData } from "./types";
 
 const data: AppData = {
   plan: {
@@ -64,7 +64,7 @@ const parse = (o: unknown) => parseBackup(JSON.stringify(o));
 it("round-trips a backup", () =>
   expect(parse(good())).toEqual({ ok: true, data }));
 it("round-trips every wallet", () => {
-  const expenses = WALLETS.map((wallet, i) => ({
+  const expenses = FIRST_WALLETS.map((wallet, i) => ({
     ...data.expenses[0]!,
     id: `w${i}`,
     wallet,

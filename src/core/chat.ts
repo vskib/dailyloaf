@@ -1,5 +1,12 @@
 import { overspend, sum, type Budget } from "./budget";
 import { spentReply, statusReply, type Reply } from "./answers";
+import {
+  accountsOf,
+  activeAccounts,
+  BANKS,
+  bankNamed,
+  notForSpending,
+} from "./accounts";
 import { activeCategories, removedNames } from "./categories";
 import type { Cat } from "./cats";
 import { formatDay } from "./dates";
@@ -28,10 +35,12 @@ import { lastWallet } from "./wallets";
 import {
   centavos,
   FILLER,
+  inRegExp,
   findCategory,
   guessCategory,
   ownFinder,
   readPart,
+  walletWord,
   WALLET_WORDS,
   type Part,
 } from "./words";
@@ -297,6 +306,38 @@ const OTHER_PRICE = new RegExp(
   `^(?:(?:${IT_WAS}|make (?:it|that)|and|eh|what about|how about|paano(?: kung)?|kung)[,.]*\\s+)+`,
   "i",
 );
+/** Where a name can only be where the money is: after "from", or last, after the price. */
+const inPlace = (name: string) =>
+  new RegExp(
+    `((?:\\b(?:from|with|using|via|through|sa|gamit(?: ang)?) (?:my )?)|\\d (?:my )?)(${name})(?=[.!?]*$|[,;]| \\d)`,
+    "gi",
+  );
+
+/** Puts the user's bank accounts in a form that is read like the wallets. A name of their own can be any word, so it needs its place. */
+function markAccounts(input: string, data: AppData): string {
+  let text = input.replace(/\s+/g, " ");
+  const accounts = activeAccounts(accountsOf(data)).sort(
+    (a, b) => b.name.length - a.name.length,
+  );
+  for (const { name } of accounts) {
+    const word = walletWord(name);
+    const bank = BANKS.find((b) => b.name === name);
+    text = bank
+      ? text.replace(new RegExp(`\\b(?:${bank.said})\\b`, "gi"), word)
+      : text.replace(inPlace(inRegExp(name)), `$1${word}`);
+  }
+  return text;
+}
+
+/** A bank the app knows but the user does not have, named as where the money was. */
+function missingBank(text: string): string | undefined {
+  for (const { said } of BANKS) {
+    const found = inPlace(said).exec(text);
+    if (found) return bankNamed(found[2]!);
+  }
+  return undefined;
+}
+
 /** Phones type curly ones. */
 const straight = (text: string) => text.trim().replaceAll("’", "'");
 
@@ -372,14 +413,15 @@ function otherPrice(message: string): number | null {
 }
 
 export function readMessage(
-  input: string,
+  typed: string,
   data: AppData,
   today: string,
   cat: Cat = "yuki",
   context?: ChatContext,
 ): Reading {
-  const talk = smallTalk(input, cat, data.nickname);
+  const talk = smallTalk(typed, cat, data.nickname);
   if (talk) return { kind: "talk", ...talk };
+  const input = markAccounts(typed, data);
   const whole = context?.asked
     ? complete(context.asked, input, data, today, cat)
     : null;
@@ -533,6 +575,7 @@ function readMoney(
     return unclear(
       "That day hasn't come yet, so I didn't log it. Tell me once you've paid. You can also ask “can I buy shoes 450?”",
     );
+  const skip = notForSpending(data);
   const expenses = parts.map(
     ({ amounts: [amount], name: note, wallets: [wallet] }): ExpenseFields => {
       const last = note ? before(note) : undefined;
@@ -547,7 +590,10 @@ function readMoney(
         amount: amount!,
         category,
         note,
-        wallet: wallet ?? last?.wallet ?? lastWallet(data.expenses),
+        wallet:
+          wallet ??
+          (last && !skip.has(last.wallet) ? last.wallet : undefined) ??
+          lastWallet(data.expenses, skip),
       };
     },
   );
@@ -579,6 +625,11 @@ function readMoney(
           )
         : { kind: "held", held, expense };
   }
+  const missing = missingBank(text);
+  if (missing && !parts.some((p) => p.wallets.includes(missing)))
+    return unclear(
+      `You don't have ${missing} here yet, so I didn't log that. Add it under Bank accounts in the Money tab first.`,
+    );
   return { kind: "log", expenses };
 }
 

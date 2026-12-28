@@ -1,6 +1,7 @@
 import { motion } from "motion/react";
 import { useState, type FormEvent } from "react";
-import { computeBudget, sum } from "../core/budget";
+import { savingsNames } from "../core/accounts";
+import { budgetChange, computeBudget, sum } from "../core/budget";
 import { MAX_NOTE, validateIncome, type Errors } from "../core/forms";
 import { perDaySays } from "../core/message";
 import { centavosToInput, formatMoney } from "../core/money";
@@ -10,7 +11,7 @@ import { addIncome, deleteIncome, updateIncome } from "../db";
 import { AmountInput, Keypad } from "./AmountPad";
 import { SheetHeader } from "./Sheet";
 import { useOnce } from "./useOnce";
-import { WalletPicker } from "./wallets";
+import { useWalletNames, WalletPicker } from "./wallets";
 
 /** What has been typed so far. */
 export interface MoneyDraft {
@@ -103,7 +104,8 @@ export function MoneyBody({
     clear("amount");
   };
 
-  const fields = validateIncome({ amount, note, date, wallet }, today);
+  const wallets = useWalletNames();
+  const fields = validateIncome({ amount, note, date, wallet }, today, wallets);
   const after: AppData | null =
     !income && fields.ok
       ? {
@@ -208,9 +210,13 @@ export function MoneyBody({
             className="mt-3 min-h-6 text-center font-semibold text-accent"
             aria-live="polite"
           >
-            {preview?.status === "active" &&
-              preview.dailyLimit > 0 &&
-              perDaySays(preview)}
+            {after &&
+            savingsNames(data).has(wallet) &&
+            budgetChange(data, after, today) === 0
+              ? "Held back from your daily amount"
+              : preview?.status === "active" &&
+                preview.dailyLimit > 0 &&
+                perDaySays(preview)}
           </p>
         )}
 

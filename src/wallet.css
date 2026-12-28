@@ -1,6 +1,8 @@
 /* The wallet, closed on the Money tab (ClosedWallet.tsx) and open over the page (OpenWallet.tsx). It is the same in light and
    dark. Everything is placed from the top edge of the pocket, and --i counts the cards from the back. */
 .wallet {
+  /* How many cards there are. */
+  --n: 3;
   --edge: #1c1a1e;
   --width: min(320px, 100vw - 72px);
   --glide: cubic-bezier(0.32, 0.72, 0, 1);
@@ -74,7 +76,7 @@
   border-radius: 20px;
   background: var(--back);
   color: var(--text);
-  transform: translateY(calc(var(--i) * 7px - 42px));
+  transform: translateY(calc((var(--i) - var(--n)) * 7px - 7px));
 }
 
 .wallet-closed {
@@ -100,8 +102,8 @@
 /* Open. --top is where the title ends and the chosen card goes. */
 .wallet-open {
   --top: calc(env(safe-area-inset-top) + 64px);
-  --strip: clamp(44px, (100dvh - var(--top) - 86px) / 5, 74px);
-  --opened: max(var(--top) + 16px + 5 * var(--strip), 100dvh - 234px);
+  --strip: clamp(44px, (100dvh - var(--top) - 142px) / var(--n), 74px);
+  --opened: max(var(--top) + 72px + var(--n) * var(--strip), 100dvh - 234px);
   --rig: var(--home);
   /* Unlike hidden, this also keeps the browser from scrolling it to show an error or the box being typed in. */
   overflow: clip;
@@ -145,6 +147,29 @@
   opacity: 0;
   transform: translateY(-10px);
 }
+/* Between the title and the cards. */
+.wallet-bank {
+  position: absolute;
+  top: var(--top);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.2);
+  color: #fff;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: auto;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 240ms;
+}
+.wallet-open[data-stage="cards"] .wallet-bank {
+  opacity: 1;
+}
 .wallet-open .wallet-parts {
   transform: translateY(var(--rig));
   transition: transform 480ms var(--glide);
@@ -163,7 +188,7 @@
   transition: transform 480ms var(--glide);
 }
 .wallet-open[data-stage="cards"] .wallet-card {
-  transform: translateY(calc((var(--i) - 5) * var(--strip) - 12px));
+  transform: translateY(calc((var(--i) - var(--n)) * var(--strip) - 12px));
   /* A small bounce. */
   transition: transform 760ms calc(110ms + var(--i) * 45ms)
     linear(

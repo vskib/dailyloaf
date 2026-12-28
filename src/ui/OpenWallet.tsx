@@ -10,7 +10,7 @@ import {
 } from "../core/types";
 import { walletBalances } from "../core/wallets";
 import { FitText } from "./FitText";
-import { CloseIcon } from "./icons";
+import { BankIcon, CloseIcon } from "./icons";
 import { MoneyBody, moneyDraft } from "./IncomeSheet";
 import { useToast } from "./Toast";
 import { useCounted } from "./useCounted";
@@ -45,12 +45,15 @@ export function OpenWallet({
   data,
   today,
   onClosed,
+  onBank,
 }: {
   /** Expected money that has now arrived. */
   waiting?: Reserve;
   data: AppData;
   today: string;
   onClosed: () => void;
+  /** Called instead when the money goes to a bank account, once it is closed. */
+  onBank: () => void;
 }) {
   const calm = useReducedMotion() ?? false;
   const toast = useToast();
@@ -65,6 +68,7 @@ export function OpenWallet({
   /** The cards show what they held before, until the money gets there. */
   const [landed, setLanded] = useState(false);
   const [opener] = useState(() => document.activeElement);
+  const toBank = useRef(false);
   const since = useRef(0);
   const content = useRef<HTMLDivElement>(null);
 
@@ -101,7 +105,10 @@ export function OpenWallet({
   useEffect(() => {
     if (stage !== "end") return;
     if (added !== undefined) toast(`${formatMoney(added)} added to ${chosen}`);
-    const timer = setTimeout(onClosed, calm ? 0 : BACK_HOME_MS);
+    const timer = setTimeout(
+      () => (toBank.current ? onBank() : onClosed()),
+      calm ? 0 : BACK_HOME_MS,
+    );
     return () => clearTimeout(timer);
   }, [stage]);
 
@@ -171,6 +178,19 @@ export function OpenWallet({
             <span className="size-11 shrink-0" />
           </div>
 
+          <button
+            type="button"
+            inert={stage !== "cards"}
+            onClick={() => {
+              if (tooSoon()) return;
+              toBank.current = true;
+              shut();
+            }}
+            className="wallet-bank"
+          >
+            <BankIcon size={18} /> To a bank account
+          </button>
+
           <div className="wallet-parts">
             <span className="wallet-behind" />
             {WALLETS.map((wallet, i) => (
@@ -178,7 +198,7 @@ export function OpenWallet({
                 key={wallet}
                 wallet={wallet}
                 index={i}
-                amount={balances[wallet]}
+                amount={balances[wallet] ?? 0}
                 hold={!landed}
                 chosen={wallet === chosen}
                 stage={stage}

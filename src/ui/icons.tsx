@@ -31,6 +31,7 @@ import {
   HeartPulse,
   History,
   Hourglass,
+  Landmark,
   House,
   Info,
   KeyRound,
@@ -191,3 +192,4 @@ export const UpdateIcon = icon(CircleFadingArrowUp);
 export const UtangIcon = icon(HandCoins);
 export const WaitingIcon = icon(Hourglass);
 export const WalletIcon = icon(Wallet);
+export const BankIcon = icon(Landmark);

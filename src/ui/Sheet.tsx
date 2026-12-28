@@ -66,6 +66,15 @@ export function Sheet({
   );
 }
 
+/** The title and the amount of a long form. They stay in sight while the rest scrolls, so what is typed can be seen. */
+export function StickyTop({ children }: { children: ReactNode }) {
+  return (
+    <div className="sticky -top-4 z-10 -mx-5 -mt-4 bg-card px-5 pt-4 pb-1">
+      {children}
+    </div>
+  );
+}
+
 export function SheetHeader({
   title,
   onDelete,

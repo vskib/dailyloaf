@@ -12,7 +12,10 @@ import type {
   Reserve,
   Wallet as WalletName,
 } from "./core/types";
+import { accountsOf, shownAccounts } from "./core/accounts";
+import { walletBalances } from "./core/wallets";
 import { getSnapshot } from "./db";
+import { AddBankDialog, BankForm, BankMoneyForm } from "./ui/Banks";
 import { ChatForm, type ChatMessage } from "./ui/ChatSheet";
 import { Dashboard } from "./ui/Dashboard";
 import { DaysForm } from "./ui/DaysSheet";
@@ -39,6 +42,7 @@ import {
   saveOutfitChoice,
 } from "./ui/outfit";
 import { CategoriesContext } from "./ui/categories";
+import { AccountsContext } from "./ui/wallets";
 import { forgetDays } from "./ui/dayNotes";
 import { Settings } from "./ui/Settings";
 import { Sheet } from "./ui/Sheet";
@@ -65,6 +69,8 @@ type Form =
   | { kind: "income"; income: Income }
   | { kind: "wallet"; wallet: WalletName }
   | { kind: "transfer" }
+  | { kind: "bank"; name: string }
+  | { kind: "bankMoney"; name?: string; waiting?: Reserve }
   | { kind: "days" }
   | { kind: "goal"; id?: string }
   | { kind: "due"; id: string }
@@ -95,6 +101,17 @@ export function App() {
   const [form, setForm] = useState<Form>({ kind: "expense" });
   /** Every way to add money opens the wallet. */
   const [wallet, setWallet] = useState<{ waiting?: Reserve } | null>(null);
+  /** Adding a bank account. With `money`, the money that was on its way goes into it next. */
+  const [newBank, setNewBank] = useState<{
+    money?: { waiting?: Reserve };
+  } | null>(null);
+  const accounts = useMemo(() => {
+    const all = data ? accountsOf(data) : [];
+    return {
+      all,
+      shown: data ? shownAccounts(all, walletBalances(data, today)) : [],
+    };
+  }, [data, today]);
   const [settings, setSettings] = useState(false);
   const [atBadges, setAtBadges] = useState(false);
   const [chat, setChat] = useState<ChatMessage[]>([]);
@@ -206,6 +223,8 @@ export function App() {
   const openChat = canChat
     ? () => show({ kind: "chat", opened: true })
     : undefined;
+  const bank =
+    form.kind === "bank" && accounts.all.find((a) => a.name === form.name);
   const goal =
     form.kind === "goal" && data.plan?.goals?.find((g) => g.id === form.id);
   const dueBill =
@@ -214,210 +233,259 @@ export function App() {
     form.kind === "utang" && data.plan?.utang?.find((u) => u.id === form.id);
   return (
     <CategoriesContext value={data.categories}>
-      <OutfitContext value={wearing}>
-        <div className="mx-auto min-h-dvh max-w-md pt-[calc(env(safe-area-inset-top)+20px)] pb-[calc(env(safe-area-inset-bottom)+132px)]">
-          {tab !== "today" && (
-            <header
-              className={`flex min-h-11 items-center justify-between pl-5 ${canChat ? "pr-[78px]" : "pr-2.5"}`}
-            >
-              <h1 className="text-[28px] font-bold">
-                {TABS.find(({ id }) => id === tab)!.label}
-              </h1>
-              <TopButtons onSettings={() => openSettings(false)} />
-            </header>
-          )}
-          {openChat && (tab !== "today" || !bubble) && (
-            <ChatFace onChat={openChat} />
-          )}
-          <main className="relative overflow-x-clip">
-            {tab !== "money" && (
-              <div key={tab} data-page className={slide}>
-                {tab === "today" && (
-                  <Today
-                    data={data}
-                    today={today}
-                    onEdit={edit}
-                    onAddMoney={addMoney}
-                    onPay={pay}
-                    onBills={seeBills}
-                    shown={!settings && !tour}
-                    streak={days}
-                    onChat={openChat}
-                    onBubble={setBubble}
-                    onSettings={() => openSettings(false)}
-                    badges={badges}
-                    onBadges={() => openSettings(true)}
-                    onWear={wear}
-                  />
-                )}
-                {tab === "dashboard" && (
-                  <Dashboard
-                    data={data}
-                    today={today}
-                    onWallet={(wallet) => show({ kind: "wallet", wallet })}
-                  />
-                )}
-                {tab === "history" && (
-                  <History data={data} today={today} onEdit={edit} />
-                )}
+      <AccountsContext value={accounts}>
+        <OutfitContext value={wearing}>
+          <div className="mx-auto min-h-dvh max-w-md pt-[calc(env(safe-area-inset-top)+20px)] pb-[calc(env(safe-area-inset-bottom)+132px)]">
+            {tab !== "today" && (
+              <header
+                className={`flex min-h-11 items-center justify-between pl-5 ${canChat ? "pr-[78px]" : "pr-2.5"}`}
+              >
+                <h1 className="text-[28px] font-bold">
+                  {TABS.find(({ id }) => id === tab)!.label}
+                </h1>
+                <TopButtons onSettings={() => openSettings(false)} />
+              </header>
+            )}
+            {openChat && (tab !== "today" || !bubble) && (
+              <ChatFace onChat={openChat} />
+            )}
+            <main className="relative overflow-x-clip">
+              {tab !== "money" && (
+                <div key={tab} data-page className={slide}>
+                  {tab === "today" && (
+                    <Today
+                      data={data}
+                      today={today}
+                      onEdit={edit}
+                      onAddMoney={addMoney}
+                      onPay={pay}
+                      onBills={seeBills}
+                      shown={!settings && !tour}
+                      streak={days}
+                      onChat={openChat}
+                      onBubble={setBubble}
+                      onSettings={() => openSettings(false)}
+                      badges={badges}
+                      onBadges={() => openSettings(true)}
+                      onWear={wear}
+                    />
+                  )}
+                  {tab === "dashboard" && (
+                    <Dashboard
+                      data={data}
+                      today={today}
+                      onWallet={(wallet) => show({ kind: "wallet", wallet })}
+                    />
+                  )}
+                  {tab === "history" && (
+                    <History data={data} today={today} onEdit={edit} />
+                  )}
+                </div>
+              )}
+              {/* Stays mounted so half-typed entries survive switching tabs. */}
+              <div hidden={tab !== "money"} data-page className={slide}>
+                <MoneyScreen
+                  shown={tab === "money"}
+                  data={data}
+                  today={today}
+                  onAddMoney={addMoney}
+                  onEditMoney={(income) => show({ kind: "income", income })}
+                  onArrived={openWallet}
+                  walletOut={wallet !== null}
+                  onBank={(name) => show({ kind: "bank", name })}
+                  onAddBank={() => setNewBank({})}
+                  onTransfer={() => show({ kind: "transfer" })}
+                  onGoal={(goal?: Goal) => show({ kind: "goal", id: goal?.id })}
+                  onPay={pay}
+                  onDue={({ id }) => show({ kind: "due", id })}
+                  onDays={() => show({ kind: "days" })}
+                  onNewUtang={(kind) =>
+                    show({ kind: "newUtang", start: { kind } })
+                  }
+                  onUtang={({ id }) => show({ kind: "utang", id })}
+                />
               </div>
-            )}
-            {/* Stays mounted so half-typed entries survive switching tabs. */}
-            <div hidden={tab !== "money"} data-page className={slide}>
-              <MoneyScreen
-                shown={tab === "money"}
-                data={data}
-                today={today}
-                onAddMoney={addMoney}
-                onEditMoney={(income) => show({ kind: "income", income })}
-                onArrived={openWallet}
-                walletOut={wallet !== null}
-                onTransfer={() => show({ kind: "transfer" })}
-                onGoal={(goal?: Goal) => show({ kind: "goal", id: goal?.id })}
-                onPay={pay}
-                onDue={({ id }) => show({ kind: "due", id })}
-                onDays={() => show({ kind: "days" })}
-                onNewUtang={(kind) =>
-                  show({ kind: "newUtang", start: { kind } })
-                }
-                onUtang={({ id }) => show({ kind: "utang", id })}
-              />
-            </div>
-          </main>
+            </main>
 
-          <TabBar
-            tab={tab}
-            onTab={go}
-            onAdd={() => show({ kind: "expense" })}
-          />
+            <TabBar
+              tab={tab}
+              onTab={go}
+              onAdd={() => show({ kind: "expense" })}
+            />
 
-          <Sheet
-            open={open}
-            onClose={close}
-            aboveKeyboard={form.kind === "chat"}
-          >
-            {form.kind === "expense" && (
-              <ExpenseForm
-                expense={form.expense}
-                bill={form.bill}
-                start={form.start}
+            <Sheet
+              open={open}
+              onClose={close}
+              aboveKeyboard={form.kind === "chat"}
+            >
+              {form.kind === "expense" && (
+                <ExpenseForm
+                  expense={form.expense}
+                  bill={form.bill}
+                  start={form.start}
+                  data={data}
+                  today={today}
+                  onClose={form.fromChat ? backToChat : close}
+                />
+              )}
+              {form.kind === "chat" && (
+                <ChatForm
+                  data={data}
+                  today={today}
+                  opened={form.opened ?? false}
+                  messages={chat}
+                  onMessages={setChat}
+                  onEdit={(expense) =>
+                    show({ kind: "expense", expense, fromChat: true })
+                  }
+                  onPay={(bill, start) =>
+                    show({ kind: "expense", bill, start, fromChat: true })
+                  }
+                  onNewUtang={(start, message) =>
+                    show({ kind: "newUtang", start, message })
+                  }
+                  onPayUtang={(id, start, message) =>
+                    show({ kind: "utang", id, start, message })
+                  }
+                  onAddMoney={addMoney}
+                  onMove={() => show({ kind: "transfer" })}
+                  onChooseDay={() => {
+                    go("today");
+                    close();
+                  }}
+                  onKeypad={() => show({ kind: "expense" })}
+                />
+              )}
+              {form.kind === "income" && (
+                <IncomeForm
+                  income={form.income}
+                  data={data}
+                  today={today}
+                  onClose={close}
+                />
+              )}
+              {form.kind === "wallet" && (
+                <BalanceForm
+                  wallet={form.wallet}
+                  data={data}
+                  today={today}
+                  onClose={close}
+                />
+              )}
+              {bank && (
+                <BankForm
+                  key={bank.name}
+                  account={bank}
+                  data={data}
+                  today={today}
+                  onAddMoney={() =>
+                    show({ kind: "bankMoney", name: bank.name })
+                  }
+                  onClose={close}
+                />
+              )}
+              {form.kind === "bankMoney" && (
+                <BankMoneyForm
+                  name={form.name}
+                  waiting={form.waiting}
+                  data={data}
+                  today={today}
+                  onClose={close}
+                />
+              )}
+              {form.kind === "goal" && !form.id && (
+                <NewGoalForm onClose={close} />
+              )}
+              {goal && (
+                <GoalForm
+                  goal={goal}
+                  data={data}
+                  today={today}
+                  onClose={close}
+                />
+              )}
+              {dueBill && <DueForm bill={dueBill} onClose={close} />}
+              {form.kind === "newUtang" && (
+                <NewUtangForm
+                  start={form.start}
+                  data={data}
+                  today={today}
+                  onSaved={utangSaved(form.message)}
+                />
+              )}
+              {form.kind === "utang" && utang && (
+                <UtangForm
+                  utang={utang}
+                  start={form.start}
+                  today={today}
+                  onSaved={utangSaved(form.message)}
+                />
+              )}
+              {form.kind === "days" && (
+                <DaysForm data={data} today={today} onClose={close} />
+              )}
+              {form.kind === "transfer" && (
+                <TransferForm data={data} today={today} onClose={close} />
+              )}
+            </Sheet>
+            {wallet && (
+              <OpenWallet
+                waiting={wallet.waiting}
                 data={data}
                 today={today}
-                onClose={form.fromChat ? backToChat : close}
-              />
-            )}
-            {form.kind === "chat" && (
-              <ChatForm
-                data={data}
-                today={today}
-                opened={form.opened ?? false}
-                messages={chat}
-                onMessages={setChat}
-                onEdit={(expense) =>
-                  show({ kind: "expense", expense, fromChat: true })
-                }
-                onPay={(bill, start) =>
-                  show({ kind: "expense", bill, start, fromChat: true })
-                }
-                onNewUtang={(start, message) =>
-                  show({ kind: "newUtang", start, message })
-                }
-                onPayUtang={(id, start, message) =>
-                  show({ kind: "utang", id, start, message })
-                }
-                onAddMoney={addMoney}
-                onMove={() => show({ kind: "transfer" })}
-                onChooseDay={() => {
-                  go("today");
-                  close();
+                onClosed={() => setWallet(null)}
+                onBank={() => {
+                  const { waiting } = wallet;
+                  setWallet(null);
+                  if (accounts.shown.length === 0)
+                    setNewBank({ money: { waiting } });
+                  else show({ kind: "bankMoney", waiting });
                 }}
-                onKeypad={() => show({ kind: "expense" })}
               />
             )}
-            {form.kind === "income" && (
-              <IncomeForm
-                income={form.income}
-                data={data}
-                today={today}
-                onClose={close}
-              />
-            )}
-            {form.kind === "wallet" && (
-              <BalanceForm
-                wallet={form.wallet}
-                data={data}
-                today={today}
-                onClose={close}
-              />
-            )}
-            {form.kind === "goal" && !form.id && (
-              <NewGoalForm onClose={close} />
-            )}
-            {goal && (
-              <GoalForm goal={goal} data={data} today={today} onClose={close} />
-            )}
-            {dueBill && <DueForm bill={dueBill} onClose={close} />}
-            {form.kind === "newUtang" && (
-              <NewUtangForm
-                start={form.start}
-                data={data}
-                today={today}
-                onSaved={utangSaved(form.message)}
-              />
-            )}
-            {form.kind === "utang" && utang && (
-              <UtangForm
-                utang={utang}
-                start={form.start}
-                today={today}
-                onSaved={utangSaved(form.message)}
-              />
-            )}
-            {form.kind === "days" && (
-              <DaysForm data={data} today={today} onClose={close} />
-            )}
-            {form.kind === "transfer" && (
-              <TransferForm data={data} today={today} onClose={close} />
-            )}
-          </Sheet>
-          {wallet && (
-            <OpenWallet
-              waiting={wallet.waiting}
+            <AddBankDialog
+              open={newBank !== null}
+              onClose={() => setNewBank(null)}
+              onAdded={(name) => {
+                setNewBank(null);
+                show(
+                  newBank?.money
+                    ? { kind: "bankMoney", name, ...newBank.money }
+                    : { kind: "bank", name },
+                );
+              }}
+            />
+            <Settings
+              open={settings}
+              atBadges={atBadges}
               data={data}
               today={today}
-              onClosed={() => setWallet(null)}
+              badges={badges}
+              bestStreak={best}
+              onWear={wear}
+              onClose={() => setSettings(false)}
+              // The chat is about the old records, and its Undo must not put any of them into the new ones.
+              onImported={() => {
+                setChat([]);
+                forgetDays();
+              }}
+              onTour={() => {
+                setSettings(false);
+                setTour(true);
+              }}
             />
-          )}
-          <Settings
-            open={settings}
-            atBadges={atBadges}
-            data={data}
-            today={today}
-            badges={badges}
-            bestStreak={best}
-            onWear={wear}
-            onClose={() => setSettings(false)}
-            // The chat is about the old records, and its Undo must not put any of them into the new ones.
-            onImported={() => {
-              setChat([]);
-              forgetDays();
-            }}
-            onTour={() => {
-              setSettings(false);
-              setTour(true);
-            }}
-          />
-          <Tour
-            open={tour}
-            onClose={() => setTour(false)}
-            onStart={() => {
-              setTour(false);
-              addMoney();
-            }}
-          />
-          <WhatsNew open={news && !tour} onClose={endNews} />
-        </div>
-      </OutfitContext>
+            <Tour
+              open={tour}
+              onClose={() => setTour(false)}
+              onStart={() => {
+                setTour(false);
+                addMoney();
+              }}
+            />
+            <WhatsNew open={news && !tour} onClose={endNews} />
+          </div>
+        </OutfitContext>
+      </AccountsContext>
     </CategoriesContext>
   );
 }

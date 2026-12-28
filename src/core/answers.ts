@@ -1,3 +1,4 @@
+import { fromDaily } from "./accounts";
 import {
   computeBudget,
   overspend,
@@ -31,7 +32,7 @@ export function statusReply(
 ): Reply {
   if (wallet)
     return {
-      text: `Your ${wallet} has ${formatMoney(walletBalances(data, today)[wallet])}.`,
+      text: `Your ${wallet} has ${formatMoney(walletBalances(data, today)[wallet] ?? 0)}.`,
     };
   const budget = computeBudget(data, today);
   if (overspend(budget)) return { text: catSays(budget).text, bad: true };
@@ -148,7 +149,7 @@ function lastReply(
 ): Reply {
   const budget = computeBudget(data, today);
   if (!canPlan(budget)) return statusReply(data, today);
-  const { average } = spendingReport(data.expenses, today, 7);
+  const { average } = spendingReport(fromDaily(data.expenses, data), today, 7);
   const short = daysShort(budget, average);
   if (short === null)
     return { text: "You logged nothing this past week, so I can't tell yet." };

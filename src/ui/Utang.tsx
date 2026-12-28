@@ -1,5 +1,6 @@
 import { motion } from "motion/react";
 import { useState, type FormEvent } from "react";
+import { notForSpending } from "../core/accounts";
 import { computeBudget } from "../core/budget";
 import type { PaymentStart, UtangStart } from "../core/chat";
 import { formatDay } from "../core/dates";
@@ -34,7 +35,7 @@ import { PopIcon } from "./PopIcon";
 import { Section } from "./Section";
 import { SheetHeader } from "./Sheet";
 import { useOnce } from "./useOnce";
-import { WalletPicker } from "./wallets";
+import { useWalletNames, WalletPicker } from "./wallets";
 
 type Kind = UtangRecord["kind"];
 
@@ -165,7 +166,7 @@ export function NewUtangForm({
   );
   const [name, setName] = useState(start.name ?? "");
   const [wallet, setWallet] = useState<Wallet>(
-    start.wallet ?? lastWallet(data.expenses),
+    start.wallet ?? lastWallet(data.expenses, notForSpending(data)),
   );
   const [pickedDate, setPickedDate] = useState(start.date ?? null);
   const [before, setBefore] = useState(false);
@@ -334,13 +335,19 @@ export function UtangForm({
   );
   const [pickedDate, setPickedDate] = useState(start?.date ?? null);
   const [errors, setErrors] = useState<Errors>({});
+  const wallets = useWalletNames();
   const [asking, setAsking] = useState<"delete" | "close">();
   const once = useOnce();
   const date = pickedDate ?? today;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const fields = validatePayment({ amount, date, wallet }, utang, today);
+    const fields = validatePayment(
+      { amount, date, wallet },
+      utang,
+      today,
+      wallets,
+    );
     if (!fields.ok) return setErrors(fields.errors);
     const settles = fields.value.amount === left;
     void once(

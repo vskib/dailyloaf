@@ -1,3 +1,4 @@
+import { fromDaily } from "./accounts";
 import {
   computeBudget,
   overspend,
@@ -58,7 +59,10 @@ export function dashboardSays(data: AppData, today: string): Tip | null {
   const budget = computeBudget(data, today);
   const problem =
     shortOfMoney(budget) ??
-    tooFast(budget, spendingReport(expenses, today, 7).average);
+    tooFast(
+      budget,
+      spendingReport(fromDaily(expenses, data), today, 7).average,
+    );
   if (problem) return problem;
   if (expenses.length === 0 && incomes.length > 0)
     return {
@@ -71,11 +75,11 @@ export function dashboardSays(data: AppData, today: string): Tip | null {
 export function moneySays(data: AppData, today: string): Tip | null {
   const { setAside = [], waiting = [] } = data.plan ?? {};
   const balances = walletBalances(data, today);
-  const below = WALLETS.find((w) => balances[w] < 0);
+  const below = Object.keys(balances).find((w) => balances[w]! < 0);
   if (below)
     return {
       mood: "worried",
-      text: `Your ${below} is below zero. Tap your wallet, then ${below}, then Fix balance.`,
+      text: `Your ${below} is below zero. Tap ${(WALLETS as readonly string[]).includes(below) ? `your wallet, then ${below}` : `${below} under Bank accounts`}, then Fix balance.`,
     };
   const bill = comingUp(setAside).bills[0];
   const due = bill && dueSays(bill.due, today);

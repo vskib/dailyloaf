@@ -1,5 +1,6 @@
 import { motion } from "motion/react";
 import { useState, type FormEvent } from "react";
+import { savingsNames } from "../core/accounts";
 import { computeBudget } from "../core/budget";
 import {
   MAX_GOALS,
@@ -168,7 +169,12 @@ export function GoalForm({
   const [confirming, setConfirming] = useState(false);
   const once = useOnce();
   const budget = computeBudget(data, today);
-  const free = budget.status === "no-money" ? 0 : Math.max(0, budget.moneyLeft);
+  const free =
+    budget.status === "no-money"
+      ? 0
+      : Math.max(0, budget.moneyLeft) + budget.unassigned;
+  /** Then taking money out of the goal may leave it held back. */
+  const banked = savingsNames(data).size > 0;
 
   const move = (direction: 1 | -1) => {
     const typed = parseMoney(amount);
@@ -188,7 +194,9 @@ export function GoalForm({
         ? `You reached ${goal.name}!`
         : direction === 1
           ? `Saved for ${goal.name}`
-          : "Back in your budget",
+          : banked
+            ? "Taken out of the goal"
+            : "Back in your budget",
       onClose,
       reaches ? "cheer" : "good",
     );
@@ -248,7 +256,9 @@ export function GoalForm({
         }
       >
         {goal.saved > 0
-          ? `The ${formatMoney(goal.saved)} you saved goes back to your daily budget.`
+          ? banked
+            ? `The ${formatMoney(goal.saved)} you saved is no longer for this goal.`
+            : `The ${formatMoney(goal.saved)} you saved goes back to your daily budget.`
           : "Nothing has been saved in it yet."}
       </Confirm>
     </form>

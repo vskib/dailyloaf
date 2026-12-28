@@ -23,6 +23,8 @@ import {
   type Utang,
 } from "../core/types";
 import { belowZero, walletBalances } from "../core/wallets";
+import { savingsNames } from "../core/accounts";
+import { BankSection } from "./Banks";
 import { ClosedWallet } from "./ClosedWallet";
 import {
   addReserve,
@@ -67,6 +69,8 @@ interface Props {
   onDays: () => void;
   /** The wallet is open over the page, so it is not on it. */
   walletOut: boolean;
+  onBank: (name: string) => void;
+  onAddBank: () => void;
   onTransfer: () => void;
   onGoal: (goal?: Goal) => void;
   onNewUtang: (kind: Utang["kind"]) => void;
@@ -88,6 +92,8 @@ export function MoneyScreen({
   onDue,
   onDays,
   walletOut,
+  onBank,
+  onAddBank,
   onTransfer,
   onGoal,
   onNewUtang,
@@ -106,8 +112,14 @@ export function MoneyScreen({
         today={today}
         walletOut={walletOut}
         onAddMoney={onAddMoney}
-        onTransfer={onTransfer}
       />
+      <BankSection
+        data={data}
+        today={today}
+        onOpen={onBank}
+        onAdd={onAddBank}
+      />
+      <Moves data={data} onTransfer={onTransfer} />
 
       <Section icon={CashIcon} title="Money you got">
         {data.incomes.length === 0 && (
@@ -132,7 +144,7 @@ export function MoneyScreen({
                     {formatDay(income.date, "short")}, {income.wallet}
                   </span>
                 </span>
-                <span className="font-display text-lg font-bold text-good tabular-nums">
+                <span className="font-display text-lg font-bold whitespace-nowrap text-good tabular-nums">
                   +{formatMoney(income.amount)}
                 </span>
                 <span className="sr-only">Edit</span>
@@ -208,7 +220,7 @@ export function MoneyScreen({
       />
 
       <Goals goals={plan.goals ?? []} onOpen={onGoal} onBuy={onPay} />
-      <Savings saved={plan.savings} />
+      <Savings saved={plan.savings} banked={savingsNames(data).size > 0} />
     </div>
   );
 }
@@ -218,16 +230,14 @@ function Wallets({
   today,
   walletOut,
   onAddMoney,
-  onTransfer,
-}: Pick<Props, "data" | "today" | "walletOut" | "onAddMoney" | "onTransfer">) {
+}: Pick<Props, "data" | "today" | "walletOut" | "onAddMoney">) {
   const balances = walletBalances(data, today);
   // Counts up once the wallet is back, when it can be seen.
   const total = useCounted(
-    WALLETS.reduce((t, w) => t + balances[w], 0),
+    WALLETS.reduce((t, w) => t + (balances[w] ?? 0), 0),
     walletOut,
   );
-  const below = belowZero(balances);
-  const once = useOnce();
+  const below = belowZero(balances, WALLETS);
   return (
     <Section icon={WalletIcon} title="Your wallet">
       <p
@@ -238,12 +248,25 @@ function Wallets({
       </p>
       {below && <p className="text-sm font-semibold text-bad">{below}</p>}
       <p className="text-sm text-soft">
-        Total, including money you set aside. Tap the wallet to add money.
+        Cash and e-wallets, with money you set aside. Tap the wallet to add
+        money.
       </p>
       <ClosedWallet out={walletOut} onOpen={onAddMoney} />
+    </Section>
+  );
+}
+
+/** Between any two wallets or bank accounts. */
+function Moves({ data, onTransfer }: Pick<Props, "data" | "onTransfer">) {
+  const once = useOnce();
+  return (
+    <Section icon={MoveIcon} title="Move money">
+      <p className="text-sm text-soft">
+        Between your wallet and bank accounts, like a cash in or a withdrawal.
+      </p>
       <button type="button" onClick={onTransfer} className={wideButton}>
         <PopIcon icon={MoveIcon} size={20} pop={data.transfers.length} /> Move
-        money between wallets
+        money
       </button>
       {data.transfers.length > 0 && (
         <ul className="mt-2">
@@ -488,7 +511,7 @@ function DueButton({
   );
 }
 
-function Savings({ saved }: { saved: number }) {
+function Savings({ saved, banked }: { saved: number; banked: boolean }) {
   const [text, setText] = useState(saved ? centavosToInput(saved) : "");
   const [error, setError] = useState<string>();
   const once = useOnce();
@@ -506,6 +529,8 @@ function Savings({ saved }: { saved: number }) {
       <p className="text-sm text-soft">
         Savings without a goal, also kept out of your daily amount. Set it to 0
         if you need it back.
+        {banked &&
+          " Money in your savings accounts covers this and your goals first."}
       </p>
       <form
         onSubmit={submit}

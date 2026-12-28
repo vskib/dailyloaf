@@ -7,7 +7,10 @@ import type { AppData, DayKind, Expense } from "./core/types";
 import {
   db,
   addCategory,
+  addAccount,
   addExpense,
+  removeAccount,
+  setAccountKind,
   addExpenses,
   addIncome,
   addReserve,
@@ -482,5 +485,49 @@ describe("changes made in the chat", () => {
     await removeCategory((await getSnapshot()).categories![0]!.id);
     expect(await takeBack(changes)).toBe(true);
     expect(await expenses()).toMatchObject([{ id, category: "Other" }]);
+  });
+});
+
+describe("bank accounts", () => {
+  const list = async () => (await getSnapshot()).accounts;
+  const day = "2026-01-10";
+  const income = (wallet: string) =>
+    addIncome({ date: day, amount: 5000, note: "", wallet });
+
+  it("adds, changes, removes and brings back", async () => {
+    await addAccount({ name: "bdo", kind: "savings" });
+    expect(await list()).toEqual([{ name: "BDO", kind: "savings" }]);
+    await expect(addAccount({ name: "BDO", kind: "spend" })).rejects.toThrow(
+      "already",
+    );
+    await setAccountKind("BDO", "spend");
+    await removeAccount("BDO", day);
+    expect(await list()).toEqual([
+      { name: "BDO", kind: "spend", removed: true },
+    ]);
+    await addAccount({ name: "BDO", kind: "savings" });
+    expect(await list()).toEqual([{ name: "BDO", kind: "savings" }]);
+  });
+
+  it("keeps one that holds money", async () => {
+    await addAccount({ name: "BPI", kind: "spend" });
+    await income("BPI");
+    await expect(removeAccount("BPI", day)).rejects.toThrow("₱0");
+    expect(await list()).toEqual([{ name: "BPI", kind: "spend" }]);
+  });
+
+  it("can change GoTyme, which was never added", async () => {
+    await income("GoTyme");
+    expect(await list()).toBeUndefined();
+    await setAccountKind("GoTyme", "savings");
+    expect(await list()).toEqual([{ name: "GoTyme", kind: "savings" }]);
+  });
+
+  it("are kept by an older backup, and replaced by a newer one", async () => {
+    await addAccount({ name: "BPI", kind: "spend" });
+    await replaceAll(empty);
+    expect(await list()).toEqual([{ name: "BPI", kind: "spend" }]);
+    await replaceAll({ ...empty, accounts: [{ name: "PNB", kind: "spend" }] });
+    expect(await list()).toEqual([{ name: "PNB", kind: "spend" }]);
   });
 });

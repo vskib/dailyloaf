@@ -1,11 +1,12 @@
 import { motion } from "motion/react";
 import { RadioGroup } from "radix-ui";
 import { useState, type FormEvent } from "react";
-import { firstDay, isCounted } from "../core/budget";
+import { notForSpending, savingsNames } from "../core/accounts";
+import { budgetChange, firstDay, isCounted } from "../core/budget";
 import { activeCategories, MAX_OWN } from "../core/categories";
 import { isValidDate } from "../core/dates";
 import { MAX_NOTE, validateExpense, type Errors } from "../core/forms";
-import { centavosToInput } from "../core/money";
+import { centavosToInput, formatMoney, parseMoney } from "../core/money";
 import {
   CATEGORIES,
   isBuiltIn,
@@ -21,9 +22,9 @@ import { useCategoryIcon } from "./categories";
 import { CategoryDialog } from "./CategoryDialog";
 import { AddIcon, InfoIcon } from "./icons";
 import { PopIcon } from "./PopIcon";
-import { SheetHeader } from "./Sheet";
+import { SheetHeader, StickyTop } from "./Sheet";
 import { useOnce } from "./useOnce";
-import { WalletPicker } from "./wallets";
+import { useWalletNames, WalletPicker } from "./wallets";
 
 interface Props {
   expense?: Expense;
@@ -55,7 +56,8 @@ export function ExpenseForm({
   );
   const [note, setNote] = useState(expense?.note ?? bill?.name ?? "");
   const [wallet, setWallet] = useState(
-    () => (expense ?? start)?.wallet ?? lastWallet(expenses),
+    () =>
+      (expense ?? start)?.wallet ?? lastWallet(expenses, notForSpending(data)),
   );
   // Until a date is picked, a new expense follows "today", even across midnight.
   const [pickedDate, setPickedDate] = useState<string | null>(
@@ -64,6 +66,7 @@ export function ExpenseForm({
   const [errors, setErrors] = useState<Errors>({});
   const [making, setMaking] = useState(false);
   const iconOf = useCategoryIcon();
+  const wallets = useWalletNames();
   const once = useOnce();
   const date = pickedDate ?? today;
   const yours = activeCategories(data.categories).map((c) => c.name);
@@ -72,6 +75,43 @@ export function ExpenseForm({
     expense && !isBuiltIn(expense.category) && !yours.includes(expense.category)
       ? [...yours, expense.category]
       : yours;
+
+  const fromSavings = savingsNames(data).has(wallet);
+  /** What paying it from savings takes from the daily money: the part that goals and other savings needed. */
+  const needed = () => {
+    const typed = parseMoney(amount);
+    if (!typed.ok || !isValidDate(date)) return 0;
+    const others = {
+      ...data,
+      expenses: expenses.filter((e) => e.id !== expense?.id),
+    };
+    const change = budgetChange(
+      others,
+      {
+        ...others,
+        plan: plan && {
+          ...plan,
+          setAside: plan.setAside.filter((b) => b.id !== bill?.id),
+          goals: plan.goals?.filter((g) => g.id !== bill?.id),
+        },
+        expenses: [
+          ...others.expenses,
+          {
+            id: "preview",
+            date,
+            amount: typed.value,
+            category: "Other",
+            note: "",
+            wallet,
+            createdAt: 0,
+          },
+        ],
+      },
+      today,
+    );
+    return Math.max(0, -change);
+  };
+  const lost = fromSavings ? needed() : 0;
 
   /** Removes a field's error as soon as it is changed. */
   const clear = (field: string) => setErrors(({ [field]: _, ...rest }) => rest);
@@ -85,6 +125,7 @@ export function ExpenseForm({
     const result = validateExpense(
       { amount, category, note, date, wallet },
       own,
+      wallets,
     );
     if (!result.ok) return setErrors(result.errors);
     if (expense)
@@ -108,32 +149,34 @@ export function ExpenseForm({
   return (
     <>
       <form onSubmit={submit} noValidate>
-        <SheetHeader
-          title={
-            expense
-              ? "Edit expense"
-              : isGoal
-                ? "Buy your goal"
-                : bill
-                  ? "Pay a bill"
-                  : "Add expense"
-          }
-          onDelete={
-            expense &&
-            (() =>
-              void once(
-                () => deleteExpense(expense.id),
-                "Expense deleted",
-                onClose,
-              ))
-          }
-          deleteLabel="Delete expense"
-        />
-        <AmountInput
-          value={amount}
-          onChange={changeAmount}
-          error={errors.amount}
-        />
+        <StickyTop>
+          <SheetHeader
+            title={
+              expense
+                ? "Edit expense"
+                : isGoal
+                  ? "Buy your goal"
+                  : bill
+                    ? "Pay a bill"
+                    : "Add expense"
+            }
+            onDelete={
+              expense &&
+              (() =>
+                void once(
+                  () => deleteExpense(expense.id),
+                  "Expense deleted",
+                  onClose,
+                ))
+            }
+            deleteLabel="Delete expense"
+          />
+          <AmountInput
+            value={amount}
+            onChange={changeAmount}
+            error={errors.amount}
+          />
+        </StickyTop>
 
         <div className="mt-3 grid grid-cols-4 gap-2">
           <RadioGroup.Root
@@ -181,6 +224,13 @@ export function ExpenseForm({
 
         <h3 className="mt-3 mb-1.5 text-sm font-bold">Paid from</h3>
         <WalletPicker label="Paid from" value={wallet} onChange={setWallet} />
+        {fromSavings && (
+          <p className="mt-1.5 text-sm text-soft">
+            {lost > 0
+              ? `${formatMoney(lost)} of this was set aside for savings or goals, so it comes out of your daily amount.`
+              : "Paid from savings, so it doesn't use up your daily amount."}
+          </p>
+        )}
 
         <div className="mt-3 grid grid-cols-[1fr_auto] gap-2">
           <input

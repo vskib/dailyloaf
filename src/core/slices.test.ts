@@ -9,6 +9,8 @@ const budget = (change: Partial<ActiveBudget> = {}): ActiveBudget => ({
   received: 140000,
   spent: 5000,
   held: 0,
+  saved: 0,
+  unassigned: 0,
   waiting: 0,
   moneyLeft: 135000,
   until: "2026-01-11",

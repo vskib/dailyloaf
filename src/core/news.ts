@@ -10,6 +10,14 @@ export interface News {
 /** Newest first. */
 export const NEWS: News[] = [
   {
+    id: "2026-12-28-bank-accounts",
+    lines: [
+      "Add your bank accounts, in the Money tab",
+      "Mark one as savings to keep it out of each day",
+      "GoTyme and MariBank are now with your banks",
+    ],
+  },
+  {
     id: "2026-12-28-contact-email",
     lines: ["The email for questions about Loaf is corrected"],
   },

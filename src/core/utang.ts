@@ -1,7 +1,9 @@
+import { savingsNames } from "./accounts";
 import { formatMoney } from "./money";
 import { isValidDate } from "./dates";
 import { validateReserve, type Errors, type Result } from "./forms";
 import {
+  FIRST_WALLETS,
   isWallet,
   type AppData,
   type Expense,
@@ -60,9 +62,11 @@ export function utangMoves(
  * an utang goes to the oldest one first, and a payment uses what is held before anything else.
  */
 export function heldForUtang(
-  { plan, incomes }: Pick<AppData, "plan" | "incomes">,
+  data: Pick<AppData, "plan" | "incomes" | "accounts">,
   today: string,
 ): Map<string, number> {
+  const { plan, incomes } = data;
+  const savings = savingsNames(data);
   const held = new Map<string, number>();
   const debts = (plan?.utang ?? [])
     .filter((u) => u.kind === "borrowed" && u.date <= today)
@@ -82,7 +86,8 @@ export function heldForUtang(
           },
         });
   for (const income of incomes)
-    if (income.date <= today)
+    // What goes into savings is held back already.
+    if (income.date <= today && !savings.has(income.wallet))
       events.push({
         at: income.createdAt,
         run: () => {
@@ -186,6 +191,7 @@ export function validatePayment(
   draft: { amount: string; date: string; wallet: string },
   utang: Utang,
   today: string,
+  wallets: readonly string[] = FIRST_WALLETS,
 ): Result<PaymentFields> {
   const { date, wallet } = draft;
   const errors: Errors = {};
@@ -196,7 +202,7 @@ export function validatePayment(
   checkDate(date, today, errors);
   if (!errors.date && date < utang.date)
     errors.date = "That is before the utang itself.";
-  if (!isWallet(wallet))
+  if (!isWallet(wallet, wallets))
     return { ok: false, errors: { ...errors, wallet: "Choose a wallet." } };
   return base.ok && Object.keys(errors).length === 0
     ? { ok: true, value: { amount: base.value.amount, date, wallet } }

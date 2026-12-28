@@ -1,6 +1,7 @@
 import { motion } from "motion/react";
 import { useMemo, useState, type PointerEvent } from "react";
-import { computeBudget, sum, totalSaved, type Budget } from "../core/budget";
+import { fromDaily } from "../core/accounts";
+import { computeBudget, sum, type Budget } from "../core/budget";
 import { formatDay } from "../core/dates";
 import { dashboardSays } from "../core/guide";
 import {
@@ -18,7 +19,7 @@ import { WaitingIcon } from "./icons";
 import { Mascot } from "./Mascot";
 import { PopIcon } from "./PopIcon";
 import { Ring, ringColor } from "./Ring";
-import { WalletBadge } from "./wallets";
+import { useAccounts, WalletBadge } from "./wallets";
 
 const RANGES = [7, 30];
 
@@ -32,6 +33,7 @@ export function Dashboard({ data, today, onWallet }: Props) {
   const { expenses, incomes } = data;
   const budget = useMemo(() => computeBudget(data, today), [data, today]);
   const balances = useMemo(() => walletBalances(data, today), [data, today]);
+  const { shown } = useAccounts();
   const [length, setLength] = useState(7);
   const iconOf = useCategoryIcon();
   const report = useMemo(
@@ -39,8 +41,8 @@ export function Dashboard({ data, today, onWallet }: Props) {
     [expenses, today, length],
   );
   const average = useMemo(
-    () => spendingReport(expenses, today, 7).average,
-    [expenses, today],
+    () => spendingReport(fromDaily(expenses, data), today, 7).average,
+    [expenses, data, today],
   );
   const arrived = sum(
     incomes.filter((i) => i.date >= report.days[0]!.date && i.date <= today),
@@ -55,12 +57,11 @@ export function Dashboard({ data, today, onWallet }: Props) {
       <section className="rounded-[20px] bg-card shadow-card p-5">
         <h2 className="font-sans font-semibold text-soft">All your money</h2>
         <p className="font-display text-4xl font-bold break-words">
-          {formatMoney(WALLETS.reduce((t, w) => t + balances[w], 0))}
+          {formatMoney(Object.values(balances).reduce((t, b) => t + b, 0))}
         </p>
         {budget.status !== "no-money" && (
           <Split
             budget={budget}
-            savings={data.plan ? totalSaved(data.plan) : 0}
             utang={[...heldForUtang(data, today).values()].reduce(
               (t, held) => t + held,
               0,
@@ -68,26 +69,42 @@ export function Dashboard({ data, today, onWallet }: Props) {
           />
         )}
         <Forecast budget={budget} average={average} />
-        <div className="mt-4 grid grid-cols-2 gap-x-4 border-t border-line pt-2">
-          {WALLETS.map((wallet) => (
-            <button
-              key={wallet}
-              type="button"
-              onClick={() => onWallet(wallet)}
-              className="flex min-w-0 items-center gap-2.5 rounded-2xl py-2 text-left"
-            >
-              <WalletBadge wallet={wallet} />
-              <span className="min-w-0">
-                <span className="block text-sm text-soft">{wallet}</span>
-                <span
-                  className={`block font-display font-bold break-words tabular-nums ${balances[wallet] < 0 ? "text-bad" : ""}`}
-                >
-                  {formatMoney(balances[wallet])}
-                </span>
-              </span>
-            </button>
-          ))}
-        </div>
+        {[
+          { title: "Cash and e-wallets", names: [...WALLETS] as Wallet[] },
+          { title: "Bank accounts", names: shown.map((a) => a.name) },
+        ].map(
+          ({ title, names }) =>
+            names.length > 0 && (
+              <div key={title} className="mt-4 border-t border-line pt-3">
+                <h3 className="text-sm font-semibold text-soft">{title}</h3>
+                <div className="grid grid-cols-2 gap-x-4">
+                  {names.map((wallet) => {
+                    const holds = balances[wallet] ?? 0;
+                    return (
+                      <button
+                        key={wallet}
+                        type="button"
+                        onClick={() => onWallet(wallet)}
+                        className="flex min-w-0 items-center gap-2.5 rounded-2xl py-2 text-left"
+                      >
+                        <WalletBadge wallet={wallet} />
+                        <span className="min-w-0">
+                          <span className="block text-sm break-words text-soft">
+                            {wallet}
+                          </span>
+                          <span
+                            className={`block font-display font-bold break-words tabular-nums ${holds < 0 ? "text-bad" : ""}`}
+                          >
+                            {formatMoney(holds)}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ),
+        )}
       </section>
 
       <section className="rounded-[20px] bg-card shadow-card p-5">
@@ -184,15 +201,7 @@ export function Dashboard({ data, today, onWallet }: Props) {
 type ActiveMoney = Exclude<Budget, { status: "no-money" }>;
 
 /** How the money you hold divides between spending, bills, savings and paying back utang. */
-function Split({
-  budget,
-  savings,
-  utang,
-}: {
-  budget: ActiveMoney;
-  savings: number;
-  utang: number;
-}) {
+function Split({ budget, utang }: { budget: ActiveMoney; utang: number }) {
   const parts = [
     {
       label: "To spend",
@@ -201,12 +210,12 @@ function Split({
     },
     {
       label: "Bills",
-      amount: budget.held - savings - utang,
+      amount: budget.held - budget.saved - utang,
       color: "bg-[#2a78d6] dark:bg-[#3987e5]",
     },
     {
       label: "Savings",
-      amount: savings,
+      amount: budget.saved,
       color: "bg-[#1baf7a] dark:bg-[#199e70]",
     },
     ...(utang > 0

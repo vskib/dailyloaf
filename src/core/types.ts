@@ -40,8 +40,37 @@ export interface CustomCategory {
   removed?: true;
 }
 
-export const WALLETS = ["Cash", "GCash", "Maya", "GoTyme", "MariBank"] as const;
-export type Wallet = (typeof WALLETS)[number];
+/** The ones everyone has. Bank accounts are apart from these (see accounts.ts). */
+export const WALLETS = ["Cash", "GCash", "Maya"] as const;
+/** These were wallets before there were bank accounts, so records can use them without an account in the list. */
+export const FIRST_WALLETS = [...WALLETS, "GoTyme", "MariBank"] as const;
+/** Where money is: the name of a wallet or of a bank account. */
+export type Wallet = string;
+
+/** For a bank whose logo the app does not have. */
+export const ACCOUNT_COLORS = [
+  "blue",
+  "teal",
+  "green",
+  "orange",
+  "red",
+  "pink",
+  "purple",
+  "gray",
+] as const;
+export type AccountColor = (typeof ACCOUNT_COLORS)[number];
+
+/** "spend" counts in the daily amount. "savings" is held back from it. */
+export type AccountKind = "spend" | "savings";
+
+/** A bank account. Records keep its name, so the name never changes. */
+export interface Account {
+  name: string;
+  kind: AccountKind;
+  color?: AccountColor;
+  /** No longer offered, but old records still use it. */
+  removed?: true;
+}
 
 /** All amounts are integer centavos. All dates are local calendar days, YYYY-MM-DD. */
 export interface ReserveFields {
@@ -139,7 +168,7 @@ export interface Expense extends ExpenseFields {
   createdAt: number;
 }
 
-/** Moving money between wallets. It never changes the budget. */
+/** Moving money between wallets and bank accounts. It only changes the budget when it goes into or out of savings. */
 export interface TransferFields {
   date: string;
   amount: number;
@@ -159,6 +188,8 @@ export interface AppData {
   nickname?: string;
   /** The user's own, in the order made. Missing until the first one. */
   categories?: CustomCategory[];
+  /** Bank accounts, in the order added. Missing until the first one. Read them with accountsOf, which adds those that records use. */
+  accounts?: Account[];
   plan: Plan | null;
   incomes: Income[];
   expenses: Expense[];
@@ -171,5 +202,9 @@ export const isCategoryIcon = (v: unknown): v is CategoryIcon =>
   (CATEGORY_ICONS as readonly unknown[]).includes(v);
 export const isDayKind = (v: unknown): v is DayKind =>
   (DAY_KINDS as readonly unknown[]).includes(v);
-export const isWallet = (v: unknown): v is Wallet =>
-  (WALLETS as readonly unknown[]).includes(v);
+export const isAccountColor = (v: unknown): v is AccountColor =>
+  (ACCOUNT_COLORS as readonly unknown[]).includes(v);
+export const isWallet = (
+  v: unknown,
+  known: readonly Wallet[] = FIRST_WALLETS,
+): v is Wallet => (known as readonly unknown[]).includes(v);

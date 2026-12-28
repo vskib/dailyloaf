@@ -14,12 +14,22 @@ const MADE_WITH = [
   ["Workbox", "opening without internet"],
 ];
 
-/** The company that each app's own terms name. */
+/** The company that each app's own terms or its page in the App Store name. */
 const LOGOS_FROM: [Wallet, string][] = [
   ["GCash", "G-Xchange, Inc."],
   ["Maya", "Maya Philippines, Inc."],
   ["GoTyme", "GoTyme Bank Corporation"],
   ["MariBank", "MariBank Philippines, Inc."],
+  ["BDO", "BDO Unibank, Inc."],
+  ["BPI", "Bank of the Philippine Islands"],
+  ["Metrobank", "Metropolitan Bank & Trust Company"],
+  ["Landbank", "Land Bank of the Philippines"],
+  ["UnionBank", "UnionBank of the Philippines"],
+  ["Security Bank", "Security Bank Corporation"],
+  ["RCBC", "Rizal Commercial Banking Corporation"],
+  ["PNB", "Philippine National Bank"],
+  ["China Bank", "China Banking Corporation"],
+  ["EastWest", "East West Banking Corporation"],
 ];
 
 /** A row in Settings that opens who made the parts of the app, and their licenses. */
@@ -57,7 +67,7 @@ export function Credits() {
                 ))}
               </ul>
             </Card>
-            <Card title="Wallet logos">
+            <Card title="Wallet and bank logos">
               <ul className="space-y-3">
                 {LOGOS_FROM.map(([wallet, company]) => (
                   <li key={wallet} className="flex items-center gap-3">

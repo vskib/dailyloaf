@@ -1,7 +1,9 @@
+import { fromDaily, savingsNames } from "./accounts";
 import { addDays, daysBetween, weekday } from "./dates";
 import { daysDiffer, SAME_DAYS, sharesBetween, sharesOn } from "./days";
 import { EMPTY_PLAN, type AppData, type DayKind, type Plan } from "./types";
 import { heldForUtang, utangMoves } from "./utang";
+import { walletBalances } from "./wallets";
 
 interface Totals {
   /** Money that has arrived, up to today. Utang adds what came in and takes off what went out. */
@@ -10,6 +12,10 @@ interface Totals {
   spent: number;
   /** Bills set aside, savings, goals, and what is held to pay back utang. */
   held: number;
+  /** The part of what is held that is savings: what savings accounts hold, or savings and goals when those come to more. */
+  saved: number;
+  /** What savings accounts hold beyond savings and goals. A goal can take it without changing what is left. */
+  unassigned: number;
   /** Expected money that has not arrived. Shown, never counted. */
   waiting: number;
   moneyLeft: number;
@@ -40,6 +46,20 @@ export const sum = (items: readonly { amount: number }[]): number =>
 /** General savings plus what is in every goal. */
 export const totalSaved = ({ savings, goals = [] }: Plan): number =>
   goals.reduce((t, g) => t + g.saved, savings);
+
+/** What savings accounts hold. Like `spent`, it counts expenses dated later. */
+function inSavings(data: AppData, today: string, first: string): number {
+  const savings = savingsNames(data);
+  if (savings.size === 0) return 0;
+  const balances = walletBalances(data, today, first);
+  const later = data.expenses.filter(
+    (e) => e.date > today && savings.has(e.wallet),
+  );
+  return [...savings].reduce(
+    (t, name) => t + (balances[name] ?? 0),
+    -sum(later),
+  );
+}
 
 type Money = Pick<AppData, "incomes" | "plan">;
 
@@ -74,9 +94,13 @@ export function computeBudget(data: AppData, today: string): Budget {
 
   const { until, setAside, waiting, days = SAME_DAYS } = plan ?? EMPTY_PLAN;
   const received = sum(arrived) + sum(utangMoves(plan, first, today));
+  // The money for goals is taken to be in the savings accounts first, so it is never held twice.
+  const planned = totalSaved(plan ?? EMPTY_PLAN);
+  const banked = inSavings(data, today, first);
+  const saved = Math.max(planned, banked);
   const held =
     sum(setAside) +
-    totalSaved(plan ?? EMPTY_PLAN) +
+    saved +
     [...heldForUtang(data, today).values()].reduce((t, h) => t + h, 0);
   const counted = expenses.filter((e) => e.date >= first);
   const spent = sum(counted);
@@ -84,12 +108,16 @@ export function computeBudget(data: AppData, today: string): Budget {
     received,
     spent,
     held,
+    saved,
+    unassigned: saved - planned,
     waiting: sum(waiting),
     moneyLeft: received - held - spent,
   };
   if (until === null || until < today) return { status: "no-date", ...totals };
 
-  const spentToday = sum(counted.filter((e) => e.date === today));
+  const spentToday = sum(
+    fromDaily(counted, data).filter((e) => e.date === today),
+  );
   const daysLeft = daysBetween(today, until) + 1;
   const toSplit = totals.moneyLeft + spentToday;
   const dailyLimit = partOf(toSplit, days, today, today, until);
@@ -105,6 +133,20 @@ export function computeBudget(data: AppData, today: string): Budget {
     uneven: daysDiffer(days, today, until),
     days,
   };
+}
+
+/** How much more, or less when negative, there is to spend once the data is `after`. Savings and goals can make this differ from
+ *  the amount that moved. */
+export function budgetChange(
+  before: AppData,
+  after: AppData,
+  today: string,
+): number {
+  const left = (data: AppData) => {
+    const budget = computeBudget(data, today);
+    return budget.status === "no-money" ? 0 : budget.moneyLeft;
+  };
+  return left(after) - left(before);
 }
 
 /** What each weekday gets as things stand, Sunday first. Null for one that does not come by the last day, and for all of them when there

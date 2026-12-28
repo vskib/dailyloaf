@@ -1,4 +1,10 @@
 import {
+  accountsOf,
+  bankNamed,
+  MAX_ACCOUNT,
+  MAX_KEPT_ACCOUNTS,
+} from "./accounts";
+import {
   activeCategories,
   MAX_KEPT,
   MAX_OWN,
@@ -10,14 +16,20 @@ import {
   MAX_NAME,
   MAX_NOTE,
   MAX_RESERVES,
+  isVisible,
+  tidy,
   validateNickname,
 } from "./forms";
 import { isMoney } from "./money";
 import {
+  FIRST_WALLETS,
+  isAccountColor,
   isBuiltIn,
   isCategoryIcon,
   isDayKind,
   isWallet,
+  WALLETS,
+  type Account,
   type AppData,
   type CustomCategory,
   type DayKind,
@@ -40,21 +52,28 @@ const MAX_RECORDS = 50_000;
 export type BackupResult =
   { ok: true; data: AppData } | { ok: false; errors: string[] };
 
-export const createBackup = (
-  { nickname, categories, plan, incomes, expenses, transfers }: AppData,
-  now: Date,
-): string =>
+/** Any that records use must be in the file, except the first wallets, which every version knows. */
+function accountsToKeep(data: AppData): Account[] | undefined {
+  const listed = new Set(data.accounts);
+  const accounts = accountsOf(data).filter(
+    (a) => listed.has(a) || !isWallet(a.name),
+  );
+  return accounts.length > 0 ? accounts : undefined;
+}
+
+export const createBackup = (data: AppData, now: Date): string =>
   JSON.stringify(
     {
       app: APP,
       version: VERSION,
       exportedAt: now.toISOString(),
-      nickname,
-      categories,
-      plan,
-      incomes,
-      expenses,
-      transfers,
+      nickname: data.nickname,
+      categories: data.categories,
+      accounts: accountsToKeep(data),
+      plan: data.plan,
+      incomes: data.incomes,
+      expenses: data.expenses,
+      transfers: data.transfers,
     },
     null,
     2,
@@ -66,6 +85,8 @@ const isObject = (v: unknown): v is Raw =>
 const isId = (v: unknown): v is string =>
   typeof v === "string" && v.length > 0 && v.length <= 100;
 
+/** The names that records in this file can use. */
+type Wallets = readonly string[];
 type Entry = Pick<Income, "id" | "date" | "amount" | "createdAt">;
 
 function readEntry(raw: unknown): Entry | string {
@@ -83,21 +104,21 @@ function readEntry(raw: unknown): Entry | string {
   return { id, date, amount, createdAt };
 }
 
-function readIncome(raw: unknown): Income | string {
+function readIncome(raw: unknown, wallets: Wallets): Income | string {
   const entry = readEntry(raw);
   if (typeof entry === "string") return entry;
   const { note, wallet } = raw as Raw;
   if (typeof note !== "string" || note.length > MAX_NOTE)
     return "has an invalid note";
-  if (!isWallet(wallet)) return "has an unknown wallet";
+  if (!isWallet(wallet, wallets)) return "has an unknown wallet";
   return { ...entry, note, wallet };
 }
 
-function readTransfer(raw: unknown): Transfer | string {
+function readTransfer(raw: unknown, wallets: Wallets): Transfer | string {
   const entry = readEntry(raw);
   if (typeof entry === "string") return entry;
   const { from, to, feeId } = raw as Raw;
-  if (!isWallet(from) || !isWallet(to) || from === to)
+  if (!isWallet(from, wallets) || !isWallet(to, wallets) || from === to)
     return "has invalid wallets";
   if (feeId !== undefined && !isId(feeId)) return "has an invalid fee";
   return { ...entry, from, to, ...(feeId !== undefined && { feeId }) };
@@ -106,8 +127,9 @@ function readTransfer(raw: unknown): Transfer | string {
 function readExpense(
   raw: unknown,
   own: readonly CustomCategory[],
+  wallets: Wallets,
 ): Expense | string {
-  const entry = readIncome(raw);
+  const entry = readIncome(raw, wallets);
   if (typeof entry === "string") return entry;
   const { category } = raw as Raw;
   return isBuiltIn(category) || own.some((c) => c.name === category)
@@ -135,6 +157,36 @@ function readCategories(raw: unknown): CustomCategory[] | null {
     own.push({ id, name, icon, ...(removed && { removed }) });
   }
   return activeCategories(own).length > MAX_OWN ? null : own;
+}
+
+function readAccounts(raw: unknown): Account[] | null {
+  if (!Array.isArray(raw) || raw.length > MAX_KEPT_ACCOUNTS) return null;
+  const accounts: Account[] = [];
+  const taken = new Set<string>(WALLETS.map((w) => w.toLowerCase()));
+  for (const item of raw) {
+    if (!isObject(item)) return null;
+    const { name, kind, color, removed } = item;
+    if (
+      typeof name !== "string" ||
+      !isVisible(name) ||
+      tidy(name) !== name ||
+      [...name].length > MAX_ACCOUNT ||
+      (bankNamed(name) ?? name) !== name ||
+      taken.has(name.toLowerCase()) ||
+      (kind !== "spend" && kind !== "savings") ||
+      (color !== undefined && !isAccountColor(color)) ||
+      (removed !== undefined && removed !== true)
+    )
+      return null;
+    taken.add(name.toLowerCase());
+    accounts.push({
+      name,
+      kind,
+      ...(color && { color }),
+      ...(removed && { removed }),
+    });
+  }
+  return accounts;
 }
 
 /** Reads every record in a list, noting each bad or repeated one. */
@@ -211,34 +263,34 @@ function readGoals(raw: unknown): Goal[] | null {
   return goals;
 }
 
-function readPayments(raw: unknown): UtangPayment[] | null {
+function readPayments(raw: unknown, wallets: Wallets): UtangPayment[] | null {
   if (!Array.isArray(raw) || raw.length > MAX_PAYMENTS) return null;
   const payments: UtangPayment[] = [];
   for (const item of raw) {
     const entry = readEntry(item);
     if (typeof entry === "string") return null;
     const { wallet } = item as Raw;
-    if (!isWallet(wallet) || payments.some((p) => p.id === entry.id))
+    if (!isWallet(wallet, wallets) || payments.some((p) => p.id === entry.id))
       return null;
     payments.push({ ...entry, wallet });
   }
   return payments;
 }
 
-function readUtang(raw: unknown): Utang[] | null {
+function readUtang(raw: unknown, wallets: Wallets): Utang[] | null {
   if (!Array.isArray(raw) || raw.length > MAX_UTANG) return null;
   const list: Utang[] = [];
   for (const item of raw) {
     const entry = readEntry(item);
     if (typeof entry === "string") return null;
     const { kind, name, wallet } = item as Raw;
-    const payments = readPayments((item as Raw).payments);
+    const payments = readPayments((item as Raw).payments, wallets);
     if (
       (kind !== "borrowed" && kind !== "lent") ||
       typeof name !== "string" ||
       !name.trim() ||
       name.length > MAX_NAME ||
-      (wallet !== null && !isWallet(wallet)) ||
+      (wallet !== null && !isWallet(wallet, wallets)) ||
       !payments ||
       list.some((u) => u.id === entry.id)
     )
@@ -254,7 +306,11 @@ function readUtang(raw: unknown): Utang[] | null {
 const readDays = (raw: unknown): DayKind[] | null =>
   Array.isArray(raw) && raw.length === 7 && raw.every(isDayKind) ? raw : null;
 
-function readPlan(raw: unknown, errors: string[]): Plan | null {
+function readPlan(
+  raw: unknown,
+  errors: string[],
+  wallets: Wallets,
+): Plan | null {
   if (raw === null) return null;
   const fail = (message: string) => {
     errors.push(`The plan ${message}.`);
@@ -272,7 +328,8 @@ function readPlan(raw: unknown, errors: string[]): Plan | null {
   // Backups made before goals or utang existed have none.
   const goals = raw.goals === undefined ? undefined : readGoals(raw.goals);
   if (goals === null) return fail("has an invalid savings goal");
-  const utang = raw.utang === undefined ? undefined : readUtang(raw.utang);
+  const utang =
+    raw.utang === undefined ? undefined : readUtang(raw.utang, wallets);
   if (utang === null) return fail("has an invalid utang");
   // Missing until the days are set.
   const days = raw.days === undefined ? undefined : readDays(raw.days);
@@ -321,16 +378,22 @@ export function parseBackup(text: string): BackupResult {
   const placed = (item: unknown) =>
     beforeWallets && isObject(item) ? { ...item, wallet: "Cash" } : item;
   const errors: string[] = [];
+  // Backups made before bank accounts existed have none.
+  const accounts =
+    raw.accounts === undefined ? undefined : readAccounts(raw.accounts);
+  if (accounts === null) return reject("The list of bank accounts is damaged.");
+  const wallets = [...FIRST_WALLETS, ...(accounts ?? []).map((a) => a.name)];
   const plan = readPlan(
     beforeMoney ? planFromVersion2(raw.plan) : raw.plan,
     errors,
+    wallets,
   );
   const incomes = beforeMoney
     ? []
     : readRecords(
         raw.incomes,
         "Money",
-        (item) => readIncome(placed(item)),
+        (item) => readIncome(placed(item), wallets),
         errors,
       );
   // Backups made before these existed have none.
@@ -341,12 +404,17 @@ export function parseBackup(text: string): BackupResult {
   const expenses = readRecords(
     raw.expenses,
     "Expense",
-    (item) => readExpense(placed(item), categories ?? []),
+    (item) => readExpense(placed(item), categories ?? [], wallets),
     errors,
   );
   const transfers = beforeWallets
     ? []
-    : readRecords(raw.transfers, "Transfer", readTransfer, errors);
+    : readRecords(
+        raw.transfers,
+        "Transfer",
+        (item) => readTransfer(item, wallets),
+        errors,
+      );
   // Backups made before nicknames existed have none.
   const name =
     raw.nickname === undefined
@@ -360,6 +428,7 @@ export function parseBackup(text: string): BackupResult {
         data: {
           ...(name?.ok && { nickname: name.value }),
           ...(categories && { categories }),
+          ...(accounts && { accounts }),
           plan,
           incomes,
           expenses,

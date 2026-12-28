@@ -2,6 +2,7 @@ import { daysBetween, isValidDate } from "./dates";
 import { parseMoney } from "./money";
 import {
   isBuiltIn,
+  FIRST_WALLETS,
   isWallet,
   type ExpenseFields,
   type IncomeFields,
@@ -41,12 +42,16 @@ function money(text: string, field: string, errors: Errors): number {
   return 0;
 }
 
-function entry(draft: IncomeDraft, errors: Errors): IncomeFields {
+function entry(
+  draft: IncomeDraft,
+  errors: Errors,
+  wallets: readonly string[],
+): IncomeFields {
   const note = draft.note.trim();
   if (!isValidDate(draft.date)) errors.date = "Choose a valid date.";
   if (note.length > MAX_NOTE)
     errors.note = `Keep the note under ${MAX_NOTE} characters.`;
-  const wallet = isWallet(draft.wallet) ? draft.wallet : "Cash";
+  const wallet = isWallet(draft.wallet, wallets) ? draft.wallet : "Cash";
   if (wallet !== draft.wallet) errors.wallet = "Choose a wallet.";
   return {
     date: draft.date,
@@ -60,9 +65,10 @@ function entry(draft: IncomeDraft, errors: Errors): IncomeFields {
 export function validateExpense(
   draft: ExpenseDraft,
   own: readonly string[] = [],
+  wallets: readonly string[] = FIRST_WALLETS,
 ): Result<ExpenseFields> {
   const errors: Errors = {};
-  const fields = entry(draft, errors);
+  const fields = entry(draft, errors, wallets);
   const { category } = draft;
   if (!isBuiltIn(category) && !own.includes(category))
     return { ok: false, errors: { ...errors, category: "Choose a category." } };
@@ -72,9 +78,10 @@ export function validateExpense(
 export function validateIncome(
   draft: IncomeDraft,
   today: string,
+  wallets: readonly string[] = FIRST_WALLETS,
 ): Result<IncomeFields> {
   const errors: Errors = {};
-  const fields = entry(draft, errors);
+  const fields = entry(draft, errors, wallets);
   if (!errors.date && draft.date > today)
     errors.date =
       'Use the day it arrived. For later money, use "Still waiting for".';

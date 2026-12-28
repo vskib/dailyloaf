@@ -9,6 +9,7 @@ import {
 } from "../core/budget";
 import { removedNames } from "../core/categories";
 import { formatDay } from "../core/dates";
+import { fromDaily, removedAccounts } from "../core/accounts";
 import { quickPicks, weeklyRecap } from "../core/insights";
 import { leftoverSlice } from "../core/leftover";
 import { catSays, greeting, recapSays } from "../core/message";
@@ -82,8 +83,15 @@ export function Today({
   const budget = useMemo(() => computeBudget(data, today), [data, today]);
   const iconOf = useCategoryIcon();
   const picks = useMemo(
-    () => quickPicks(expenses, today, removedNames(data.categories)),
-    [expenses, today, data.categories],
+    () =>
+      quickPicks(
+        expenses,
+        today,
+        removedNames(data.categories),
+        undefined,
+        removedAccounts(data),
+      ),
+    [expenses, today, data],
   );
   const recap = useMemo(() => weeklyRecap(expenses, today), [expenses, today]);
   const newBadge = badges.find((b) => b.earnedOn === today);
@@ -93,8 +101,8 @@ export function Today({
   const message = catSays(budget);
   const worried = message.mood === "worried";
   const leftover = useMemo(
-    () => leftoverSlice(noteBefore(today), expenses, today),
-    [expenses, today],
+    () => leftoverSlice(noteBefore(today), fromDaily(expenses, data), today),
+    [expenses, data, today],
   );
   const { pose, walking, away } = useScene(
     newBadge?.days ?? (leftover === null ? undefined : `leftover ${today}`),

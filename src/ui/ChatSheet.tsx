@@ -29,6 +29,7 @@ import {
 import type { Edit } from "../core/corrections";
 import { addDays, formatDay } from "../core/dates";
 import { removedNames } from "../core/categories";
+import { removedAccounts } from "../core/accounts";
 import { quickPicks } from "../core/insights";
 import { affordSays, catSays } from "../core/message";
 import { formatMoney } from "../core/money";
@@ -189,6 +190,7 @@ export function ChatForm({
     today,
     removedNames(data.categories),
     2,
+    removedAccounts(data),
   );
 
   // Moves only the list. scrollIntoView would move the page behind the keyboard too.
