@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta http-equiv="Content-Security-Policy" content="default-src &#39;self&#39;; style-src &#39;self&#39; &#39;unsafe-inline&#39;; img-src &#39;self&#39; data:; object-src &#39;none&#39;; base-uri &#39;none&#39;; form-action &#39;none&#39;">
+
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta
+      name="description"
+      content="Know each day how much you can still spend."
+    />
+    <!-- The opening animation's color. src/ui/theme.ts sets the app's own once that is over. -->
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: light)"
+      content="#f47a14"
+    />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: dark)"
+      content="#f47a14"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <title>Loaf</title>
+    <script src="./theme.js"></script>
+    <script type="module" crossorigin src="./assets/index-BskccRu6.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-D3UDXt2C.css">
+    <style>/* The opening animation: a cat sits down, its tail sweeps out into the L of Loaf and a coin drops in beside it. It ends as the app's
+   icon, then idles until the app is ready. vite.config.ts puts this and scripts/icon.svg in the page itself, so it plays before the
+   app's code has loaded. See src/ui/opening.ts. Without any animation, everything here is the finished icon. */
+#opening {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  background: #f47a14; /* the icon's, also in index.html and vite.config.ts */
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.35s ease-out;
+}
+#opening svg {
+  width: min(64vw, 56vh, 280px);
+  overflow: visible;
+  transition:
+    transform 0.35s ease-in,
+    opacity 0.18s;
+}
+#opening.out {
+  opacity: 0;
+  pointer-events: none;
+}
+#opening.out svg {
+  opacity: 0;
+  transform: scale(1.12);
+}
+#opening .cat {
+  transform-origin: 172px 440px;
+  animation: opening-land 0.75s both;
+}
+#opening .reach {
+  animation: opening-draw 0.32s 0.65s ease-in both;
+}
+#opening .tip {
+  transform-origin: 398px 410px;
+  animation:
+    opening-draw 0.3s 0.95s ease-out both,
+    opening-flick 3.4s 2.4s ease-in-out infinite;
+}
+#opening .ear {
+  transform-origin: 224px 130px;
+  animation:
+    opening-ear 0.45s 1.3s,
+    opening-ear-idle 5s 2.4s infinite;
+}
+/* opening.ts waits for this one. Its last part is a moment to look at the finished logo. */
+#opening .coin {
+  transform-origin: 338px 362px;
+  animation: opening-coin 1.15s 1.15s both;
+}
+
+@keyframes opening-land {
+  0% {
+    transform: translateY(-1500px);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  52% {
+    transform: none;
+  }
+  66% {
+    transform: scale(1.07, 0.86);
+    animation-timing-function: ease-out;
+  }
+  84% {
+    transform: scale(0.98, 1.04);
+  }
+  100% {
+    transform: none;
+  }
+}
+/* Each part of the tail is one long. Hidden at first, because even an empty line has a round end. */
+@keyframes opening-draw {
+  0% {
+    opacity: 0;
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 1;
+  }
+  1% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes opening-coin {
+  0% {
+    transform: translateY(-1500px);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  34% {
+    transform: none;
+  }
+  39% {
+    transform: scale(1.12, 0.84);
+    animation-timing-function: ease-out;
+  }
+  53% {
+    transform: translateY(-46px);
+    animation-timing-function: ease-in;
+  }
+  67% {
+    transform: none;
+  }
+  71% {
+    transform: scale(1.05, 0.94);
+  }
+  76%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes opening-ear {
+  30% {
+    transform: rotate(8deg);
+  }
+  65% {
+    transform: rotate(-4deg);
+  }
+}
+@keyframes opening-ear-idle {
+  0%,
+  42%,
+  48%,
+  100% {
+    transform: none;
+  }
+  44% {
+    transform: rotate(8deg);
+  }
+  46% {
+    transform: rotate(-4deg);
+  }
+}
+@keyframes opening-flick {
+  0%,
+  20%,
+  60%,
+  100% {
+    transform: none;
+  }
+  32% {
+    transform: rotate(9deg);
+  }
+  46% {
+    transform: rotate(-3deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #opening * {
+    animation: none !important;
+    transition: none !important;
+  }
+  #opening.out svg {
+    transform: none;
+  }
+}
+.update-peek[data-cat="luna"] .fur{fill:#46444f}
+.update-peek[data-cat="luna"] .inner{fill:#6b6775}
+.update-peek[data-cat="luna"] .eye{fill:#5fcf6a}
+.update-peek[data-cat="luna"] .mouth{stroke:#d9d5e0}
+.update-peek[data-cat="luna"] .nose{fill:#d9d5e0}
+.update-peek[data-cat="luna"] :is(.paw-l,.paw-r) .fur{fill:#46444f}
+.update-peek[data-cat="luna"] .toes{stroke:#d9d5e0}
+.update-peek[data-cat="sumi"] .fur{fill:#46444f}
+.update-peek[data-cat="sumi"] .inner{fill:#dba3a6}
+.update-peek[data-cat="sumi"] .eye{fill:#c98a4b}
+.update-peek[data-cat="sumi"] .mouth{stroke:#1c1a1e}
+.update-peek[data-cat="sumi"] .nose{fill:#e58f98}
+.update-peek[data-cat="sumi"] :is(.paw-l,.paw-r) .fur{fill:#ffffff}
+.update-peek[data-cat="sumi"] .toes{stroke:#1c1a1e}
+.update-peek[data-cat="sumi"] .muzzle{display:inline}</style>
+  <link rel="manifest" href="./manifest.webmanifest"></head>
+  <body>
+    <div id="opening" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="19 -8 512 512"><g class="tail" fill="none" stroke="#23212a" stroke-width="60" stroke-linecap="round" stroke-linejoin="round"><path class="reach" pathLength="1" d="M170 410H398"/><path class="tip" pathLength="1" d="M396 410H398Q436 410 436 372V352"/></g><g class="cat" fill="#23212a"><path d="M116 440Q84 440 84 404Q84 306 118 238Q88 206 90 158L92 84Q94 56 116 72L154 102H194L257 124L258 158Q260 206 230 238Q258 300 260 440Z"/><path class="ear" d="M178 134L194 102L232 72Q254 56 256 84L258 158Z"/></g><g class="coin"><circle cx="338" cy="304" r="58" fill="#fff3df"/><circle cx="338" cy="304" r="38" fill="none" stroke="#f47a14" stroke-width="9"/></g></svg></div>
+
+    <div id="root"></div>
+  </body>
+</html>

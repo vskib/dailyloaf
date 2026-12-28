@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <clipPath id="square"><rect width="512" height="512" rx="116"/></clipPath>
+  <g clip-path="url(#square)">
+    <rect width="512" height="512" fill="#f47a14"/>
+    <g transform="translate(-19 8)"><g class="tail" fill="none" stroke="#23212a" stroke-width="60" stroke-linecap="round" stroke-linejoin="round"><path class="reach" pathLength="1" d="M170 410H398"/><path class="tip" pathLength="1" d="M396 410H398Q436 410 436 372V352"/></g><g class="cat" fill="#23212a"><path d="M116 440Q84 440 84 404Q84 306 118 238Q88 206 90 158L92 84Q94 56 116 72L154 102H194L257 124L258 158Q260 206 230 238Q258 300 260 440Z"/><path class="ear" d="M178 134L194 102L232 72Q254 56 256 84L258 158Z"/></g><g class="coin"><circle cx="338" cy="304" r="58" fill="#fff3df"/><circle cx="338" cy="304" r="38" fill="none" stroke="#f47a14" stroke-width="9"/></g></g>
+  </g>
+</svg>
