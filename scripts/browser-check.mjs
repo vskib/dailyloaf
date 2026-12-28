@@ -1,4 +1,4 @@
-// Drives the production build (npm run build first) in Microsoft Edge at phone width.
+// Drives the production build (npm run build first) in Microsoft Edge, or Playwright's Chromium, at phone width.
 // It is served from a subpath, like GitHub Pages. Run with: npm run check:browser
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -112,11 +112,15 @@ async function serve() {
 }
 
 await mkdir(OUT, { recursive: true });
-// BROWSER_PATH is for a computer without Edge: the program file of another Chromium browser.
+// Without Edge, the Chromium that Playwright installed is used. BROWSER_PATH is the program file of any other Chromium browser.
 const { BROWSER_PATH } = process.env;
-const browser = await chromium.launch(
-  BROWSER_PATH ? { executablePath: BROWSER_PATH } : { channel: "msedge" },
-);
+const browser = await (BROWSER_PATH
+  ? chromium.launch({ executablePath: BROWSER_PATH })
+  : chromium.launch({ channel: "msedge" }).catch((error) => {
+      if (!/is not found/.test(error.message)) throw error;
+      console.log("Edge is not installed, so this uses Playwright's Chromium");
+      return chromium.launch();
+    }));
 const problems = [];
 const pages = {}; // the last page each scenario opened, to show what a failed one looked like
 

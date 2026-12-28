@@ -10,7 +10,7 @@ npm install
 npm run dev            # development
 npm test               # money, dates, budget, import and storage tests, in two timezones
 npm run build          # type check and production build
-npm run check:browser  # after a build: iPhone-size checks in Microsoft Edge, or in the browser named by BROWSER_PATH
+npm run check:browser  # after a build: iPhone-size checks in Microsoft Edge, else in Playwright's Chromium, or in the browser named by BROWSER_PATH
 npm run icons          # redraw the app icons (drawn in scripts/icon.svg)
 ```
 
