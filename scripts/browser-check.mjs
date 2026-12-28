@@ -232,6 +232,12 @@ const openRow = async (page, row) => {
 };
 /** From the list or from any of its pages. */
 const closeSettings = async (page) => {
+  // One that is still fading out has a Close button too. By role it can seem gone already, so this counts the elements.
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll("[role=dialog], [role=alertdialog]").length ===
+      1,
+  );
   await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
   await page.getByRole("dialog").waitFor({ state: "detached" });
 };
