@@ -44,12 +44,13 @@ export function Sheet({
                   bottom: "auto",
                   height: area.height,
                   maxHeight: "none",
+                  translate: "none",
                   paddingTop: 8,
                   paddingBottom: 8,
                 }
               : undefined
           }
-          className="fixed inset-x-0 bottom-0 z-40 mx-auto max-h-[96dvh] max-w-md overflow-y-auto rounded-t-[32px] bg-card px-5 pt-4 pb-[calc(env(safe-area-inset-bottom)+16px)] outline-none data-[state=closed]:animate-sheet-out data-[state=open]:not-data-pulled:animate-sheet-in"
+          className="sheet fixed inset-x-0 bottom-0 z-40 mx-auto max-h-[96dvh] max-w-md wide:top-1/2 wide:bottom-auto wide:-translate-y-1/2 wide:rounded-[32px] overflow-y-auto rounded-t-[32px] bg-card px-5 pt-4 pb-[calc(env(safe-area-inset-bottom)+16px)] outline-none data-[state=closed]:animate-sheet-out data-[state=open]:not-data-pulled:animate-sheet-in"
         >
           {/* In the space above the title, so it takes no room. */}
           <div
@@ -70,6 +71,16 @@ export function Sheet({
 export function StickyTop({ children }: { children: ReactNode }) {
   return (
     <div className="sticky -top-4 z-10 -mx-5 -mt-4 bg-card px-5 pt-4 pb-1">
+      {children}
+    </div>
+  );
+}
+
+/** The button that saves a long form. It stays in sight on a small phone, where the form is longer than the screen. On a phone on its
+ *  side there would be no room left for the form. */
+export function StickyBottom({ children }: { children: ReactNode }) {
+  return (
+    <div className="sticky -bottom-[calc(env(safe-area-inset-bottom)+16px)] z-10 -mx-5 -mb-[calc(env(safe-area-inset-bottom)+16px)] bg-card px-5 pb-[calc(env(safe-area-inset-bottom)+16px)] low:static">
       {children}
     </div>
   );

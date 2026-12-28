@@ -87,7 +87,7 @@ export function History({
   const groups = useMemo(() => groupByDate(matches), [matches]);
 
   return (
-    <div className="px-4">
+    <div className="wide:mx-auto wide:w-full wide:max-w-2xl px-4">
       {expenses.length > 0 && (
         <div className="mt-3 grid grid-cols-3 gap-2">
           <label className="relative col-span-3">

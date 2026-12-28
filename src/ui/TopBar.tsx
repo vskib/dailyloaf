@@ -59,10 +59,19 @@ export function TopButtons({
 }
 
 /** Opens the chat from anywhere the cat's bubble is not in sight. It stays while the page moves under it. */
-export function ChatFace({ onChat }: { onChat: () => void }) {
+export function ChatFace({
+  onChat,
+  className,
+}: {
+  onChat: () => void;
+  /** As wide as the page it is over. */
+  className: string;
+}) {
   const { name } = useCat();
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+14px)] z-20 mx-auto max-w-md">
+    <div
+      className={`pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+14px)] z-20 mx-auto max-w-md ${className}`}
+    >
       <motion.button
         type="button"
         aria-label={`Tell ${name} what you spent`}

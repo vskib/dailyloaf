@@ -104,123 +104,134 @@ export function MoneyScreen({
   const tip = shown ? moneySays(data, today) : null;
 
   return (
-    <div className="space-y-4 px-4 pt-3">
+    <div className="wide:mx-auto wide:w-full wide:max-w-[1016px] space-y-4 px-4 pt-3">
       {tip && <Guide tip={tip} />}
+      <div className="grid grid-cols-1 gap-4 wide:grid-cols-2 wide:items-start">
+        <div className="min-w-0 space-y-4">
+          <Wallets
+            data={data}
+            today={today}
+            walletOut={walletOut}
+            onAddMoney={onAddMoney}
+          />
+          <BankSection
+            data={data}
+            today={today}
+            onOpen={onBank}
+            onAdd={onAddBank}
+          />
+          <Moves data={data} onTransfer={onTransfer} />
 
-      <Wallets
-        data={data}
-        today={today}
-        walletOut={walletOut}
-        onAddMoney={onAddMoney}
-      />
-      <BankSection
-        data={data}
-        today={today}
-        onOpen={onBank}
-        onAdd={onAddBank}
-      />
-      <Moves data={data} onTransfer={onTransfer} />
-
-      <Section icon={CashIcon} title="Money you got">
-        {data.incomes.length === 0 && (
-          <p className="text-soft">
-            Add money on the day it reaches you, in any amount. Leftovers carry
-            over.
-          </p>
-        )}
-        <ul>
-          {data.incomes.slice(0, all ? undefined : SHORT_LIST).map((income) => (
-            <li key={income.id} className="border-line not-first:border-t">
+          <Section icon={CashIcon} title="Money you got">
+            {data.incomes.length === 0 && (
+              <p className="text-soft">
+                Add money on the day it reaches you, in any amount. Leftovers
+                carry over.
+              </p>
+            )}
+            <ul>
+              {data.incomes
+                .slice(0, all ? undefined : SHORT_LIST)
+                .map((income) => (
+                  <li
+                    key={income.id}
+                    className="border-line not-first:border-t"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onEditMoney(income)}
+                      className="flex min-h-14 w-full items-center justify-between gap-3 py-2 text-left"
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate font-semibold">
+                          {income.note || "Money"}
+                        </span>
+                        <span className="block text-sm text-soft">
+                          {formatDay(income.date, "short")}, {income.wallet}
+                        </span>
+                      </span>
+                      <span className="font-display text-lg font-bold whitespace-nowrap text-good tabular-nums">
+                        +{formatMoney(income.amount)}
+                      </span>
+                      <span className="sr-only">Edit</span>
+                    </button>
+                  </li>
+                ))}
+            </ul>
+            {!all && data.incomes.length > SHORT_LIST && (
               <button
                 type="button"
-                onClick={() => onEditMoney(income)}
-                className="flex min-h-14 w-full items-center justify-between gap-3 py-2 text-left"
+                onClick={() => setAll(true)}
+                className="h-11 w-full font-semibold text-accent"
               >
-                <span className="min-w-0">
-                  <span className="block truncate font-semibold">
-                    {income.note || "Money"}
-                  </span>
-                  <span className="block text-sm text-soft">
-                    {formatDay(income.date, "short")}, {income.wallet}
-                  </span>
-                </span>
-                <span className="font-display text-lg font-bold whitespace-nowrap text-good tabular-nums">
-                  +{formatMoney(income.amount)}
-                </span>
-                <span className="sr-only">Edit</span>
+                Show all {data.incomes.length}
               </button>
-            </li>
-          ))}
-        </ul>
-        {!all && data.incomes.length > SHORT_LIST && (
-          <button
-            type="button"
-            onClick={() => setAll(true)}
-            className="h-11 w-full font-semibold text-accent"
+            )}
+            <button type="button" onClick={onAddMoney} className={wideButton}>
+              <PopIcon icon={AddIcon} size={20} pop={data.incomes.length} /> Add
+              money
+            </button>
+          </Section>
+
+          <Section icon={CalendarIcon} title="Make it last until">
+            <UntilEditor until={plan.until} today={today} />
+            <button
+              type="button"
+              onClick={onDays}
+              className="mt-3 flex min-h-14 w-full items-center gap-3 border-t border-line pt-3 text-left"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">
+                  How much each day needs
+                </span>
+                <span className="block text-sm text-soft">
+                  {daysSay(plan.days ?? SAME_DAYS)}
+                </span>
+              </span>
+              <OpenIcon size={18} className="shrink-0 text-soft" />
+            </button>
+          </Section>
+        </div>
+        <div className="min-w-0 space-y-4">
+          <Reserves
+            list="waiting"
+            items={plan.waiting}
+            icon={WaitingIcon}
+            title="Still waiting for"
+            placeholder="2nd give"
+            action="Arrived"
+            onAction={onArrived}
           >
-            Show all {data.incomes.length}
-          </button>
-        )}
-        <button type="button" onClick={onAddMoney} className={wideButton}>
-          <PopIcon icon={AddIcon} size={20} pop={data.incomes.length} /> Add
-          money
-        </button>
-      </Section>
+            Money you expect but don't know when. It isn't counted until you tap
+            Arrived.
+          </Reserves>
 
-      <Section icon={CalendarIcon} title="Make it last until">
-        <UntilEditor until={plan.until} today={today} />
-        <button
-          type="button"
-          onClick={onDays}
-          className="mt-3 flex min-h-14 w-full items-center gap-3 border-t border-line pt-3 text-left"
-        >
-          <span className="min-w-0 flex-1">
-            <span className="block font-semibold">How much each day needs</span>
-            <span className="block text-sm text-soft">
-              {daysSay(plan.days ?? SAME_DAYS)}
-            </span>
-          </span>
-          <OpenIcon size={18} className="shrink-0 text-soft" />
-        </button>
-      </Section>
+          <Reserves
+            list="setAside"
+            items={plan.setAside}
+            icon={BillIcon}
+            title="Bills to set aside"
+            placeholder="Boarding"
+            action="Paid"
+            onAction={onPay}
+            today={today}
+            onDue={onDue}
+          >
+            Held back from your daily amount. Tap Paid instead of adding an
+            expense, so it's never counted twice.
+          </Reserves>
 
-      <Reserves
-        list="waiting"
-        items={plan.waiting}
-        icon={WaitingIcon}
-        title="Still waiting for"
-        placeholder="2nd give"
-        action="Arrived"
-        onAction={onArrived}
-      >
-        Money you expect but don't know when. It isn't counted until you tap
-        Arrived.
-      </Reserves>
+          <UtangSection
+            data={data}
+            today={today}
+            onAdd={onNewUtang}
+            onOpen={onUtang}
+          />
 
-      <Reserves
-        list="setAside"
-        items={plan.setAside}
-        icon={BillIcon}
-        title="Bills to set aside"
-        placeholder="Boarding"
-        action="Paid"
-        onAction={onPay}
-        today={today}
-        onDue={onDue}
-      >
-        Held back from your daily amount. Tap Paid instead of adding an expense,
-        so it's never counted twice.
-      </Reserves>
-
-      <UtangSection
-        data={data}
-        today={today}
-        onAdd={onNewUtang}
-        onOpen={onUtang}
-      />
-
-      <Goals goals={plan.goals ?? []} onOpen={onGoal} onBuy={onPay} />
-      <Savings saved={plan.savings} banked={savingsNames(data).size > 0} />
+          <Goals goals={plan.goals ?? []} onOpen={onGoal} onBuy={onPay} />
+          <Savings saved={plan.savings} banked={savingsNames(data).size > 0} />
+        </div>
+      </div>
     </div>
   );
 }

@@ -789,6 +789,182 @@ const startOn = (page) =>
   page.getByRole("heading", { name: "How much money do you have?" });
 const skip = (page) => page.getByRole("button", { name: "Not now" });
 
+/** Two columns on iPads and open foldables, one everywhere else, and the button that saves in sight on small phones. */
+async function checkScreens(scenario, sizes) {
+  const server = await serve();
+  const { page, context } = await open(server, scenario, {
+    date: "2026-01-07T10:00:00",
+    reducedMotion: "reduce",
+  });
+  await load(
+    page,
+    {
+      ...plan,
+      setAside: [{ id: "f", name: "Boarding", amount: 250_000 }],
+    },
+    [
+      expense("a", "2026-01-07", 4500, "Food", "Lunch"),
+      expense("b", "2026-01-06", 12000, "School", "Books"),
+    ],
+    [money("i", "2026-01-05", 1_234_567)],
+  );
+  const wrong = [];
+  for (const [name, width, height, columns] of sizes) {
+    await page.setViewportSize({ width, height });
+    const check = (ok, what) => ok || wrong.push(`${name}: ${what}`);
+    /** Whether the second one is beside the first instead of below it. */
+    const beside = async (a, b) => {
+      const second = await b.elementHandle();
+      // Both at once, because the page may still be sliding into place.
+      return a.evaluate(
+        (one, two) =>
+          two.getBoundingClientRect().left >= one.getBoundingClientRect().right,
+        second,
+      );
+    };
+    const card = (title) =>
+      page.locator("main section:visible").filter({
+        has: page.getByRole("heading", { name: title, exact: true }),
+      });
+    /** Whether something ends where the page does, give or take its margin. */
+    const atRight = async (what, most) => {
+      // It grows into its place.
+      for (let tries = 0; tries < 20; tries++) {
+        const { x, width: wide } = await what.boundingBox();
+        const end = x + wide;
+        if (end <= width && end >= (width + Math.min(width, most)) / 2 - 24)
+          return true;
+        await page.waitForTimeout(50);
+      }
+      return false;
+    };
+    const file = name.toLowerCase().replaceAll(" ", "-");
+
+    await tab(page, "Today");
+    check(await fitsAcross(page), "Today scrolls sideways");
+    const loaf = card(/slices left$/);
+    check(
+      (await beside(loaf, card("Today's expenses"))) === (columns === 2),
+      `Today should have ${columns} column(s)`,
+    );
+    await shot(page, `94-${file}-today`);
+
+    await tab(page, "Insights");
+    check(await fitsAcross(page), "Insights scrolls sideways");
+    check(
+      (await beside(card("All your money"), card("Spending"))) ===
+        (columns === 2),
+      `Insights should have ${columns} column(s)`,
+    );
+    const most = columns === 2 ? 1016 : 448;
+    check(
+      await atRight(
+        page.getByRole("button", { name: "Tell Yuki what you spent" }),
+        most,
+      ),
+      "the chat button is not in the corner of the page",
+    );
+    const broken = await card("All your money").evaluate((e) =>
+      [...e.querySelectorAll("dd, button")]
+        .flatMap((b) => [...b.querySelectorAll(".font-display")])
+        .filter(
+          (a) =>
+            a.getBoundingClientRect().height >
+            parseFloat(getComputedStyle(a).fontSize) * 2,
+        )
+        .map((a) => a.textContent),
+    );
+    check(broken.length === 0, `amounts on two lines: ${broken}`);
+    await shot(page, `94-${file}-insights`);
+
+    await tab(page, "Money");
+    check(await fitsAcross(page), "Money scrolls sideways");
+    check(
+      (await beside(card("Your wallet"), card("Bills to set aside"))) ===
+        (columns === 2),
+      `Money should have ${columns} column(s)`,
+    );
+    await shot(page, `94-${file}-money`);
+    // The wallet comes out of the page from where it lies.
+    const pocket = (where) =>
+      page.evaluate(
+        (where) =>
+          document
+            .querySelector(`${where} .wallet-pocket`)
+            .getBoundingClientRect()
+            .toJSON(),
+        where,
+      );
+    // Clear of the bar, so that tapping it does not scroll.
+    await page
+      .locator(".wallet-closed")
+      .evaluate((e) => e.scrollIntoView({ block: "center" }));
+    const lay = await pocket(".wallet-closed");
+    await page.locator(".wallet-closed").click();
+    await page.getByText("Where does it go?").waitFor();
+    // Put back to how it starts, which is too short to see.
+    const stage = (name) =>
+      page.evaluate(async (name) => {
+        document.querySelector(".wallet-open").dataset.stage = name;
+        for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+      }, name);
+    await stage("start");
+    const out = await pocket(".wallet-open");
+    await stage("cards");
+    const moved = Math.round(Math.hypot(out.x - lay.x, out.y - lay.y));
+    check(moved < 2, `the wallet jumps ${moved}px when it opens`);
+    await shot(page, `94-${file}-wallet`);
+    await page.keyboard.press("Escape");
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+    await tab(page, "History");
+    check(await fitsAcross(page), "History scrolls sideways");
+
+    await settings(page);
+    check(
+      await atRight(
+        page.getByRole("dialog").getByRole("button", { name: "Close" }),
+        columns === 2 ? 672 : 448,
+      ),
+      "Settings is not as wide as it can be",
+    );
+    await shot(page, `94-${file}-settings`);
+    await closeSettings(page);
+
+    const bar = await page
+      .getByRole("navigation")
+      .evaluate((e) => e.getBoundingClientRect().height);
+    check(bar <= height / 6, `the bar takes ${bar}px of ${height}px`);
+
+    await page.getByRole("button", { name: "Add expense" }).click();
+    const form = page.getByRole("dialog", { name: "Add expense" });
+    await form.waitFor();
+    await form.evaluate((e) =>
+      Promise.all(e.getAnimations().map((a) => a.finished)),
+    );
+    const box = await form.boundingBox();
+    const save = await form
+      .getByRole("button", { name: "Add expense" })
+      .boundingBox();
+    if (height > 520)
+      check(
+        save.y >= 0 && save.y + save.height <= height,
+        "the button that saves is out of sight",
+      );
+    check(
+      columns === 1
+        ? Math.abs(box.y + box.height - height) < 2
+        : Math.abs(box.y + box.height / 2 - height / 2) < 2,
+      "the form is not in its place",
+    );
+    await shot(page, `94-${file}-add`);
+    await form.getByRole("button", { name: "Close" }).click();
+    await form.waitFor({ state: "detached" });
+  }
+  assert.deepEqual(wrong, []);
+  await context.close();
+  await server.stop();
+}
+
 const scenarios = {
   /** Someone new: three questions, and nothing is saved before the last one. */
   async firstOpen() {
@@ -2517,6 +2693,25 @@ const scenarios = {
     await main(page, "₱154.50");
     await context.close();
     await server.stop();
+  },
+
+  async screensPhones() {
+    await checkScreens("screensPhones", [
+      ["small iPhone", 320, 568, 1],
+      ["small Android", 360, 640, 1],
+      ["iPhone", 390, 844, 1],
+      ["large Android", 412, 915, 1],
+      ["phone on its side", 844, 390, 1],
+    ]);
+  },
+  async screensTablets() {
+    await checkScreens("screensTablets", [
+      ["half an iPad", 507, 1180, 1],
+      ["open foldable", 673, 841, 2],
+      ["iPad mini", 744, 1133, 2],
+      ["iPad", 820, 1180, 2],
+      ["iPad on its side", 1180, 820, 2],
+    ]);
   },
 
   /** A backup with a password: made, refused with a wrong one, and opened. Then shared. */

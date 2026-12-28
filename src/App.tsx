@@ -240,10 +240,10 @@ export function App() {
     <CategoriesContext value={data.categories}>
       <AccountsContext value={accounts}>
         <OutfitContext value={wearing}>
-          <div className="mx-auto min-h-dvh max-w-md pt-[calc(env(safe-area-inset-top)+20px)] pb-[calc(env(safe-area-inset-bottom)+132px)]">
+          <div className="mx-auto min-h-dvh max-w-md pt-[calc(env(safe-area-inset-top)+20px)] pb-[calc(env(safe-area-inset-bottom)+132px)] low:pb-[calc(env(safe-area-inset-bottom)+80px)] wide:max-w-none">
             {tab !== "today" && (
               <header
-                className={`flex min-h-11 items-center justify-between pl-5 ${canChat ? "pr-[78px]" : "pr-2.5"}`}
+                className={`flex min-h-11 items-center justify-between pl-5 ${tab === "history" ? "wide:mx-auto wide:w-full wide:max-w-2xl" : "wide:mx-auto wide:w-full wide:max-w-[1016px]"} ${canChat ? "pr-[78px]" : "pr-2.5"}`}
               >
                 <h1 className="text-[28px] font-bold">
                   {TABS.find(({ id }) => id === tab)!.label}
@@ -252,7 +252,14 @@ export function App() {
               </header>
             )}
             {openChat && (tab !== "today" || !bubble) && (
-              <ChatFace onChat={openChat} />
+              <ChatFace
+                onChat={openChat}
+                className={
+                  tab === "history"
+                    ? "wide:mx-auto wide:w-full wide:max-w-2xl"
+                    : "wide:mx-auto wide:w-full wide:max-w-[1016px]"
+                }
+              />
             )}
             <main className="relative overflow-x-clip">
               {tab !== "money" && (

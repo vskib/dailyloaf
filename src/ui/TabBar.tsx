@@ -77,7 +77,7 @@ export function TabBar({
   return (
     <div
       data-bar
-      className="pointer-events-none fixed inset-x-4 bottom-[max(calc(env(safe-area-inset-bottom)-14px),20px)] z-30 mx-auto h-[66px] max-w-[408px]"
+      className="pointer-events-none fixed inset-x-4 bottom-[max(calc(env(safe-area-inset-bottom)-14px),20px)] z-30 mx-auto h-[66px] max-w-[408px] low:bottom-2 low:h-[50px] low:max-w-[330px]"
     >
       <span
         data-pill
@@ -111,7 +111,7 @@ export function TabBar({
               className={`relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-[20px] text-xs leading-none font-semibold transition-[translate,scale,opacity,color] focus-visible:outline-white ${EASE} ${i === 2 ? "col-start-4" : ""} ${small ? "opacity-0" : "pointer-events-auto"} ${on ? "text-white dark:text-black" : "text-[#d2d2d2]"}`}
             >
               <PopIcon icon={icon} size={22} />
-              {label}
+              <span className="low:sr-only">{label}</span>
             </button>
           );
         })}
@@ -123,7 +123,7 @@ export function TabBar({
         whileTap={{ scale: 0.88 }}
         transition={{ type: "spring", stiffness: 500, damping: 14 }}
         onClick={small ? showTabs : onAdd}
-        className={`pointer-events-auto absolute top-[5px] left-1/2 -ml-[28px] grid size-[56px] place-items-center rounded-full focus-visible:outline-white ${small ? "glass text-white" : "bg-white text-black"}`}
+        className={`pointer-events-auto absolute top-[5px] left-1/2 -ml-[28px] grid size-[56px] low:top-[3px] low:-ml-[22px] low:size-11 place-items-center rounded-full focus-visible:outline-white ${small ? "glass text-white" : "bg-white text-black"}`}
       >
         <PopIcon
           icon={small ? PawIcon : AddIcon}

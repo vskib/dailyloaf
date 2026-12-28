@@ -22,7 +22,7 @@ import { useCategoryIcon } from "./categories";
 import { CategoryDialog } from "./CategoryDialog";
 import { AddIcon, InfoIcon } from "./icons";
 import { PopIcon } from "./PopIcon";
-import { SheetHeader, StickyTop } from "./Sheet";
+import { SheetHeader, StickyBottom, StickyTop } from "./Sheet";
 import { useOnce } from "./useOnce";
 import { useWalletNames, WalletPicker } from "./wallets";
 
@@ -194,7 +194,7 @@ export function ExpenseForm({
                 <RadioGroup.Item
                   key={name}
                   value={name}
-                  className="flex h-[70px] flex-col items-center justify-center gap-1 rounded-2xl bg-well text-xs font-semibold transition-colors data-[state=checked]:bg-tile data-[state=checked]:text-white"
+                  className="flex h-[70px] [@media(max-height:700px)]:h-[54px] flex-col items-center justify-center gap-1 rounded-2xl bg-well text-xs font-semibold transition-colors data-[state=checked]:bg-tile data-[state=checked]:text-white"
                 >
                   <PopIcon icon={iconOf(name)} pop={on} />
                   <span className="line-clamp-2 max-w-full leading-tight break-words">
@@ -209,7 +209,7 @@ export function ExpenseForm({
               type="button"
               aria-label="New category"
               onClick={() => setMaking(true)}
-              className="flex h-[70px] flex-col items-center justify-center gap-1 rounded-2xl bg-tint text-xs font-semibold text-accent"
+              className="flex h-[70px] [@media(max-height:700px)]:h-[54px] flex-col items-center justify-center gap-1 rounded-2xl bg-tint text-xs font-semibold text-accent"
             >
               <AddIcon />
               New
@@ -269,19 +269,21 @@ export function ExpenseForm({
           )}
 
         <Keypad value={amount} onChange={changeAmount} />
-        <motion.button
-          whileTap={{ scale: 0.97 }}
-          type="submit"
-          className="mt-3 h-14 w-full rounded-full bg-fill font-display text-lg font-bold text-on-fill"
-        >
-          {expense
-            ? "Save changes"
-            : isGoal
-              ? "I bought it"
-              : bill
-                ? "Mark as paid"
-                : "Add expense"}
-        </motion.button>
+        <StickyBottom>
+          <motion.button
+            whileTap={{ scale: 0.97 }}
+            type="submit"
+            className="mt-3 h-14 w-full rounded-full bg-fill font-display text-lg font-bold text-on-fill"
+          >
+            {expense
+              ? "Save changes"
+              : isGoal
+                ? "I bought it"
+                : bill
+                  ? "Mark as paid"
+                  : "Add expense"}
+          </motion.button>
+        </StickyBottom>
       </form>
       <CategoryDialog
         open={making}

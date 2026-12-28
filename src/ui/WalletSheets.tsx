@@ -13,7 +13,7 @@ import {
 import { addTransfer, correctWallet } from "../db";
 import { AmountInput, Keypad } from "./AmountPad";
 import { useCat } from "./cat";
-import { SheetHeader, StickyTop } from "./Sheet";
+import { SheetHeader, StickyBottom, StickyTop } from "./Sheet";
 import { useOnce } from "./useOnce";
 import { WalletPicker } from "./wallets";
 
@@ -229,13 +229,15 @@ export function TransferForm({ data, today, onClose }: Props) {
         The fee is taken from {from} and logged as spending.
       </p>
       <Keypad value={amount} onChange={edit} />
-      <motion.button
-        whileTap={{ scale: 0.97 }}
-        type="submit"
-        className={submitButton}
-      >
-        Move money
-      </motion.button>
+      <StickyBottom>
+        <motion.button
+          whileTap={{ scale: 0.97 }}
+          type="submit"
+          className={submitButton}
+        >
+          Move money
+        </motion.button>
+      </StickyBottom>
     </form>
   );
 }

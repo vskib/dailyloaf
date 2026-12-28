@@ -28,14 +28,18 @@ const LANDS_MS = 430;
 const CLOSES_MS = 990;
 const BACK_HOME_MS = 480;
 
-/** Where the closed wallet is, or below the screen when it cannot be seen. */
-function findHome(): string {
+/** Where the closed wallet is, or below the screen when it cannot be seen. The first is how far it is from the middle, which it is not
+ *  in when the page has two columns. */
+function findHome(): [across: string, down: string] {
   const box = document
     .querySelector("[data-wallet-home]")
     ?.getBoundingClientRect();
   return box && box.height > 0 && box.bottom > 0 && box.top < window.innerHeight
-    ? `${box.top}px`
-    : "calc(100dvh + 60px)";
+    ? [
+        `${box.left + box.width / 2 - document.documentElement.clientWidth / 2}px`,
+        `${box.top}px`,
+      ]
+    : ["0px", "calc(100dvh + 60px)"];
 }
 
 /** The wallet from the logo: its cards pop up, one is chosen, and money goes into it. It is taken out of the page when mounted, and
@@ -149,7 +153,9 @@ export function OpenWallet({
           ref={content}
           aria-describedby={undefined}
           data-stage={stage}
-          style={{ "--home": home } as React.CSSProperties}
+          style={
+            { "--across": home[0], "--home": home[1] } as React.CSSProperties
+          }
           onInteractOutside={(e) => e.preventDefault()}
           onEscapeKeyDown={(e) => {
             e.preventDefault();

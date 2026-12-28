@@ -10,6 +10,14 @@ export interface News {
 /** Newest first. */
 export const NEWS: News[] = [
   {
+    id: "2026-12-29-backup-password-and-screens",
+    lines: [
+      "You can put a password on your backups",
+      "Two columns on iPads and open foldables",
+      "Saving is always in reach on small phones",
+    ],
+  },
+  {
     id: "2026-12-29-closer-face",
     lines: [
       "The cat on the chat button is bigger and clearer",

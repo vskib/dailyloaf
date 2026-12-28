@@ -45,7 +45,7 @@ export function Credits() {
           aria-describedby={undefined}
           className="fixed inset-0 z-40 overflow-y-auto bg-page outline-none data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
         >
-          <div className="mx-auto max-w-md space-y-4 px-4 pt-[calc(env(safe-area-inset-top)+20px)] pb-[calc(env(safe-area-inset-bottom)+24px)]">
+          <div className="wide:mx-auto wide:w-full wide:max-w-2xl mx-auto max-w-md space-y-4 px-4 pt-[calc(env(safe-area-inset-top)+20px)] pb-[calc(env(safe-area-inset-bottom)+24px)]">
             <div className="flex items-center justify-between">
               <Dialog.Title className="px-1 text-[28px] font-bold">
                 Credits
