@@ -11,7 +11,10 @@ export interface News {
 export const NEWS: News[] = [
   {
     id: "2026-12-29-closer-face",
-    lines: ["The cat on the chat button is bigger and clearer"],
+    lines: [
+      "The cat on the chat button is bigger and clearer",
+      "Tapping Undo no longer closes Settings",
+    ],
   },
   {
     id: "2026-12-29-profile-photo",
