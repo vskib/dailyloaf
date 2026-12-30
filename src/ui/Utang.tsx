@@ -1,4 +1,3 @@
-import { motion } from "motion/react";
 import { useState, type FormEvent } from "react";
 import { notForSpending } from "../core/accounts";
 import { computeBudget } from "../core/budget";
@@ -33,14 +32,13 @@ import { Confirm } from "./Confirm";
 import { AddIcon, DeleteIcon, UtangIcon } from "./icons";
 import { PopIcon } from "./PopIcon";
 import { Section } from "./Section";
+import { SaveButton } from "./SaveButton";
 import { SheetHeader } from "./Sheet";
-import { useOnce } from "./useOnce";
+import { useHeld, useSubmit } from "./useOnce";
 import { useWalletNames, WalletPicker } from "./wallets";
 
 type Kind = UtangRecord["kind"];
 
-const mainButton =
-  "mt-3 h-14 w-full rounded-full bg-fill font-display text-lg font-bold text-on-fill";
 const softButton =
   "flex h-12 items-center justify-center gap-2 rounded-2xl bg-tint font-bold text-accent";
 
@@ -151,7 +149,7 @@ export function UtangSection({
 
 export function NewUtangForm({
   start,
-  data,
+  data: latest,
   today,
   onSaved,
 }: {
@@ -160,6 +158,8 @@ export function NewUtangForm({
   today: string;
   onSaved: () => void;
 }) {
+  const { submit: send, phase } = useSubmit();
+  const data = useHeld(latest, phase);
   const [kind, setKind] = useState(start.kind);
   const [amount, setAmount] = useState(
     start.amount ? centavosToInput(start.amount) : "",
@@ -171,7 +171,6 @@ export function NewUtangForm({
   const [pickedDate, setPickedDate] = useState(start.date ?? null);
   const [before, setBefore] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
-  const once = useOnce();
   const date = pickedDate ?? today;
   const borrowed = kind === "borrowed";
 
@@ -214,7 +213,7 @@ export function NewUtangForm({
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!fields.ok) return setErrors(fields.errors);
-    void once(() => addUtang(fields.value), "Utang added", onSaved);
+    void send(() => addUtang(fields.value), "Utang added", onSaved);
   };
 
   return (
@@ -304,20 +303,16 @@ export function NewUtangForm({
           perDaySays(preview)}
       </p>
       <Keypad value={amount} onChange={changeAmount} />
-      <motion.button
-        whileTap={{ scale: 0.97 }}
-        type="submit"
-        className={mainButton}
-      >
+      <SaveButton phase={phase} className="mt-3">
         Add utang
-      </motion.button>
+      </SaveButton>
     </form>
   );
 }
 
 /** Pays an utang, in full or in part, and undoes what was recorded by mistake. */
 export function UtangForm({
-  utang,
+  utang: latest,
   start,
   today,
   onSaved,
@@ -327,6 +322,8 @@ export function UtangForm({
   today: string;
   onSaved: () => void;
 }) {
+  const { once, submit: send, phase } = useSubmit();
+  const utang = useHeld(latest, phase);
   const left = owedOn(utang);
   const borrowed = utang.kind === "borrowed";
   const [amount, setAmount] = useState(centavosToInput(start?.amount ?? left));
@@ -337,7 +334,6 @@ export function UtangForm({
   const [errors, setErrors] = useState<Errors>({});
   const wallets = useWalletNames();
   const [asking, setAsking] = useState<"delete" | "close">();
-  const once = useOnce();
   const date = pickedDate ?? today;
 
   const submit = (event: FormEvent) => {
@@ -350,7 +346,7 @@ export function UtangForm({
     );
     if (!fields.ok) return setErrors(fields.errors);
     const settles = fields.value.amount === left;
-    void once(
+    void send(
       () => payUtang(utang.id, fields.value),
       settles ? "Settled" : "Payment added",
       onSaved,
@@ -438,13 +434,9 @@ export function UtangForm({
           </div>
           <Problem text={errors.date} />
           <Keypad value={amount} onChange={changeAmount} />
-          <motion.button
-            whileTap={{ scale: 0.97 }}
-            type="submit"
-            className={mainButton}
-          >
+          <SaveButton phase={phase} className="mt-3">
             {borrowed ? "Pay back" : "Got it back"}
-          </motion.button>
+          </SaveButton>
           <button
             type="button"
             onClick={() => setAsking("close")}

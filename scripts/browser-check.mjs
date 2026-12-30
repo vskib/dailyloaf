@@ -260,6 +260,8 @@ const showTabs = async (page) => {
     }
   }
 };
+/** Long enough for a button that must be held down. */
+const HOLD = { delay: 1800 };
 /** Agrees to replace the records. The message is gone after a few seconds, and a busy computer can look too late. So the page itself
  *  watches for a new one from before the tap. */
 const replaceRecords = (page) =>
@@ -287,8 +289,8 @@ const replaceRecords = (page) =>
     ),
     page
       .getByRole("alertdialog")
-      .getByRole("button", { name: "Replace" })
-      .click(),
+      .getByRole("button", { name: "Hold to replace" })
+      .click(HOLD),
   ]);
 /** Taps Undo in the message, which goes away at once. */
 const undo = async (page) => {
@@ -1981,6 +1983,11 @@ const scenarios = {
             : "#f7f7f7";
       assert.deepEqual(seen, [color, scheme, bar, bar], when);
     };
+    /** The new colors spread over the page, starting a moment after the tap. */
+    const choose = async (name, theme) => {
+      await choice(name).click();
+      await page.locator(`html[data-theme=${theme}]`).waitFor();
+    };
     const choice = (name) =>
       page
         .getByRole("group", { name: "Appearance" })
@@ -2000,7 +2007,7 @@ const scenarios = {
     await shot(page, "41-asleep-dark");
     await settings(page, "Appearance");
     assert.equal(await choice("System").getAttribute("aria-pressed"), "true");
-    await choice("Light").click();
+    await choose("Light", "light");
     await looks(LIGHT, "light", "light on a dark phone");
     assert.ok(await fitsAcross(page), "Settings scrolls sideways at 320px");
     await shot(page, "40-theme-light");
@@ -2037,15 +2044,170 @@ const scenarios = {
     await settings(page, "Appearance");
     assert.equal(await choice("Light").getAttribute("aria-pressed"), "true");
     await page.emulateMedia({ colorScheme: "light" });
-    await choice("Dark").click();
+    await choose("Dark", "dark");
     await looks(DARK, "dark", "dark on a light phone");
     await shot(page, "41-theme-dark");
-    await choice("System").click();
+    await choose("System", "light");
     await looks(LIGHT, "light", "back to the phone");
     await page.emulateMedia({ colorScheme: "dark" });
     await page.locator("html[data-theme=dark]").waitFor();
     await looks(DARK, "dark", "changes along with the phone");
     await context.close();
+    await server.stop();
+  },
+
+  /** Choosing several expenses, buttons that must be held, the tick after saving, and slow records. */
+  async interactions() {
+    const server = await serve();
+    for (const reducedMotion of ["no-preference", "reduce"]) {
+      const { page, context } = await open(server, "interactions", {
+        date: "2026-01-07T10:00:00",
+        width: 320,
+        height: 640,
+        colorScheme: reducedMotion === "reduce" ? "dark" : "light",
+        reducedMotion,
+      });
+      await load(page, plan, [
+        expense("a", "2026-01-07", 1000, "Food", "Lunch"),
+        expense("b", "2026-01-07", 2000, "Transport", "Jeep"),
+        expense("c", "2026-01-06", 123456789, "Food", "Feast"),
+        expense("d", "2026-01-06", 500, "Food", "Snack"),
+      ]);
+      await tab(page, "History");
+      const row = (name) =>
+        page.getByRole("main").getByRole("button", { name: new RegExp(name) });
+      const bar = page.getByRole("group", { name: "Selected expenses" });
+      const cancel = bar.getByRole("button", { name: "Cancel" });
+
+      // A hold starts it, and letting go afterwards neither opens the expense nor leaves it out again.
+      await row("Lunch").click({ delay: 700 });
+      await bar.getByText("1 selected").waitFor();
+      assert.equal(await row("Lunch").getAttribute("aria-pressed"), "true");
+      assert.equal(await page.getByRole("dialog").count(), 0);
+      assert.equal(await page.getByRole("navigation").count(), 0);
+      await row("Jeep").click();
+      await row("Feast").click();
+      await bar.getByText("3 selected").waitFor();
+      await bar.getByText("₱1,234,597.89").waitFor();
+      assert.ok(await fitsAcross(page), "the bar fits at 320px");
+      assert.ok(
+        await bar.evaluate((e) => e.scrollWidth <= e.clientWidth),
+        "nothing sticks out of the bar",
+      );
+      for (const width of [375, 320]) {
+        await page.setViewportSize({ width, height: 640 });
+        for (const text of ["3 selected", "₱1,234,597.89"])
+          assert.ok(
+            await onOneLine(bar.getByText(text)),
+            `${text} is whole at ${width}px`,
+          );
+      }
+      await shot(page, `95-selected-${reducedMotion}`);
+
+      // What a filter hides is not deleted either.
+      const search = page.getByLabel("Search expenses");
+      await search.fill("Lunch");
+      await bar.getByText("1 selected").waitFor();
+      await search.fill("");
+      await bar.getByText("3 selected").waitFor();
+      await row("Feast").click();
+      await bar.getByText("₱30.00").waitFor();
+      await bar.getByRole("button", { name: "Delete" }).click();
+      await page.getByText("2 expenses deleted").waitFor();
+      await bar.waitFor({ state: "detached" });
+      assert.equal(await row("Lunch").count(), 0);
+      assert.equal(await row("Feast").count(), 1);
+      await undo(page);
+      await row("Lunch").waitFor();
+      await row("Jeep").waitFor();
+
+      await page.getByRole("button", { name: "Select", exact: true }).click();
+      assert.ok(await bar.getByRole("button", { name: "Delete" }).isDisabled());
+      await cancel.click();
+      await page.getByRole("navigation").waitFor();
+      await row("Lunch").click();
+      await page.getByRole("dialog").getByText("Edit expense").waitFor();
+
+      // The tick, before the form goes away.
+      await page.evaluate(() => {
+        window.phases = [];
+        new MutationObserver(() => {
+          const at = document.querySelector("[data-phase]")?.dataset.phase;
+          if (at && at !== window.phases.at(-1)) window.phases.push(at);
+        }).observe(document.body, {
+          subtree: true,
+          childList: true,
+          attributes: true,
+        });
+      });
+      await page.getByRole("button", { name: "Save changes" }).dblclick();
+      await page.getByRole("dialog").waitFor({ state: "detached" });
+      assert.equal(await page.evaluate(() => window.phases.at(-1)), "saved");
+
+      await settings(page, "Erase all data");
+      const everything = page.getByRole("button", { name: "Erase everything" });
+      const sure = page.getByRole("alertdialog");
+      const hold = sure.getByRole("button", { name: /erase|holding/i });
+      await everything.click();
+      await hold.dblclick();
+      await hold.click({ delay: 700 });
+      await page.waitForTimeout(1800);
+      assert.equal(await hold.textContent(), "Hold to erase", "not armed");
+      const box = await hold.boundingBox();
+      await page.mouse.move(box.x + 40, box.y + 20);
+      await page.mouse.down();
+      await page.waitForTimeout(600);
+      await sure.getByText("Keep holding…").waitFor();
+      await page.screenshot({ path: `${OUT}/96-holding-${reducedMotion}.png` });
+      await page.mouse.move(box.x + 40, box.y - 60);
+      await page.waitForTimeout(1500);
+      await page.mouse.up();
+      assert.equal(await hold.textContent(), "Hold to erase", "slid off");
+
+      // With a keyboard it takes a second press.
+      await hold.focus();
+      await page.keyboard.press("Enter");
+      await sure.getByText("Press again to erase").waitFor();
+      await Promise.all([
+        page.waitForEvent("load"),
+        page.keyboard.press("Enter"),
+      ]);
+      await openingOver(page);
+      await startOn(page).waitFor();
+      await context.close();
+    }
+
+    // Records that take long: the opening ends anyway, and grey shapes hold their place.
+    const slow = await open(server, "interactions", {
+      init: () => {
+        if (!sessionStorage.getItem("slow")) return;
+        const real = IDBFactory.prototype.open;
+        IDBFactory.prototype.open = function (...args) {
+          const request = real.apply(this, args);
+          const listen = request.addEventListener.bind(request);
+          const late = (f) => (e) => setTimeout(() => f.call(request, e), 6000);
+          let given = null;
+          Object.defineProperty(request, "onsuccess", {
+            get: () => given,
+            set: (f) => {
+              given = f;
+              listen("success", late(f));
+            },
+          });
+          return request;
+        };
+      },
+    });
+    assert.equal(await slow.page.locator("[data-skeleton]").count(), 0);
+    await slow.page.evaluate(() => sessionStorage.setItem("slow", "1"));
+    await slow.page.reload();
+    await slow.page.locator("[data-skeleton]").waitFor();
+    await openingOver(slow.page);
+    assert.equal(await slow.page.locator("[data-skeleton]").count(), 1);
+    await slow.page.screenshot({ path: `${OUT}/97-skeleton.png` });
+    await slow.page.getByRole("navigation").waitFor();
+    assert.equal(await slow.page.locator("[data-skeleton]").count(), 0);
+    await slow.context.close();
     await server.stop();
   },
 
@@ -3993,8 +4155,8 @@ const scenarios = {
     await gone();
     assert.deepEqual(
       await seen,
-      ["How much is in GCash? Update balance"],
-      "the form stays the same while it goes away",
+      ["How much is in GCash? Update balance", "How much is in GCash? Saved"],
+      "the form only shows a tick while it goes away",
     );
     await page.getByText("GCash updated").waitFor();
     await total("₱1,850.00");
@@ -6430,7 +6592,7 @@ const scenarios = {
     await page.getByRole("button", { name: "Erase everything" }).click();
     await Promise.all([
       page.waitForEvent("load"),
-      sure.getByRole("button", { name: "Erase" }).click(),
+      sure.getByRole("button", { name: "Hold to erase" }).click(HOLD),
     ]);
     await openingOver(page);
     await startOn(page).waitFor();

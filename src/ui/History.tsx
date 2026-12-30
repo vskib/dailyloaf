@@ -1,13 +1,17 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { accountsOf } from "../core/accounts";
 import { firstDay, isCounted, sum } from "../core/budget";
 import { addDays, formatDay } from "../core/dates";
 import { centavosToInput, formatMoney } from "../core/money";
 import { CATEGORIES, WALLETS, type AppData, type Expense } from "../core/types";
+import { Refused } from "../core/refused";
+import { deleteExpenses, takeBack } from "../db";
 import { ExpenseList } from "./ExpenseList";
 import { Guide } from "./Guide";
 import { SearchIcon } from "./icons";
 import { Mascot } from "./Mascot";
+import { SelectionBar } from "./SelectionBar";
+import { useOnce } from "./useOnce";
 
 const PAGE = 30;
 
@@ -32,10 +36,13 @@ export function History({
   data,
   today,
   onEdit,
+  onSelecting,
 }: {
   data: AppData;
   today: string;
   onEdit: (e: Expense) => void;
+  /** Whether expenses are being chosen, when the tabs make room for the bar. */
+  onSelecting: (selecting: boolean) => void;
 }) {
   const { expenses } = data;
   const [shown, setShown] = useState(PAGE);
@@ -85,6 +92,46 @@ export function History({
     setPeriod(0);
   };
   const groups = useMemo(() => groupByDate(matches), [matches]);
+
+  /** Ids in the order they were chosen, or null while not choosing. */
+  const [picks, setPicks] = useState<string[] | null>(null);
+  const selecting = picks !== null;
+  useEffect(() => {
+    if (!selecting) return;
+    onSelecting(true);
+    return () => onSelecting(false);
+  }, [selecting, onSelecting]);
+  // Only what can be seen: a filter or the chat may have taken some away since.
+  const chosen = useMemo(() => {
+    const seen = new Map(
+      groups
+        .slice(0, shown)
+        .flatMap(([, items]) => items.map((e) => [e.id, e])),
+    );
+    return (picks ?? []).flatMap((id) => seen.get(id) ?? []);
+  }, [picks, groups, shown]);
+  const chosenIds = useMemo(() => new Set(chosen.map((e) => e.id)), [chosen]);
+  const toggle = ({ id }: Expense) =>
+    setPicks(
+      chosenIds.has(id)
+        ? [...chosenIds].filter((other) => other !== id)
+        : [...chosenIds, id],
+    );
+  const once = useOnce();
+  const removeChosen = () =>
+    void once(
+      async () => {
+        const changes = await deleteExpenses([...chosenIds]);
+        setPicks(null);
+        return async () => {
+          if (!(await takeBack(changes)))
+            throw new Refused("These expenses have changed since.");
+        };
+      },
+      chosen.length === 1
+        ? "Expense deleted"
+        : `${chosen.length} expenses deleted`,
+    );
 
   return (
     <div className="wide:mx-auto wide:w-full wide:max-w-2xl px-4">
@@ -150,20 +197,34 @@ export function History({
           </select>
         </div>
       )}
-      {filtering && (
-        <div className="mt-2 flex items-center justify-between gap-3 px-1">
-          <p role="status" className="text-soft">
-            {matches.length === 0
-              ? "No expenses match."
-              : `${matches.length} found, ${formatMoney(sum(matches))} in total`}
-          </p>
-          <button
-            type="button"
-            onClick={reset}
-            className="h-11 shrink-0 px-2 font-bold text-accent"
-          >
-            Clear
-          </button>
+      {expenses.length > 0 && (
+        <div className="mt-2 flex min-h-11 items-center gap-1 px-1">
+          {filtering && (
+            <p role="status" className="min-w-0 text-soft">
+              {matches.length === 0
+                ? "No expenses match."
+                : `${matches.length} found, ${formatMoney(sum(matches))} in total`}
+            </p>
+          )}
+          <span className="flex-1" />
+          {filtering && (
+            <button
+              type="button"
+              onClick={reset}
+              className="h-11 shrink-0 px-2 font-bold text-accent"
+            >
+              Clear
+            </button>
+          )}
+          {!selecting && matches.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setPicks([])}
+              className="h-11 shrink-0 px-2 font-bold text-accent"
+            >
+              Select
+            </button>
+          )}
         </div>
       )}
       {/* Below the filters, so the search box never moves while typing. */}
@@ -186,7 +247,7 @@ export function History({
           </p>
         </div>
       )}
-      <div className="mt-5 space-y-6">
+      <div className="mt-2 space-y-6">
         {groups.slice(0, shown).map(([date, items]) => (
           <section key={date}>
             <div className="flex items-baseline justify-between gap-3 px-2 pb-2">
@@ -204,7 +265,12 @@ export function History({
               </p>
             )}
             <div className="rounded-[20px] bg-card shadow-card px-3 py-1">
-              <ExpenseList expenses={items} onEdit={onEdit} />
+              <ExpenseList
+                expenses={items}
+                onEdit={selecting ? toggle : onEdit}
+                onHold={selecting ? toggle : (e) => setPicks([e.id])}
+                chosen={selecting ? chosenIds : undefined}
+              />
             </div>
           </section>
         ))}
@@ -217,6 +283,13 @@ export function History({
         >
           Show earlier days
         </button>
+      )}
+      {selecting && (
+        <SelectionBar
+          chosen={chosen}
+          onCancel={() => setPicks(null)}
+          onDelete={removeChosen}
+        />
       )}
     </div>
   );

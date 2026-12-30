@@ -1,4 +1,3 @@
-import { motion } from "motion/react";
 import { useState, type FormEvent } from "react";
 import { savingsNames } from "../core/accounts";
 import { budgetChange } from "../core/budget";
@@ -13,8 +12,9 @@ import {
 import { addTransfer, correctWallet } from "../db";
 import { AmountInput, Keypad } from "./AmountPad";
 import { useCat } from "./cat";
+import { SaveButton } from "./SaveButton";
 import { SheetHeader, StickyBottom, StickyTop } from "./Sheet";
-import { useOnce } from "./useOnce";
+import { useHeld, useSubmit } from "./useOnce";
 import { WalletPicker } from "./wallets";
 
 interface Props {
@@ -22,9 +22,6 @@ interface Props {
   today: string;
   onClose: () => void;
 }
-
-const submitButton =
-  "mt-3 h-14 w-full shrink-0 rounded-full bg-fill font-display text-lg font-bold text-on-fill";
 
 /** Tells the app what a wallet really holds. The difference becomes money or spending. */
 export function BalanceForm(props: Props & { wallet: Wallet }) {
@@ -38,10 +35,12 @@ export function BalanceForm(props: Props & { wallet: Wallet }) {
 
 export function BalanceBody({
   wallet,
-  data,
+  data: latest,
   today,
   onClose,
 }: Props & { wallet: Wallet }) {
+  const { submit: send, phase } = useSubmit();
+  const data = useHeld(latest, phase);
   const current = walletBalances(data, today)[wallet] ?? 0;
   const saving = savingsNames(data).has(wallet);
   const { name } = useCat();
@@ -49,7 +48,6 @@ export function BalanceBody({
     current > 0 ? centavosToInput(current) : "",
   );
   const [error, setError] = useState<string>();
-  const once = useOnce();
   const typed = parseMoney(amount);
   const change = typed.ok
     ? walletCorrection(data, wallet, typed.value, today)
@@ -86,7 +84,7 @@ export function BalanceBody({
     event.preventDefault();
     if (!typed.ok) return setError(typed.error);
     if (change === 0) return onClose();
-    void once(
+    void send(
       () => correctWallet(wallet, typed.value, today),
       `${wallet} updated`,
       onClose,
@@ -109,18 +107,16 @@ export function BalanceBody({
         {typed.ok && change === 0 && `This matches what ${name} already has.`}
       </p>
       <Keypad value={amount} onChange={edit} />
-      <motion.button
-        whileTap={{ scale: 0.97 }}
-        type="submit"
-        className={submitButton}
-      >
+      <SaveButton phase={phase} className="mt-3">
         Update balance
-      </motion.button>
+      </SaveButton>
     </form>
   );
 }
 
-export function TransferForm({ data, today, onClose }: Props) {
+export function TransferForm({ data: latest, today, onClose }: Props) {
+  const { submit: send, phase } = useSubmit();
+  const data = useHeld(latest, phase);
   const balances = walletBalances(data, today);
   const savings = savingsNames(data);
   const [amount, setAmount] = useState("");
@@ -128,8 +124,6 @@ export function TransferForm({ data, today, onClose }: Props) {
   const [from, setFrom] = useState<Wallet>("GCash");
   const [to, setTo] = useState<Wallet>("Cash");
   const [errors, setErrors] = useState<Errors>({});
-  const once = useOnce();
-
   const typed = parseMoney(amount);
   const mixed = savings.has(from) !== savings.has(to);
   const change =
@@ -159,7 +153,7 @@ export function TransferForm({ data, today, onClose }: Props) {
     const result = validateTransfer({ amount, from, to, fee }, balances);
     if (!result.ok) return setErrors(result.errors);
     const { fee: charged, ...move } = result.value;
-    void once(
+    void send(
       () => addTransfer({ ...move, date: today }, charged),
       `Moved to ${to}`,
       onClose,
@@ -230,13 +224,9 @@ export function TransferForm({ data, today, onClose }: Props) {
       </p>
       <Keypad value={amount} onChange={edit} />
       <StickyBottom>
-        <motion.button
-          whileTap={{ scale: 0.97 }}
-          type="submit"
-          className={submitButton}
-        >
+        <SaveButton phase={phase} className="mt-3">
           Move money
-        </motion.button>
+        </SaveButton>
       </StickyBottom>
     </form>
   );

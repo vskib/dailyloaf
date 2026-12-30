@@ -192,6 +192,7 @@ export function BackupSection({
         open={pending !== null}
         title="Replace all your records?"
         action="Replace"
+        hold
         onCancel={() => setPending(null)}
         onConfirm={() => {
           if (pending) {

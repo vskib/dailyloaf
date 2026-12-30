@@ -1,4 +1,3 @@
-import { motion } from "motion/react";
 import { useState, type FormEvent } from "react";
 import { savingsNames } from "../core/accounts";
 import { budgetChange, computeBudget, sum } from "../core/budget";
@@ -9,8 +8,9 @@ import type { AppData, Income, Reserve, Wallet } from "../core/types";
 import { heldForUtang } from "../core/utang";
 import { addIncome, deleteIncome, updateIncome } from "../db";
 import { AmountInput, Keypad } from "./AmountPad";
+import { SaveButton } from "./SaveButton";
 import { SheetHeader } from "./Sheet";
-import { useOnce } from "./useOnce";
+import { useHeld, useOnce, useSubmit } from "./useOnce";
 import { useWalletNames, WalletPicker } from "./wallets";
 
 /** What has been typed so far. */
@@ -73,6 +73,7 @@ export function MoneyBody({
   onWallet,
   income,
   waiting,
+  lands = false,
   data: latest,
   today,
   onSaved,
@@ -86,15 +87,15 @@ export function MoneyBody({
   income?: Income;
   /** Expected money that has now arrived. */
   waiting?: Reserve;
+  /** The money is seen going into its wallet next, so there is no pause for a tick. */
+  lands?: boolean;
   data: AppData;
   today: string;
   onSaved: (amount: number) => void;
 }) {
   const [errors, setErrors] = useState<Errors>({});
-  // Once saved, the money is in the records too, and the form would count it twice while it goes away.
-  const [before, setBefore] = useState<AppData>();
-  const data = before ?? latest;
-  const once = useOnce();
+  const { submit: send, phase } = useSubmit(!lands);
+  const data = useHeld(latest, phase);
   const { amount, note } = draft;
   const date = draft.date ?? today;
 
@@ -137,24 +138,12 @@ export function MoneyBody({
     const { value } = fields;
     const done = () => onSaved(value.amount);
     if (income)
-      return void once(
+      return void send(
         () => updateIncome(income.id, value),
         "Money updated",
         done,
       );
-    void once(
-      async () => {
-        setBefore(latest);
-        try {
-          await addIncome(value, waiting?.id);
-        } catch (error) {
-          setBefore(undefined);
-          throw error;
-        }
-      },
-      undefined,
-      done,
-    );
+    void send(() => addIncome(value, waiting?.id), undefined, done);
   };
 
   return (
@@ -229,13 +218,9 @@ export function MoneyBody({
       </div>
 
       <Keypad value={amount} onChange={changeAmount} />
-      <motion.button
-        whileTap={{ scale: 0.97 }}
-        type="submit"
-        className="mt-3 h-14 w-full shrink-0 rounded-full bg-fill font-display text-lg font-bold text-on-fill"
-      >
+      <SaveButton phase={phase} className="mt-3">
         {income ? "Save changes" : "Add money"}
-      </motion.button>
+      </SaveButton>
     </form>
   );
 }

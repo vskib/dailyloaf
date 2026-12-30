@@ -1,4 +1,3 @@
-import { motion } from "motion/react";
 import { RadioGroup } from "radix-ui";
 import { useState, type FormEvent } from "react";
 import { notForSpending, savingsNames } from "../core/accounts";
@@ -22,8 +21,9 @@ import { useCategoryIcon } from "./categories";
 import { CategoryDialog } from "./CategoryDialog";
 import { AddIcon, InfoIcon } from "./icons";
 import { PopIcon } from "./PopIcon";
+import { SaveButton } from "./SaveButton";
 import { SheetHeader, StickyBottom, StickyTop } from "./Sheet";
-import { useOnce } from "./useOnce";
+import { useHeld, useSubmit } from "./useOnce";
 import { useWalletNames, WalletPicker } from "./wallets";
 
 interface Props {
@@ -41,10 +41,12 @@ export function ExpenseForm({
   expense,
   bill,
   start,
-  data,
+  data: latest,
   today,
   onClose,
 }: Props) {
+  const { once, submit: send, phase } = useSubmit();
+  const data = useHeld(latest, phase);
   const { expenses, plan } = data;
   const source = expense ?? bill;
   const isGoal = Boolean(bill && plan?.goals?.some((g) => g.id === bill.id));
@@ -67,7 +69,6 @@ export function ExpenseForm({
   const [making, setMaking] = useState(false);
   const iconOf = useCategoryIcon();
   const wallets = useWalletNames();
-  const once = useOnce();
   const date = pickedDate ?? today;
   const yours = activeCategories(data.categories).map((c) => c.name);
   // An old expense keeps a category that was removed since.
@@ -129,13 +130,13 @@ export function ExpenseForm({
     );
     if (!result.ok) return setErrors(result.errors);
     if (expense)
-      void once(
+      void send(
         () => updateExpense(expense.id, result.value),
         "Expense updated",
         onClose,
       );
     else
-      void once(
+      void send(
         () => addExpense(result.value, bill?.id),
         isGoal
           ? "Enjoy it! Goal finished"
@@ -270,11 +271,7 @@ export function ExpenseForm({
 
         <Keypad value={amount} onChange={changeAmount} />
         <StickyBottom>
-          <motion.button
-            whileTap={{ scale: 0.97 }}
-            type="submit"
-            className="mt-3 h-14 w-full rounded-full bg-fill font-display text-lg font-bold text-on-fill"
-          >
+          <SaveButton phase={phase} className="mt-3">
             {expense
               ? "Save changes"
               : isGoal
@@ -282,7 +279,7 @@ export function ExpenseForm({
                 : bill
                   ? "Mark as paid"
                   : "Add expense"}
-          </motion.button>
+          </SaveButton>
         </StickyBottom>
       </form>
       <CategoryDialog

@@ -250,6 +250,7 @@ export function OpenWallet({
                   onDraft={setDraft}
                   wallet={chosen}
                   waiting={waiting}
+                  lands
                   data={data}
                   today={today}
                   onSaved={setAdded}

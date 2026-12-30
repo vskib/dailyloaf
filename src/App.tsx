@@ -47,6 +47,7 @@ import { AccountsContext } from "./ui/wallets";
 import { forgetDays } from "./ui/dayNotes";
 import { Settings } from "./ui/Settings";
 import { Sheet } from "./ui/Sheet";
+import { Skeleton } from "./ui/Skeleton";
 import { Start } from "./ui/Start";
 import { TabBar, TABS, type Tab } from "./ui/TabBar";
 import { Today } from "./ui/Today";
@@ -89,6 +90,7 @@ export function App() {
   useEffect(() => {
     if (loaded) appReady();
   }, [loaded]);
+  const [selecting, setSelecting] = useState(false);
   const named = Boolean(data?.nickname);
   useEffect(() => {
     if (named) appStarted();
@@ -204,7 +206,7 @@ export function App() {
     setNews(false);
   };
 
-  if (!data) return null;
+  if (!data) return <Skeleton />;
   // Before the nickname, so that nobody starts their records in Safari and has to move them.
   if (guide)
     return (
@@ -290,7 +292,12 @@ export function App() {
                     />
                   )}
                   {tab === "history" && (
-                    <History data={data} today={today} onEdit={edit} />
+                    <History
+                      data={data}
+                      today={today}
+                      onEdit={edit}
+                      onSelecting={setSelecting}
+                    />
                   )}
                 </div>
               )}
@@ -319,11 +326,14 @@ export function App() {
               </div>
             </main>
 
-            <TabBar
-              tab={tab}
-              onTab={go}
-              onAdd={() => show({ kind: "expense" })}
-            />
+            {/* The bar for the chosen expenses takes its place. */}
+            {!selecting && (
+              <TabBar
+                tab={tab}
+                onTab={go}
+                onAdd={() => show({ kind: "expense" })}
+              />
+            )}
 
             <Sheet
               open={open}

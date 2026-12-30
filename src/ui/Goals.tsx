@@ -16,11 +16,9 @@ import { Confirm } from "./Confirm";
 import { AddIcon, CheckIcon, GoalIcon } from "./icons";
 import { PopIcon } from "./PopIcon";
 import { Section } from "./Section";
+import { SaveButton } from "./SaveButton";
 import { SheetHeader } from "./Sheet";
-import { useOnce } from "./useOnce";
-
-const mainButton =
-  "h-14 w-full rounded-full bg-fill font-display text-lg font-bold text-on-fill";
+import { useHeld, useSubmit } from "./useOnce";
 
 function Progress({ goal }: { goal: Goal }) {
   return (
@@ -109,12 +107,12 @@ export function NewGoalForm({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
   const [errors, setErrors] = useState<Errors>({});
-  const once = useOnce();
+  const { submit: send, phase } = useSubmit();
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const result = validateReserve({ name, amount });
     if (!result.ok) return setErrors(result.errors);
-    void once(
+    void send(
       () => addGoal(result.value.name, result.value.amount),
       "Goal added",
       onClose,
@@ -145,17 +143,17 @@ export function NewGoalForm({ onClose }: { onClose: () => void }) {
         <p className="mt-1 text-sm font-semibold text-bad">{errors.name}</p>
       )}
       <Keypad value={amount} onChange={edit} />
-      <button type="submit" className={`${mainButton} mt-3`}>
+      <SaveButton phase={phase} className="mt-3">
         Add goal
-      </button>
+      </SaveButton>
     </form>
   );
 }
 
 /** Moves money into a goal or back to the daily budget. */
 export function GoalForm({
-  goal,
-  data,
+  goal: latestGoal,
+  data: latest,
   today,
   onClose,
 }: {
@@ -164,10 +162,12 @@ export function GoalForm({
   today: string;
   onClose: () => void;
 }) {
+  const { once, submit, phase } = useSubmit();
+  const data = useHeld(latest, phase);
+  const goal = useHeld(latestGoal, phase);
   const [amount, setAmount] = useState("");
   const [error, setError] = useState<string>();
   const [confirming, setConfirming] = useState(false);
-  const once = useOnce();
   const budget = computeBudget(data, today);
   const free =
     budget.status === "no-money"
@@ -190,7 +190,7 @@ export function GoalForm({
       direction === 1 &&
       goal.saved < goal.target &&
       goal.saved + typed.value >= goal.target;
-    void once(
+    void (direction === 1 ? submit : once)(
       () => changeGoal(goal.id, direction * typed.value),
       reaches
         ? `You reached ${goal.name}!`
@@ -244,9 +244,7 @@ export function GoalForm({
         >
           Take back
         </button>
-        <button type="submit" className={mainButton}>
-          Put in
-        </button>
+        <SaveButton phase={phase}>Put in</SaveButton>
       </div>
       <Confirm
         open={confirming}

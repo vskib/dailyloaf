@@ -19,20 +19,33 @@ export function ThemeSection() {
   return (
     <Card>
       <div
-        className="grid grid-cols-3 gap-2"
+        className="relative grid grid-cols-3 rounded-2xl bg-well"
         role="group"
         aria-label="Appearance"
       >
+        {/* Slides to the choice. */}
+        <span
+          aria-hidden
+          style={{
+            translate: `${CHOICES.findIndex(({ id }) => id === choice) * 100}%`,
+          }}
+          className="absolute inset-y-0 left-0 w-1/3 rounded-2xl bg-fill transition-[translate] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
+        />
         {CHOICES.map(({ id, label, icon }) => (
           <button
             key={id}
             type="button"
             aria-pressed={choice === id}
-            onClick={() => {
-              chooseTheme(id);
+            onClick={(e) => {
+              // The middle of the button, as a key press has no place of its own.
+              const box = e.currentTarget.getBoundingClientRect();
+              chooseTheme(id, {
+                x: box.left + box.width / 2,
+                y: box.top + box.height / 2,
+              });
               setChoice(id);
             }}
-            className="flex h-16 flex-col items-center justify-center gap-1 rounded-2xl bg-well text-sm font-semibold aria-pressed:bg-fill aria-pressed:text-on-fill"
+            className="relative flex h-16 flex-col items-center justify-center gap-1 rounded-2xl text-sm font-semibold transition-colors aria-pressed:text-on-fill"
           >
             <PopIcon icon={icon} size={20} pop={choice === id} /> {label}
           </button>

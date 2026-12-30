@@ -52,6 +52,7 @@ export function EraseSection() {
         open={confirming}
         title="Erase all your data?"
         action="Erase"
+        hold
         onCancel={() => setConfirming(false)}
         onConfirm={() => void erase()}
       >

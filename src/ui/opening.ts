@@ -1,8 +1,10 @@
 /** Ends the opening animation, which is already playing in the page when this runs (see vite.config.ts and src/opening.css).
- *  It leaves once the logo is complete and there is a screen to show behind it. A tap leaves out the rest of the animation. */
+ *  It leaves once the logo is complete and there is a screen to show behind it, or when the records take too long. A tap leaves out the rest of the animation. */
 const STILL_MS = 500; // with reduced motion, how long the logo shows
 const LONGEST_MS = 3500; // in case the browser never says that the animation ended
 const FADE_MS = 400;
+/** How much longer than the animation it waits for the records. After that the app shows that it is loading. */
+const GRACE_MS = 300;
 
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
@@ -35,7 +37,10 @@ async function play(splash: HTMLElement) {
   const seen = last
     ? Promise.race([last.finished, wait(LONGEST_MS)])
     : wait(moving.length > 0 ? 0 : STILL_MS);
-  await Promise.all([ready, Promise.race([seen, tapped])]);
+  await Promise.race([
+    Promise.all([ready, Promise.race([seen, tapped])]),
+    seen.then(() => wait(GRACE_MS)),
+  ]);
   splash.classList.add("out");
   setTimeout(() => splash.remove(), FADE_MS);
 }
