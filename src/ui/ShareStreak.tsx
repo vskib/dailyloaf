@@ -37,7 +37,7 @@ export function ShareStreak({ days }: { days: number }) {
     <button
       type="button"
       onClick={() => void share()}
-      className="flex h-11 items-center gap-2 rounded-full bg-tint px-4 font-display font-bold whitespace-nowrap text-accent"
+      className="press flex h-11 items-center gap-2 rounded-full bg-tint px-4 font-display font-bold whitespace-nowrap text-accent"
     >
       <ShareIcon size={18} /> Share my streak
     </button>

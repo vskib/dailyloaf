@@ -118,9 +118,7 @@ export function OpenWallet({
 
   // A form that was pulled down goes on from there by itself.
   useLayoutEffect(() => {
-    const pad = swipe.sheet.ref.current;
-    pad?.style.removeProperty("transition");
-    pad?.style.removeProperty("transform");
+    swipe.release();
   }, [stage]);
 
   useEffect(() => {
@@ -174,7 +172,7 @@ export function OpenWallet({
               type="button"
               aria-label={forming ? "Back" : "Close"}
               onClick={back}
-              className="grid size-11 shrink-0 place-items-center rounded-full bg-white/20"
+              className="press grid size-11 shrink-0 place-items-center rounded-full bg-white/20"
             >
               <CloseIcon size={20} />
             </button>

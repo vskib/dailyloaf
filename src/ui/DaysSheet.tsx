@@ -74,7 +74,7 @@ export function DaysForm({
       </ul>
       <button
         type="submit"
-        className="mt-4 h-14 w-full rounded-full bg-fill font-display text-lg font-bold text-on-fill"
+        className="press mt-4 h-14 w-full rounded-full bg-fill font-display text-lg font-bold text-on-fill"
       >
         Save
       </button>

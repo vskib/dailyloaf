@@ -72,7 +72,7 @@ export function SelectionBar({
       <button
         type="button"
         onClick={onCancel}
-        className="grid h-11 min-w-10 shrink-0 place-items-center rounded-full px-1.5 font-bold focus-visible:outline-white"
+        className="press grid h-11 min-w-10 shrink-0 place-items-center rounded-full px-1.5 font-bold focus-visible:outline-white"
       >
         <span className="max-[359px]:sr-only">Cancel</span>
         <span aria-hidden className="min-[360px]:hidden">
@@ -83,7 +83,7 @@ export function SelectionBar({
         type="button"
         disabled={chosen.length === 0}
         onClick={onDelete}
-        className="h-11 shrink-0 rounded-full bg-[#bf2237] px-4 font-bold focus-visible:outline-white disabled:opacity-40 max-[359px]:px-3"
+        className="press h-11 shrink-0 rounded-full bg-[#bf2237] px-4 font-bold focus-visible:outline-white disabled:opacity-40 max-[359px]:px-3"
       >
         <span className="max-[359px]:sr-only">Delete</span>
         <span aria-hidden className="min-[360px]:hidden">

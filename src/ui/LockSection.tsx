@@ -208,7 +208,7 @@ export function LockSection() {
                     <button
                       type="button"
                       onClick={() => void allowScan()}
-                      className="mt-6 h-14 w-full rounded-full bg-fill font-display text-lg font-bold text-on-fill"
+                      className="press mt-6 h-14 w-full rounded-full bg-fill font-display text-lg font-bold text-on-fill"
                     >
                       Set it up
                     </button>

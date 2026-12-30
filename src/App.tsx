@@ -247,7 +247,7 @@ export function App() {
               <header
                 className={`flex min-h-11 items-center justify-between pl-5 ${tab === "history" ? "wide:mx-auto wide:w-full wide:max-w-2xl" : "wide:mx-auto wide:w-full wide:max-w-[1016px]"} ${canChat ? "pr-[78px]" : "pr-2.5"}`}
               >
-                <h1 className="text-[28px] font-bold">
+                <h1 className="text-[28px] font-bold tracking-[-0.015em]">
                   {TABS.find(({ id }) => id === tab)!.label}
                 </h1>
                 <TopButtons onSettings={() => openSettings(false)} />

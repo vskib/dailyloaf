@@ -10,6 +10,14 @@ export interface News {
 /** Newest first. */
 export const NEWS: News[] = [
   {
+    id: "2026-12-31-forms-follow-the-finger",
+    lines: [
+      "Forms move at the speed of your finger",
+      "Pages of the tour follow your swipe",
+      "Buttons give way as soon as you touch them",
+    ],
+  },
+  {
     id: "2026-12-31-select-and-hold",
     lines: [
       "Hold an expense in History to select several",

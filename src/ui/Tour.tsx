@@ -1,6 +1,13 @@
-import { AnimatePresence, motion } from "motion/react";
+import {
+  animate,
+  AnimatePresence,
+  motion,
+  useMotionValue,
+  useReducedMotion,
+} from "motion/react";
 import { Dialog } from "radix-ui";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { glide, resist } from "../core/fling";
 import { WALLETS } from "../core/types";
 import type { Mood } from "./catArt";
 import {
@@ -136,6 +143,11 @@ function Pages({ onClose, onStart }: Omit<Props, "open">) {
   const { mood, title, text, Demo } = STEPS[step]!;
   const last = step === STEPS.length - 1;
 
+  const calm = useReducedMotion() ?? false;
+  /** How far a finger has moved the page, and whether it is moving it sideways at all. */
+  const pulled = useMotionValue(0);
+  const sideways = useRef(false);
+
   const go = (change: 1 | -1) => {
     const next = step + change;
     if (next < 0 || next >= STEPS.length) return;
@@ -145,14 +157,32 @@ function Pages({ onClose, onStart }: Omit<Props, "open">) {
 
   return (
     <motion.div
-      onPanEnd={(_, { offset }) => {
-        if (
-          Math.abs(offset.x) > 60 &&
-          Math.abs(offset.x) > Math.abs(offset.y) * 1.5
-        )
-          go(offset.x < 0 ? 1 : -1);
+      onPanStart={(_, { offset }) => {
+        sideways.current = Math.abs(offset.x) > Math.abs(offset.y) * 1.5;
       }}
-      className="mx-auto flex min-h-dvh max-w-md touch-pan-y flex-col pt-[env(safe-area-inset-top)] pb-[calc(env(safe-area-inset-bottom)+16px)]"
+      onPan={(_, { offset }) => {
+        if (!sideways.current) return;
+        const edge = offset.x > 0 ? step === 0 : last;
+        pulled.set(edge ? resist(offset.x) : offset.x);
+      }}
+      onPanEnd={(_, { offset, velocity }) => {
+        if (!sideways.current) return;
+        sideways.current = false;
+        const change = offset.x < 0 ? 1 : -1;
+        // Where it would end by itself, so a short flick is enough and one that turns back is not.
+        const ends = (offset.x + glide(velocity.x)) * -change;
+        // The old page leaves from where the finger left it (see onExitComplete).
+        if (ends > 60 && STEPS[step + change]) go(change);
+        else if (calm) pulled.set(0);
+        else
+          animate(pulled, 0, {
+            type: "spring",
+            bounce: 0,
+            duration: 0.35,
+            velocity: velocity.x,
+          });
+      }}
+      className="mx-auto flex min-h-dvh max-w-md touch-pan-y flex-col overflow-x-clip pt-[env(safe-area-inset-top)] pb-[calc(env(safe-area-inset-bottom)+16px)]"
     >
       <div className="flex h-14 shrink-0 items-center justify-between px-4">
         <p className="px-1 text-sm font-semibold text-soft">
@@ -190,8 +220,13 @@ function Pages({ onClose, onStart }: Omit<Props, "open">) {
         </motion.div>
       </div>
 
-      <div className="relative flex-1 overflow-x-clip px-4">
-        <AnimatePresence mode="wait" initial={false} custom={direction}>
+      <motion.div style={{ x: pulled }} className="relative flex-1 px-4">
+        <AnimatePresence
+          mode="wait"
+          initial={false}
+          custom={direction}
+          onExitComplete={() => pulled.jump(0)}
+        >
           <motion.div
             key={step}
             custom={direction}
@@ -233,7 +268,7 @@ function Pages({ onClose, onStart }: Omit<Props, "open">) {
             </div>
           </motion.div>
         </AnimatePresence>
-      </div>
+      </motion.div>
 
       <div className="shrink-0 px-4 pt-3">
         <div aria-hidden className="mb-4 flex justify-center gap-1.5">
@@ -251,7 +286,7 @@ function Pages({ onClose, onStart }: Omit<Props, "open">) {
             <button
               type="button"
               onClick={() => go(-1)}
-              className="h-14 rounded-full bg-tint px-6 font-display text-lg font-bold text-accent"
+              className="press h-14 rounded-full bg-tint px-6 font-display text-lg font-bold text-accent"
             >
               Back
             </button>

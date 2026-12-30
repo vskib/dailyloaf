@@ -102,7 +102,7 @@ export function SheetHeader({
     >
       <Dialog.Close
         aria-label="Close"
-        className="grid size-11 shrink-0 place-items-center rounded-full bg-well"
+        className="press grid size-11 shrink-0 place-items-center rounded-full bg-well"
       >
         <CloseIcon size={20} />
       </Dialog.Close>
@@ -114,7 +114,7 @@ export function SheetHeader({
           type="button"
           aria-label={deleteLabel}
           onClick={onDelete}
-          className="grid size-11 shrink-0 place-items-center rounded-full bg-bad-tint text-bad"
+          className="press grid size-11 shrink-0 place-items-center rounded-full bg-bad-tint text-bad"
         >
           <DeleteIcon size={20} />
         </button>

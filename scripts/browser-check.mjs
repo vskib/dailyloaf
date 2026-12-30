@@ -5688,7 +5688,34 @@ const scenarios = {
       `the form jumped up while closing: ${tops}`,
     );
 
-    // So does a short flick.
+    // Pulled as far, but flicked back up, it stays. Nor does it close when pulled up, where it gives way without showing a gap.
+    const kept = await openForm();
+    const turned = Date.now() / 1000;
+    await send("touchStart", kept + 30, turned);
+    for (const [i, y] of [100, 200, 300, 290, 260, 220].entries())
+      await send("touchMove", kept + 30 + y, turned + 0.03 * (i + 1));
+    await send("touchEnd", 0, turned + 0.19);
+    await settled();
+    near(await top(), kept, "a form flicked back up stays open");
+    await pull(kept + 30, Math.max(5, kept - 90));
+    const lifted = kept - (await top());
+    assert.ok(lifted > 5 && lifted < 60, `it gives way a little: ${lifted}`);
+    await shot(page, "78-lifted-form");
+    await send("touchEnd");
+    await settled();
+    near(await top(), kept, "and goes back down");
+
+    // With reduced motion it is back at once.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await pull(kept + 30, kept + 130);
+    await send("touchEnd");
+    await page.waitForTimeout(50);
+    near(await top(), kept, "it goes back without moving");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await sheet.waitFor({ state: "detached" });
+
+    // A short flick closes it too.
     const flick = await openForm();
     const began = Date.now() / 1000;
     await send("touchStart", flick + 30, began);
@@ -5697,6 +5724,64 @@ const scenarios = {
     await send("touchEnd", 0, began + 0.09);
     await sheet.waitFor({ state: "detached" });
     await main(page, "₱50.00");
+    await context.close();
+    await server.stop();
+  },
+
+  /** The pages of the tour follow a finger, and turn when it goes far or fast enough. */
+  async tourSwipe() {
+    const server = await serve();
+    const { page, context } = await open(server, "tourSwipe");
+    await load(page, plan, []);
+    await settings(page);
+    await page.getByRole("button", { name: "Yuki's tour" }).click();
+    const on = (n) => page.getByText(`${n} of 9`, { exact: true }).waitFor();
+    const title = page.getByRole("dialog").getByRole("heading");
+    const left = () => title.evaluate((e) => e.getBoundingClientRect().left);
+    const touch = await context.newCDPSession(page);
+    const send = (type, x, y = 400) =>
+      touch.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: type === "touchEnd" ? [] : [{ x, y }],
+      });
+    /** Slow, and held still at the end, so it is not a flick. */
+    const drag = async (from, to) => {
+      await send("touchStart", from);
+      for (let i = 1; i <= 10; i++) {
+        await send("touchMove", from + ((to - from) * i) / 10);
+        await page.waitForTimeout(16);
+      }
+      await page.waitForTimeout(200);
+    };
+    await on(1);
+    await page.waitForTimeout(800);
+    const place = await left();
+
+    // The first page gives way a little to the right, and goes back.
+    await drag(100, 300);
+    const given = (await left()) - place;
+    assert.ok(given > 10 && given < 100, `the first page gave way: ${given}`);
+    await send("touchEnd");
+    await page.waitForTimeout(700);
+    await on(1);
+    assert.ok(Math.abs((await left()) - place) < 1, "the page goes back");
+
+    // A page follows the finger, and the next one lands in the same place.
+    await drag(300, 180);
+    const moved = (await left()) - place;
+    assert.ok(moved < -95 && moved > -125, `it follows the finger: ${moved}`);
+    await shot(page, "85-tour-pulled");
+    await send("touchEnd");
+    await on(2);
+    await page.waitForTimeout(900);
+    const box = await title.evaluate((e) => {
+      const { left, right } = e.getBoundingClientRect();
+      return (left + right) / 2;
+    });
+    assert.ok(Math.abs(box - 195) < 2, `the new page is in its place: ${box}`);
+    await drag(100, 220);
+    await send("touchEnd");
+    await on(1);
     await context.close();
     await server.stop();
   },

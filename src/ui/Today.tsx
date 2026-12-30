@@ -265,7 +265,7 @@ export function Today({
               <button
                 type="button"
                 onClick={onAddMoney}
-                className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-fill font-display text-lg font-bold text-on-fill"
+                className="press flex h-14 w-full items-center justify-center gap-2 rounded-full bg-fill font-display text-lg font-bold text-on-fill"
               >
                 <PopIcon icon={CashIcon} pop={incomes.length} /> Add money
               </button>

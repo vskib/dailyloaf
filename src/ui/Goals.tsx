@@ -240,7 +240,7 @@ export function GoalForm({
         <button
           type="button"
           onClick={() => move(-1)}
-          className="h-14 rounded-full bg-tint font-display text-lg font-bold text-accent"
+          className="press h-14 rounded-full bg-tint font-display text-lg font-bold text-accent"
         >
           Take back
         </button>

@@ -149,7 +149,7 @@ export function NewBadge({
               // This button goes away, and a keyboard would lose its place.
               see.current?.focus();
             }}
-            className="h-11 rounded-full bg-fill px-4 font-display font-bold whitespace-nowrap text-on-fill"
+            className="press h-11 rounded-full bg-fill px-4 font-display font-bold whitespace-nowrap text-on-fill"
           >
             Wear it
           </button>
@@ -158,7 +158,7 @@ export function NewBadge({
           ref={see}
           type="button"
           onClick={onSee}
-          className="flex h-11 items-center gap-2 rounded-full bg-tint px-4 font-display font-bold whitespace-nowrap text-accent"
+          className="press flex h-11 items-center gap-2 rounded-full bg-tint px-4 font-display font-bold whitespace-nowrap text-accent"
         >
           <BadgeIcon size={18} /> See badges
         </button>

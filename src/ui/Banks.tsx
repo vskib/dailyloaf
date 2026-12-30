@@ -30,7 +30,7 @@ import { ACCOUNT_BACKS, useAccounts, WalletBadge } from "./wallets";
 import { BalanceBody } from "./WalletSheets";
 
 const mainButton =
-  "h-14 w-full rounded-full bg-fill font-display text-lg font-bold text-on-fill";
+  "press h-14 w-full rounded-full bg-fill font-display text-lg font-bold text-on-fill";
 const softButton = "h-12 rounded-2xl bg-tint font-bold text-accent";
 
 const KINDS: { kind: AccountKind; title: string; says: string }[] = [
