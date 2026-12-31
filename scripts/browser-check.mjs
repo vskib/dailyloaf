@@ -2117,7 +2117,7 @@ const scenarios = {
       await bar.getByRole("button", { name: "Delete" }).click();
       await page.getByText("2 expenses deleted").waitFor();
       await bar.waitFor({ state: "detached" });
-      assert.equal(await row("Lunch").count(), 0);
+      await row("Lunch").waitFor({ state: "detached" });
       assert.equal(await row("Feast").count(), 1);
       await undo(page);
       await row("Lunch").waitFor();
@@ -2156,11 +2156,25 @@ const scenarios = {
       await page.waitForTimeout(1800);
       assert.equal(await hold.textContent(), "Hold to erase", "not armed");
       const box = await hold.boundingBox();
+      // For the picture the hold never ends. A slow one would take longer than the hold, and erase everything.
+      await page.evaluate(() => {
+        const real = window.setTimeout;
+        window.setTimeout = (f, ms, ...rest) =>
+          ms === 1500 ? 0 : real(f, ms, ...rest);
+        window.timersBack = () => (window.setTimeout = real);
+      });
+      await page.mouse.move(box.x + 40, box.y + 20);
+      await page.mouse.down();
+      await sure.getByText("Keep holding…").waitFor();
+      await page.waitForTimeout(600);
+      await page.screenshot({ path: `${OUT}/96-holding-${reducedMotion}.png` });
+      await page.mouse.up();
+      await page.evaluate(() => window.timersBack());
+
       await page.mouse.move(box.x + 40, box.y + 20);
       await page.mouse.down();
       await page.waitForTimeout(600);
       await sure.getByText("Keep holding…").waitFor();
-      await page.screenshot({ path: `${OUT}/96-holding-${reducedMotion}.png` });
       await page.mouse.move(box.x + 40, box.y - 60);
       await page.waitForTimeout(1500);
       await page.mouse.up();
