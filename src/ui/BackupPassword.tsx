@@ -2,8 +2,9 @@ import { Dialog } from "radix-ui";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { MIN_PASSWORD } from "../core/protect";
 import { CloseIcon } from "./icons";
+import { Working } from "./Spinner";
 
-const calm = "h-12 rounded-full bg-well font-bold disabled:opacity-60";
+const calm = "h-12 rounded-full bg-well font-bold";
 const main =
   "h-12 rounded-full bg-fill font-bold text-on-fill disabled:opacity-60";
 
@@ -88,7 +89,7 @@ export function ProtectDialog({
   onClose,
 }: {
   open: boolean;
-  /** The file is being made. */
+  /** The file is being protected, which takes a while. */
   busy: boolean;
   onChoose: (password: string | null) => void;
   onClose: () => void;
@@ -149,16 +150,18 @@ function ProtectForm({
       />
       <Problem>{problem}</Problem>
       <div className="mt-2 grid grid-cols-2 gap-3">
+        {/* While it is protected there is nothing to choose, and what it says needs the room on a small phone. */}
+        {!busy && (
+          <button type="button" onClick={() => onChoose(null)} className={calm}>
+            No password
+          </button>
+        )}
         <button
-          type="button"
+          type="submit"
           disabled={busy}
-          onClick={() => onChoose(null)}
-          className={calm}
+          className={`${main} ${busy ? "col-span-2" : ""}`}
         >
-          No password
-        </button>
-        <button type="submit" disabled={busy} className={main}>
-          {busy ? "Protecting…" : "Protect"}
+          {busy ? <Working>Protecting…</Working> : "Protect"}
         </button>
       </div>
     </form>
@@ -238,7 +241,7 @@ function UnlockForm({
         disabled={busy || !password}
         className={`mt-2 w-full ${main}`}
       >
-        {busy ? "Opening…" : "Open"}
+        {busy ? <Working>Opening…</Working> : "Open"}
       </button>
     </form>
   );

@@ -37,7 +37,7 @@ export function useExport(
   };
   const make = async (to: Way, password: string | null) => {
     const mine = ++turn.current;
-    setBusy(true);
+    setBusy(password !== null); // without one it is done at once
     try {
       const file = await backupFile(password);
       if (mine !== turn.current) return;

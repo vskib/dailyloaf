@@ -49,7 +49,9 @@ export function PinPad({
       <div
         role="status"
         aria-label={`${pin.length} of ${PIN_LENGTH} digits entered`}
-        className="flex h-6 items-center justify-center gap-3.5"
+        // Checking a PIN is slow on purpose, so that guessing is too.
+        data-checking={pin.length === PIN_LENGTH || undefined}
+        className="pin-dots flex h-6 items-center justify-center gap-3.5"
       >
         {Array.from({ length: PIN_LENGTH }, (_, i) => (
           <motion.span

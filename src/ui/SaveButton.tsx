@@ -2,6 +2,7 @@ import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import { CheckIcon } from "./icons";
 import { PopIcon } from "./PopIcon";
+import { Working } from "./Spinner";
 import type { Phase } from "./useOnce";
 
 /** The button that saves a form. It says when saving takes a while, and shows a tick once it is done. */
@@ -28,7 +29,7 @@ export function SaveButton({
           <span className="sr-only">Saved</span>
         </span>
       ) : phase === "saving" ? (
-        "Saving…"
+        <Working>Saving…</Working>
       ) : (
         children
       )}

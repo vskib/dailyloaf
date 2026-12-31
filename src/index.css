@@ -42,6 +42,8 @@
   --c-eaten: #dedede;
   /* The top of Today. */
   --c-hero: #1c1c1c;
+  /* The light that passes over the grey shapes while records load. */
+  --c-glint: rgb(255 255 255 / 0.8);
   --c-bubble: #ffffff;
   /* The main buttons and what is chosen. */
   --c-fill: #1f1f1f;
@@ -69,6 +71,7 @@
   --c-crumb: #4a4a4a;
   --c-eaten: #2e2e2e;
   --c-hero: #262626;
+  --c-glint: rgb(255 255 255 / 0.09);
   --c-bubble: #3a3a3a;
   --c-fill: #f2f2f2;
   --c-on-fill: #161616;
@@ -246,6 +249,61 @@
   }
 }
 
+/* A shape that stands in for something still loading. The light rests outside it, so reduced motion shows plain grey. */
+@utility shimmer {
+  position: relative;
+  overflow: hidden;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      100deg,
+      transparent 15%,
+      var(--c-glint) 50%,
+      transparent 85%
+    );
+    transform: translateX(-100%);
+    animation: shimmer 1.6s ease-in-out infinite;
+  }
+}
+@keyframes shimmer {
+  70%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* The dots of a PIN hop one after another while it is checked. The delay leaves a quick check alone. */
+.pin-dots[data-checking] > span {
+  animation: pin-hop 0.9s 150ms ease-in-out infinite;
+  &:nth-child(2) {
+    animation-delay: 230ms;
+  }
+  &:nth-child(3) {
+    animation-delay: 310ms;
+  }
+  &:nth-child(4) {
+    animation-delay: 390ms;
+  }
+  &:nth-child(5) {
+    animation-delay: 470ms;
+  }
+  &:nth-child(6) {
+    animation-delay: 550ms;
+  }
+}
+@keyframes pin-hop {
+  0%,
+  50%,
+  100% {
+    translate: 0 0;
+  }
+  25% {
+    translate: 0 -8px;
+  }
+}
+
 @utility field {
   width: 100%;
   min-height: 48px;
@@ -337,6 +395,12 @@
   border: 5px solid #1c1a1e;
   border-radius: 50%;
   background: #f3f1ec;
+}
+/* While it updates, the button of the strap is an arc going round. */
+.update-strap[aria-disabled="true"] > span {
+  border-color: #1c1a1e #d5d2cc #d5d2cc;
+  background: none;
+  animation: spin 1s linear infinite;
 }
 .update-peek {
   position: absolute;

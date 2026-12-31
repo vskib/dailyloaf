@@ -10,6 +10,14 @@ export interface News {
 /** Newest first. */
 export const NEWS: News[] = [
   {
+    id: "2026-12-31-loading-shows",
+    lines: [
+      "A light passes over the page while it loads",
+      "Buttons show when they are still working",
+      "PIN dots hop while your PIN is checked",
+    ],
+  },
+  {
     id: "2026-12-31-forms-follow-the-finger",
     lines: [
       "Forms move at the speed of your finger",

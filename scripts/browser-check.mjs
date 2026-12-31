@@ -2211,6 +2211,216 @@ const scenarios = {
     await server.stop();
   },
 
+  /** What shows during each real wait, on the smallest phone. The waits are held, because here they are too short to see. */
+  async loading() {
+    const server = await serve();
+    const hold = () => {
+      const held = [];
+      window.release = () => {
+        window.holding = false;
+        held.splice(0).forEach((go) => go());
+      };
+      const slowly = (on, name) => {
+        const real = on[name];
+        on[name] = async function (...args) {
+          if (window.holding) await new Promise((go) => held.push(go));
+          return real.apply(this, args);
+        };
+      };
+      slowly(SubtleCrypto.prototype, "deriveKey");
+      slowly(SubtleCrypto.prototype, "deriveBits");
+      slowly(window, "createImageBitmap");
+      const begin = IDBDatabase.prototype.transaction;
+      IDBDatabase.prototype.transaction = function (...args) {
+        const work = begin.apply(this, args);
+        if (window.holding && work.mode === "readwrite") {
+          let given = null;
+          Object.defineProperty(work, "oncomplete", {
+            get: () => given,
+            set: (f) => {
+              given = f;
+              work.addEventListener("complete", (e) =>
+                held.push(() => f.call(work, e)),
+              );
+            },
+          });
+        }
+        return work;
+      };
+    };
+    const { page, context } = await open(server, "loading", {
+      width: 320,
+      height: 568,
+      init: hold,
+    });
+    const wait = () => page.evaluate(() => (window.holding = true));
+    const release = () => page.evaluate(() => window.release());
+    /** The arc turns inside what works, and the words beside it are whole and on one line. */
+    const works = async (place, name) => {
+      const arc = place.locator("[data-spinner]");
+      await arc.waitFor();
+      assert.equal(
+        await arc.evaluate((e) => getComputedStyle(e).animationName),
+        "spin",
+      );
+      const fits = await arc.evaluate((e) => {
+        const words = document.createRange();
+        words.selectNodeContents(e.nextSibling);
+        const button = e.closest("button").getBoundingClientRect();
+        const lines = [...words.getClientRects()];
+        return (
+          lines.length === 1 &&
+          lines[0].right <= button.right - 6 &&
+          e.getBoundingClientRect().left >= button.left + 6
+        );
+      });
+      assert.ok(fits, `${name} fits on one line`);
+      await shot(page, `98-loading-${name}`);
+    };
+    const none = () =>
+      page.waitForFunction(() => !document.querySelector("[data-spinner]"));
+
+    await page.getByRole("button", { name: "Add expense" }).click();
+    await type(page, "20");
+    const form = page.getByRole("dialog");
+    await form.getByText("School", { exact: true }).click();
+    await wait();
+    const save = form.locator("[data-phase]");
+    await save.click();
+    await works(save, "saving");
+    await release();
+    await form.waitFor({ state: "detached" });
+    await none();
+
+    await settings(page, "Backup");
+    await page.getByRole("button", { name: "Export" }).click();
+    const ask = page.getByRole("dialog", { name: "Protect this backup?" });
+    await ask.getByLabel("Password", { exact: true }).fill("yuki likes tuna");
+    await ask.getByLabel("Type it again").fill("yuki likes tuna");
+    await wait();
+    await ask.getByRole("button", { name: "Protect", exact: true }).click();
+    await works(ask.getByRole("button", { name: "Protecting…" }), "protecting");
+    const [file] = await Promise.all([
+      page.waitForEvent("download"),
+      release(),
+    ]);
+    await fileSaved(page);
+    await none();
+
+    await page.getByLabel("Backup file").setInputFiles({
+      name: "b.json",
+      mimeType: "application/json",
+      buffer: await readFile(await file.path()),
+    });
+    const unlock = page.getByRole("dialog", {
+      name: "This backup has a password",
+    });
+    await unlock.getByLabel("Password").fill("yuki likes tuba");
+    await wait();
+    await unlock.getByRole("button", { name: "Open" }).click();
+    await works(unlock.getByRole("button", { name: "Opening…" }), "opening");
+    await release();
+    await unlock.getByText("That didn't open it.").waitFor();
+    await none();
+    await unlock.getByRole("button", { name: "Cancel" }).click();
+    await closeSettings(page);
+
+    await settings(page, "Profile");
+    await wait();
+    await page.getByLabel("Photo file").setInputFiles({
+      name: "me.png",
+      mimeType: "image/png",
+      buffer: await sharp({
+        create: { width: 90, height: 90, channels: 3, background: "#888" },
+      })
+        .png()
+        .toBuffer(),
+    });
+    await page.getByRole("button", { name: "Opening…" }).waitFor();
+    await page.locator("[data-spinner]").waitFor();
+    await shot(page, "98-loading-photo");
+    await release();
+    await page
+      .getByRole("button", { name: "Change photo", exact: true })
+      .waitFor();
+    await none();
+
+    // The PIN's dots hop only while it is checked.
+    await page.evaluate(() =>
+      localStorage.setItem(
+        "yuki-lock",
+        JSON.stringify({ salt: "AAAA", hash: "AAAA" }),
+      ),
+    );
+    await reopen(page);
+    await page.getByRole("group", { name: "PIN keypad" }).waitFor();
+    await wait();
+    const hops = () =>
+      page
+        .locator(".pin-dots > span")
+        .evaluateAll((dots) =>
+          dots.map((e) => getComputedStyle(e).animationName),
+        );
+    await page.keyboard.type("12345");
+    assert.deepEqual(new Set(await hops()), new Set(["none"]));
+    await page.keyboard.type("6");
+    await page.locator(".pin-dots[data-checking]").waitFor();
+    assert.deepEqual(await hops(), Array(6).fill("pin-hop"));
+    await shot(page, "98-loading-pin");
+    await release();
+    await page.getByText("Wrong PIN. Try again.").waitFor();
+    assert.deepEqual(new Set(await hops()), new Set(["none"]));
+    await context.close();
+
+    // The light on the grey shapes, in both themes, and none with reduced motion.
+    await Promise.all(
+      [
+        ["light", "no-preference"],
+        ["dark", "no-preference"],
+        ["light", "reduce"],
+      ].map(async ([colorScheme, reducedMotion]) => {
+        const look = await open(server, "loading", {
+          colorScheme,
+          reducedMotion,
+          init: () => {
+            if (!sessionStorage.getItem("stuck")) return;
+            IDBFactory.prototype.open = () => new EventTarget();
+          },
+        });
+        await look.page.evaluate(() => sessionStorage.setItem("stuck", "1"));
+        await look.page.reload();
+        await look.page.locator("[data-skeleton]").waitFor();
+        await openingOver(look.page);
+        await look.page.waitForTimeout(700); // until the opening has faded
+        const lights = await look.page.evaluate((still) => {
+          const all = document
+            .getAnimations()
+            .filter((a) => a.animationName === "shimmer");
+          // Always caught at the same place.
+          for (const a of all) {
+            a.pause();
+            a.currentTime = 560;
+          }
+          const shape = document.querySelector("[data-skeleton] .shimmer");
+          const { transform, width } = getComputedStyle(shape, "::after");
+          return {
+            moving: all.length,
+            outside:
+              still && new DOMMatrix(transform).e <= -parseFloat(width) + 0.5,
+          };
+        }, reducedMotion === "reduce");
+        if (reducedMotion === "reduce")
+          assert.deepEqual(lights, { moving: 0, outside: true });
+        else assert.equal(lights.moving, 16);
+        await look.page.screenshot({
+          path: `${OUT}/98-loading-page-${colorScheme}-${reducedMotion}.png`,
+        });
+        await look.context.close();
+      }),
+    );
+    await server.stop();
+  },
+
   /** Badges from streaks, and the rare outfits that come with them. */
   async badges() {
     const server = await serve();
@@ -5874,7 +6084,11 @@ const scenarios = {
           if (popup && document.querySelector("#opening:not(.out)"))
             sessionStorage.setItem("popup-behind-opening", "1");
           if (popup?.textContent.includes("Updating…"))
-            sessionStorage.setItem("said-updating", "1");
+            sessionStorage.setItem(
+              "said-updating",
+              getComputedStyle(popup.querySelector(".update-strap > span"))
+                .animationName,
+            );
         }).observe(document, {
           subtree: true,
           childList: true,
@@ -6042,7 +6256,7 @@ const scenarios = {
     await page.getByText("Siomai").waitFor();
     assert.equal(
       await page.evaluate(() => sessionStorage.getItem("said-updating")),
-      "1",
+      "spin",
       "a tap on Update shows that something is happening",
     );
     assert.equal(
