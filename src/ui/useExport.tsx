@@ -85,12 +85,9 @@ export function useExport(
         action="Yes"
         cancel="No"
         calm
-        onCancel={() => {
-          setAsking(false);
-          toast("Then you have no new backup yet. Try again.", "bad");
-        }}
+        onCancel={() => setAsking(false)}
+        onNo={() => toast("Then you have no new backup yet. Try again.", "bad")}
         onConfirm={() => {
-          setAsking(false);
           toast("Backup saved");
           done();
         }}

@@ -309,7 +309,9 @@ const fileSaved = async (page) => {
     name: "Did the file save?",
   });
   await question.getByRole("button", { name: "Yes" }).click();
+  await page.getByText("Backup saved", { exact: true }).waitFor();
   await question.waitFor({ state: "detached" });
+  assert.equal(await page.getByText("Then you have no new backup").count(), 0);
 };
 const tab = async (page, name) => {
   await showTabs(page);

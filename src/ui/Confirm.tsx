@@ -1,5 +1,5 @@
 import { AlertDialog } from "radix-ui";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { HoldButton } from "./HoldButton";
 
 interface Props {
@@ -13,7 +13,10 @@ interface Props {
   /** Nobody can bring it back, so the button must be held down. */
   hold?: boolean;
   onConfirm: () => void;
+  /** Puts the question away. Also runs after `onConfirm`. */
   onCancel: () => void;
+  /** Only when the answer was no, or the question was closed without one. */
+  onNo?: () => void;
 }
 
 export function Confirm({
@@ -26,9 +29,16 @@ export function Confirm({
   hold = false,
   onConfirm,
   onCancel,
+  onNo,
 }: Props) {
+  const agreed = useRef(false);
+  const close = () => {
+    if (!agreed.current) onNo?.();
+    agreed.current = false;
+    onCancel();
+  };
   return (
-    <AlertDialog.Root open={open} onOpenChange={(next) => !next && onCancel()}>
+    <AlertDialog.Root open={open} onOpenChange={(next) => !next && close()}>
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="fixed inset-0 z-50 bg-black/55 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
         <AlertDialog.Content className="fixed inset-x-5 top-1/2 z-50 mx-auto max-w-sm -translate-y-1/2 rounded-[28px] bg-card p-6 data-[state=closed]:animate-fade-out data-[state=open]:animate-pop-in">
@@ -47,7 +57,10 @@ export function Confirm({
               <HoldButton action={action} active={open} onDone={onConfirm} />
             ) : (
               <AlertDialog.Action
-                onClick={onConfirm}
+                onClick={() => {
+                  agreed.current = true; // it closes right after this
+                  onConfirm();
+                }}
                 className={`h-12 rounded-full font-bold ${calm ? "bg-fill text-on-fill" : "bg-[#bf2237] text-white"}`}
               >
                 {action}

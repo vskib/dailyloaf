@@ -10,6 +10,10 @@ export interface News {
 /** Newest first. */
 export const NEWS: News[] = [
   {
+    id: "2026-12-31-backup-saved-message",
+    lines: ["Saving a backup no longer says it failed"],
+  },
+  {
     id: "2026-12-31-loading-shows",
     lines: [
       "A light passes over the page while it loads",
